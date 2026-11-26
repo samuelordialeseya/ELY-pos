@@ -1,0 +1,330 @@
+import React, { useState, useEffect } from "react";
+import {
+  Truck,
+  CheckCircle,
+  CaretDown,
+  CaretUp,
+  MapPin,
+  Note,
+  WifiSlash,
+  Clock,
+  Package
+} from "@phosphor-icons/react";
+import {
+  listenToDeliverySession,
+  updateSessionStopStatus,
+  formatDeliveryAddress
+} from "../../services/deliverySessionService";
+import { formatPeso } from "../../utils/themeUtils";
+
+const FLAG_LABELS = {
+  fragile: "🥚 Fragile",
+  cold: "🧊 Keep Cold",
+  bulky: "📦 Bulky",
+  care: "⚠️ Handle Care"
+};
+
+/**
+ * Standalone mobile-first Live Rider Manifest view accessed via `/#delivery/<sessionId>`.
+ * Requires no login; syncs stop completion directly with the store POS in real time.
+ */
+export default function RiderManifestView({ sessionId }) {
+  const [session, setSession] = useState(undefined);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [expandedOrderIds, setExpandedOrderIds] = useState({});
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsub = listenToDeliverySession(
+      sessionId,
+      (data) => {
+        setSession(data);
+        setErrorMsg("");
+      },
+      (err) => {
+        setSession(null);
+        setErrorMsg(
+          err?.code === "permission-denied"
+            ? "This delivery link has expired or is no longer active."
+            : "Unable to load delivery manifest. Please check your connection."
+        );
+      }
+    );
+    return () => unsub();
+  }, [sessionId]);
+
+  const toggleExpanded = (orderId) => {
+    setExpandedOrderIds((prev) => ({
+      ...prev,
+      [orderId]: !prev[orderId]
+    }));
+  };
+
+  const handleToggleDelivered = async (stop) => {
+    if (!stop || updatingOrderId) return;
+    setActionError("");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setActionError("You are offline. Reconnect briefly to mark deliveries synced.");
+      return;
+    }
+    const nextStatus = stop.status === "Delivered" ? "Pending" : "Delivered";
+    setUpdatingOrderId(stop.orderId);
+    try {
+      await updateSessionStopStatus(sessionId, stop.orderId, nextStatus);
+    } catch (err) {
+      setActionError(err?.message || "Could not update delivery status. Try again.");
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  if (session === undefined) {
+    return (
+      <div className="rider-page">
+        <div className="rider-container">
+          <div className="rider-state-card">
+            <Truck size={36} weight="duotone" className="rider-state-icon" />
+            <h2>Loading Delivery Trip…</h2>
+            <p>Fetching your live stop list and notes.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="rider-page">
+        <div className="rider-container">
+          <div className="rider-state-card">
+            <Clock size={36} weight="duotone" className="rider-state-icon" />
+            <h2>Delivery Link Unavailable</h2>
+            <p>
+              {errorMsg ||
+                "This delivery link was not found or has already expired."}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const stops = Array.isArray(session.stops) ? session.stops : [];
+  const totalStops = stops.length;
+  const deliveredStops = stops.filter((s) => s.status === "Delivered").length;
+  const progressPct = totalStops > 0 ? Math.round((deliveredStops / totalStops) * 100) : 0;
+  const totalCollectibles = stops.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const isCompletedSession = session.status !== "active";
+
+  return (
+    <div className="rider-page">
+      <div className="rider-container">
+        <header className="rider-header-card">
+          <div className="rider-header-top">
+            <div className="rider-store-badge">
+              <Truck size={18} weight="bold" />
+              <span>{session.store_name || "Store"} Delivery</span>
+            </div>
+            <span className="rider-date-chip">{session.date || "Today"}</span>
+          </div>
+
+          <h1 className="rider-title">
+            {session.rider_name ? `Rider: ${session.rider_name}` : "Live Delivery Manifest"}
+          </h1>
+
+          <div className="rider-progress-block">
+            <div className="rider-progress-meta">
+              <span>
+                <strong>{deliveredStops}</strong> of <strong>{totalStops}</strong> stops delivered
+              </span>
+              <span className="rider-total-collectible">
+                Total: {formatPeso(totalCollectibles)}
+              </span>
+            </div>
+            <div className="rider-progress-track" aria-hidden="true">
+              <div
+                className={`rider-progress-fill ${deliveredStops === totalStops && totalStops > 0 ? "all-done" : ""}`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          {isCompletedSession && (
+            <div className="rider-banner-closed">
+              <CheckCircle size={16} weight="fill" />
+              <span>Trip ended by store · Read-only view</span>
+            </div>
+          )}
+
+          {!isOnline && (
+            <div className="rider-banner-offline">
+              <WifiSlash size={16} weight="bold" />
+              <span>No signal · Cached list visible; reconnect to tick stops</span>
+            </div>
+          )}
+
+          {actionError && (
+            <div className="rider-banner-error" role="alert">
+              {actionError}
+            </div>
+          )}
+        </header>
+
+        <section className="rider-stops-list" aria-label="Delivery stops">
+          {stops.length === 0 ? (
+            <div className="rider-state-card">
+              <p>No stops assigned to this delivery trip.</p>
+            </div>
+          ) : (
+            stops.map((stop, idx) => {
+              const isDelivered = stop.status === "Delivered";
+              const isExpanded = Boolean(expandedOrderIds[stop.orderId]);
+              const isUpdating = updatingOrderId === stop.orderId;
+              const formattedAddr = formatDeliveryAddress(stop.address);
+              const items = Array.isArray(stop.items) ? stop.items : [];
+              const flags = [...new Set(items.map((it) => it.special_flag).filter(Boolean))];
+              const mapsQuery = stop.address && !/walk[- ]?in/i.test(stop.address)
+                ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formattedAddr)}`
+                : "";
+
+              return (
+                <article
+                  key={stop.orderId}
+                  className={`rider-stop-card ${isDelivered ? "is-delivered" : ""}`}
+                >
+                  <div className="rider-stop-top">
+                    <div className="rider-stop-index">#{idx + 1}</div>
+                    <div className="rider-stop-main">
+                      <div className="rider-stop-name-row">
+                        <h2 className="rider-customer-name">{stop.customer_name || "Customer"}</h2>
+                        <span className="rider-stop-amount">{formatPeso(stop.total || 0)}</span>
+                      </div>
+                      <p className="rider-stop-address">
+                        <MapPin size={14} weight="bold" className="rider-inline-icon" />
+                        <span>{formattedAddr}</span>
+                      </p>
+
+                      {flags.length > 0 && (
+                        <div className="rider-flags-row">
+                          {flags.map((flagKey) => (
+                            <span key={flagKey} className={`manifest-flag-pill flag-${flagKey}`}>
+                              {FLAG_LABELS[flagKey] || flagKey}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {stop.delivery_notes && !isExpanded && (
+                    <div className="rider-note-preview">
+                      <Note size={14} weight="bold" />
+                      <span>{stop.delivery_notes}</span>
+                    </div>
+                  )}
+
+                  <div className="rider-stop-actions">
+                    <button
+                      type="button"
+                      className="rider-dropdown-btn"
+                      onClick={() => toggleExpanded(stop.orderId)}
+                      aria-expanded={isExpanded}
+                    >
+                      <Package size={15} weight="bold" />
+                      <span>
+                        {isExpanded ? "Hide Contents & Notes" : `Contents (${items.length})${stop.delivery_notes ? " · Note" : ""}`}
+                      </span>
+                      {isExpanded ? <CaretUp size={14} weight="bold" /> : <CaretDown size={14} weight="bold" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isCompletedSession || isUpdating}
+                      className={`rider-delivered-btn ${isDelivered ? "checked" : ""}`}
+                      onClick={() => handleToggleDelivered(stop)}
+                      aria-pressed={isDelivered}
+                    >
+                      <CheckCircle size={18} weight={isDelivered ? "fill" : "bold"} />
+                      <span>
+                        {isUpdating
+                          ? "Saving..."
+                          : isDelivered
+                            ? "Delivered"
+                            : "Mark Delivered"}
+                      </span>
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="rider-stop-dropdown">
+                      {stop.delivery_notes ? (
+                        <div className="rider-notes-box">
+                          <div className="rider-notes-label">
+                            <Note size={14} weight="bold" />
+                            <span>Address Notes / Landmarks</span>
+                          </div>
+                          <p className="rider-notes-text">{stop.delivery_notes}</p>
+                        </div>
+                      ) : (
+                        <p className="rider-notes-empty">No extra address notes for this stop.</p>
+                      )}
+
+                      <div className="rider-items-box">
+                        <div className="rider-items-header">Order Contents</div>
+                        <ul className="rider-items-list">
+                          {items.map((it, itemIdx) => (
+                            <li key={`${stop.orderId}-it-${itemIdx}`} className="rider-item-row">
+                              <span className="rider-item-qty">
+                                {it.quantity} {it.unit}
+                              </span>
+                              <span className="rider-item-name">
+                                {it.name}
+                                {it.special_flag && (
+                                  <span className={`manifest-item-flag flag-${it.special_flag}`}>
+                                    {FLAG_LABELS[it.special_flag] || it.special_flag}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="rider-item-sub">{formatPeso(it.subtotal || 0)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {mapsQuery && (
+                        <a
+                          href={mapsQuery}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rider-maps-link"
+                        >
+                          <MapPin size={14} weight="bold" />
+                          <span>Open Address in Google Maps</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

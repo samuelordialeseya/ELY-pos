@@ -29,6 +29,12 @@ const AnalyticsDashboard = lazy(() => import("./components/dashboard/AnalyticsDa
 const InventoryManagement = lazy(() => import("./components/inventory/InventoryManagement"));
 const OrderHistoryView = lazy(() => import("./components/history/OrderHistoryView"));
 const DeliveryManifestView = lazy(() => import("./components/manifest/DeliveryManifestView"));
+const RiderManifestView = lazy(() => import("./components/manifest/RiderManifestView"));
+
+function parseDeliverySessionHash(hash = "") {
+  const match = String(hash || "").match(/^#\/?delivery\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
+}
 
 function ViewFallback() {
   return (
@@ -58,6 +64,7 @@ function PosTerminalShell({ toast, showToast }) {
     setDashboardCustomDate,
     dashAggregates,
     syncStatus,
+    activeDeliverySessions,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,
@@ -345,6 +352,10 @@ function PosTerminalShell({ toast, showToast }) {
               filterDate={filterDate}
               setFilterDate={setFilterDate}
               storeName={storeName}
+              user={user}
+              isDemoMode={isDemoMode}
+              activeDeliverySessions={activeDeliverySessions}
+              showToast={showToast}
               onToggleStatus={handleToggleDeliveryStatus}
               onCaptureManifest={captureManifest}
             />
@@ -509,6 +520,25 @@ function PosTerminalShell({ toast, showToast }) {
 
 export default function App() {
   const { toast, showToast } = useToast();
+  const [riderSessionId, setRiderSessionId] = useState(() =>
+    parseDeliverySessionHash(window.location.hash)
+  );
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setRiderSessionId(parseDeliverySessionHash(window.location.hash));
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  if (riderSessionId) {
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <RiderManifestView sessionId={riderSessionId} />
+      </Suspense>
+    );
+  }
 
   return (
     <StoreProvider showToast={showToast}>
