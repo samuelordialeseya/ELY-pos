@@ -1,19 +1,35 @@
 import React, { useState } from "react";
-import { CheckCircle, Camera, Check, Minus } from "@phosphor-icons/react";
+import { CheckCircle, Check, Minus } from "@phosphor-icons/react";
+import ButtonIcon from "../common/ButtonIcon";
 import { formatPeso } from "../../utils/themeUtils";
 import { roundCentavos, isDeliveryOrder } from "../../utils/moneyUtils";
+import {
+  createDeliverySession,
+  endDeliverySession,
+  getAddressPriority,
+  getRiderSessionUrl
+} from "../../services/deliverySessionService";
 
 export default function DeliveryManifestView({
   orders = [],
   filterDate,
   setFilterDate,
   storeName,
+  user = null,
+  isDemoMode = false,
+  activeDeliverySessions = [],
+  showToast,
   onToggleStatus,
   onCaptureManifest
 }) {
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
   // Filter toggle: true = delivery orders only (default), false = show all
   const [deliveryOnly, setDeliveryOnly] = useState(true);
+  const [riderName, setRiderName] = useState("");
+  const [noteOverrides, setNoteOverrides] = useState({});
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const [isEndingSession, setIsEndingSession] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Filter by date, optionally by delivery type, sort delivered to bottom
   const deliveryList = [...orders].filter(o => {
@@ -27,18 +43,9 @@ export default function DeliveryManifestView({
     return 0;
   });
 
-  const getPriority = (addr) => {
-    const val = addr ? addr.trim() : "";
-    if (val.startsWith('4')) return 1;
-    if (val.startsWith('3')) return 2;
-    if (val.startsWith('2')) return 3;
-    if (val.startsWith('1')) return 4;
-    return 5;
-  };
-
   const selectedOrders = orders
     .filter(o => selectedOrderIds.includes(o.id))
-    .sort((a, b) => getPriority(a.address) - getPriority(b.address));
+    .sort((a, b) => getAddressPriority(a.address) - getAddressPriority(b.address));
 
   const totalManifestAmount = roundCentavos(
     selectedOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0)
@@ -63,6 +70,15 @@ export default function DeliveryManifestView({
 
   const allSelected = deliveryList.length > 0 && deliveryList.every(o => selectedOrderIds.includes(o.id));
   const someSelected = selectedOrderIds.length > 0 && !allSelected;
+
+  const activeSession =
+    activeDeliverySessions.find(s => s.date === filterDate) ||
+    activeDeliverySessions[0] ||
+    null;
+
+  const activeSessionUrl = activeSession ? getRiderSessionUrl(activeSession.id) : "";
+  const activeStops = Array.isArray(activeSession?.stops) ? activeSession.stops : [];
+  const activeDeliveredCount = activeStops.filter(s => s.status === "Delivered").length;
 
   const handleToggleSelectAll = () => {
     if (allSelected) {
@@ -89,6 +105,84 @@ export default function DeliveryManifestView({
     setSelectedOrderIds(prev => 
       prev.includes(orderId) ? prev.filter(i => i !== orderId) : [...prev, orderId]
     );
+  };
+
+  const handleNoteChange = (orderId, val) => {
+    setNoteOverrides(prev => ({ ...prev, [orderId]: val }));
+  };
+
+  const handleStartLiveSession = async () => {
+    if (selectedOrders.length === 0 || isCreatingSession) return;
+    setIsCreatingSession(true);
+    try {
+      const created = await createDeliverySession({
+        user,
+        isDemoMode,
+        storeName,
+        date: filterDate,
+        riderName,
+        orders: selectedOrders,
+        noteOverrides
+      });
+      const shareUrl = getRiderSessionUrl(created.id);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      if (showToast) {
+        showToast("Live Rider Link created & copied!");
+      }
+    } catch (err) {
+      if (showToast) {
+        showToast("Could not create rider link: " + err.message);
+      }
+    } finally {
+      setIsCreatingSession(false);
+    }
+  };
+
+  const handleCopySessionLink = async () => {
+    if (!activeSessionUrl) return;
+    try {
+      await navigator.clipboard.writeText(activeSessionUrl);
+      setCopiedLink(true);
+      if (showToast) showToast("Rider link copied!");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      if (showToast) showToast("Copy failed — select link manually");
+    }
+  };
+
+  const buildShareMessage = () => {
+    const label = activeSession?.rider_name ? ` (${activeSession.rider_name})` : "";
+    return `${storeName} Delivery Manifest${label} — ${activeSession?.date || filterDate} (${activeStops.length} stops):\n${activeSessionUrl}`;
+  };
+
+  const handleShareWhatsApp = () => {
+    const msg = buildShareMessage();
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  };
+
+  const handleShareViber = () => {
+    const msg = buildShareMessage();
+    window.location.href = `viber://forward?text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleShareSMS = () => {
+    const msg = buildShareMessage();
+    window.location.href = `sms:?&body=${encodeURIComponent(msg)}`;
+  };
+
+  const handleEndLiveSession = async () => {
+    if (!activeSession || isEndingSession) return;
+    setIsEndingSession(true);
+    try {
+      await endDeliverySession(activeSession.id);
+      if (showToast) showToast("Live rider session closed");
+    } catch (err) {
+      if (showToast) showToast("Could not close session: " + err.message);
+    } finally {
+      setIsEndingSession(false);
+    }
   };
 
   return (
@@ -119,6 +213,17 @@ export default function DeliveryManifestView({
           >
             All Orders
           </button>
+        </div>
+
+        <div className="delivery-rider-meta-bar">
+          <input
+            type="text"
+            className="delivery-rider-name-input"
+            placeholder="Rider name (optional)"
+            value={riderName}
+            onChange={e => setRiderName(e.target.value)}
+            aria-label="Rider name for manifest"
+          />
         </div>
 
         {deliveryList.length > 0 && (
@@ -152,55 +257,77 @@ export default function DeliveryManifestView({
             deliveryList.map(o => {
               const isDelivered = o.status === 'Delivered';
               const isSelected = selectedOrderIds.includes(o.id);
+              const noteValue =
+                noteOverrides[o.id] !== undefined
+                  ? noteOverrides[o.id]
+                  : (o.delivery_notes || "");
+
               return (
                 <div 
                   key={o.id} 
                   className={`order-sel-card ${isDelivered ? 'is-delivered' : ''} ${isSelected ? 'active' : ''}`}
                 >
-                  <div 
-                    className="sel-click-area" 
-                    role="checkbox"
-                    aria-checked={isSelected}
-                    tabIndex={0}
-                    onClick={() => handleToggleOrder(o.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === " " || e.key === "Enter") {
-                        e.preventDefault();
-                        handleToggleOrder(o.id);
-                      }
-                    }}
-                  >
-                    <span 
-                      className={`custom-checklist-box ${isSelected ? "checked" : ""}`}
-                      aria-hidden="true"
+                  <div className="order-sel-main-row">
+                    <div 
+                      className="sel-click-area" 
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      tabIndex={0}
+                      onClick={() => handleToggleOrder(o.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === " " || e.key === "Enter") {
+                          e.preventDefault();
+                          handleToggleOrder(o.id);
+                        }
+                      }}
                     >
-                      {isSelected && <Check size={12} weight="bold" className="custom-check-icon" />}
-                    </span>
-                    <div className="o-info">
-                      <div className="o-info-top">
-                        <strong className="o-customer-name">
-                          {o.customer_name || "Customer"} 
-                          {isDelivered && (
-                            <span className="delivered-tag" title="Delivered">
-                              <CheckCircle size={13} weight="fill" /> Delivered
-                            </span>
-                          )}
-                        </strong>
-                        {o.total ? (
-                          <span className="o-amount-tag">{formatPeso(o.total)}</span>
-                        ) : null}
+                      <span 
+                        className={`custom-checklist-box ${isSelected ? "checked" : ""}`}
+                        aria-hidden="true"
+                      >
+                        {isSelected && <Check size={12} weight="bold" className="custom-check-icon" />}
+                      </span>
+                      <div className="o-info">
+                        <div className="o-info-top">
+                          <strong className="o-customer-name">
+                            {o.customer_name || "Customer"} 
+                            {isDelivered && (
+                              <span className="delivered-tag" title="Delivered">
+                                <CheckCircle size={13} weight="fill" /> Delivered
+                              </span>
+                            )}
+                          </strong>
+                          {o.total ? (
+                            <span className="o-amount-tag">{formatPeso(o.total)}</span>
+                          ) : null}
+                        </div>
+                        <p className="o-address">{o.address || "No address provided"}</p>
+                        {!isSelected && noteValue && (
+                          <p className="o-note-preview">Note: {noteValue}</p>
+                        )}
                       </div>
-                      <p className="o-address">{o.address || "No address provided"}</p>
                     </div>
+                    <button 
+                      type="button" 
+                      className="btn-status-toggle" 
+                      onClick={() => onToggleStatus(o.id, o.status, o.raw_date)}
+                      title={isDelivered ? "Mark as Pending Delivery" : "Mark as Delivered"}
+                    >
+                      {isDelivered ? "Undo" : "Done"}
+                    </button>
                   </div>
-                  <button 
-                    type="button" 
-                    className="btn-status-toggle" 
-                    onClick={() => onToggleStatus(o.id, o.status, o.raw_date)}
-                    title={isDelivered ? "Mark as Pending Delivery" : "Mark as Delivered"}
-                  >
-                    {isDelivered ? "Undo" : "Done"}
-                  </button>
+
+                  {isSelected && (
+                    <input
+                      type="text"
+                      className="o-note-inline-input"
+                      placeholder="Add address notes / landmarks for rider..."
+                      value={noteValue}
+                      onChange={(e) => handleNoteChange(o.id, e.target.value)}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Delivery note for ${o.customer_name || "customer"}`}
+                    />
+                  )}
                 </div>
               );
             })
@@ -212,21 +339,118 @@ export default function DeliveryManifestView({
         <div className="preview-top-bar">
           <h4>2. Manifest Preview</h4>
           {selectedOrderIds.length > 0 && (
-            <button 
-              type="button" 
-              className="btn-download-manifest" 
-              onClick={onCaptureManifest}
-            >
-              <Camera size={16} /> Download Image
-            </button>
+            <div className="preview-action-group">
+              <button
+                type="button"
+                className="btn-download-manifest"
+                onClick={onCaptureManifest}
+              >
+                <ButtonIcon name="download" size={15} color="#ffffff" />
+                <span>Download Image</span>
+              </button>
+              <button
+                type="button"
+                className="btn-start-rider-link"
+                onClick={handleStartLiveSession}
+                disabled={isCreatingSession}
+                title="Create an interactive mobile link for your rider"
+              >
+                <ButtonIcon name="share" size={15} color="#ffffff" />
+                <span>{isCreatingSession ? "Creating..." : "Start Live Rider Link"}</span>
+              </button>
+            </div>
           )}
         </div>
+
+        {activeSession && (
+          <div className="delivery-session-panel">
+            <div className="delivery-session-head">
+              <div className="delivery-session-title-group">
+                <strong className="delivery-session-title">
+                  Active Rider Link
+                  {activeSession.rider_name ? ` · ${activeSession.rider_name}` : ""}
+                </strong>
+                <span className="delivery-session-progress">
+                  {activeDeliveredCount} of {activeStops.length} stops delivered
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn-end-session"
+                onClick={handleEndLiveSession}
+                disabled={isEndingSession}
+              >
+                {isEndingSession ? "Closing..." : "End Session"}
+              </button>
+            </div>
+
+            <div className="delivery-session-link-row">
+              <input
+                type="text"
+                readOnly
+                value={activeSessionUrl}
+                onFocus={(e) => e.target.select()}
+                className="delivery-session-url-input"
+                aria-label="Live rider session URL"
+              />
+              <button
+                type="button"
+                className={`btn-session-tool ${copiedLink ? "copied" : ""}`}
+                onClick={handleCopySessionLink}
+              >
+                <ButtonIcon
+                  name={copiedLink ? "check" : "copy"}
+                  size={14}
+                  color={copiedLink ? "#ffffff" : "#334155"}
+                />
+                <span>{copiedLink ? "Copied" : "Copy"}</span>
+              </button>
+              <a
+                href={`#delivery/${activeSession.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-session-tool btn-session-open"
+              >
+                <ButtonIcon name="arrowRight" size={14} color="#0284c7" />
+                <span>Open</span>
+              </a>
+            </div>
+
+            <div className="delivery-session-share-row">
+              <button
+                type="button"
+                className="receipt-channel-btn btn-sms"
+                onClick={handleShareSMS}
+              >
+                <ButtonIcon name="chatDots" size={13} color="#0284c7" />
+                <span>SMS</span>
+              </button>
+              <button
+                type="button"
+                className="receipt-channel-btn btn-viber"
+                onClick={handleShareViber}
+              >
+                <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
+                <span>Viber</span>
+              </button>
+              <button
+                type="button"
+                className="receipt-channel-btn btn-whatsapp"
+                onClick={handleShareWhatsApp}
+              >
+                <ButtonIcon name="whatsapp" size={13} color="#16a34a" />
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         <div id="manifest-area-capture" className="manifest-sheet">
           <div className="manifest-header">
             <h2>{storeName.toUpperCase()}'S RIDER MANIFEST</h2>
             <div className="manifest-meta">
               <span>Date: {filterDate}</span>
-              <span>Rider: _________________</span>
+              <span>Rider: {riderName.trim() || "_________________"}</span>
             </div>
           </div>
 
@@ -258,34 +482,51 @@ export default function DeliveryManifestView({
                   </td>
                 </tr>
               ) : (
-                selectedOrders.map(o => (
-                  <tr key={o.id}>
-                    <td>
-                      <div className="manifest-customer-cell">
-                        <strong>{o.customer_name ? o.customer_name.toUpperCase() : "CUSTOMER"}</strong>
-                        {(o.items || []).filter(it => it.special_flag).map((it, i) => {
-                          const emoji = 
-                            it.special_flag === "fragile" ? "🥚" : 
-                            it.special_flag === "cold" ? "🧊" : 
-                            it.special_flag === "bulky" ? "📦" : "⚠️";
-                          return (
-                            <span key={i} className={`manifest-item-flag flag-${it.special_flag}`}>
-                              {emoji} {it.name}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </td>
-                    <td>
-                      {o.address && (o.address.startsWith('4') || o.address.startsWith('3') || o.address.startsWith('2') || o.address.startsWith('1')) 
-                        ? `Phase ${o.address}` 
-                        : o.address}
-                    </td>
-                    <td style={{ textAlign: 'right', fontWeight: '800' }}>
-                      {formatPeso(o.total || 0)}
-                    </td>
-                  </tr>
-                ))
+                selectedOrders.map(o => {
+                  const finalNote =
+                    noteOverrides[o.id] !== undefined
+                      ? noteOverrides[o.id]
+                      : (o.delivery_notes || "");
+
+                  return (
+                    <tr key={o.id}>
+                      <td>
+                        <div className="manifest-customer-cell">
+                          <strong>
+                            {o.customer_name ? o.customer_name.toUpperCase() : "CUSTOMER"}
+                            {o.status === "Delivered" && (
+                              <span className="manifest-row-delivered">✓ Delivered</span>
+                            )}
+                          </strong>
+                          {(o.items || []).filter(it => it.special_flag).map((it, i) => {
+                            const emoji = 
+                              it.special_flag === "fragile" ? "🥚" : 
+                              it.special_flag === "cold" ? "🧊" : 
+                              it.special_flag === "bulky" ? "📦" : "⚠️";
+                            return (
+                              <span key={i} className={`manifest-item-flag flag-${it.special_flag}`}>
+                                {emoji} {it.name}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td>
+                        <div>
+                          {o.address && (o.address.startsWith('4') || o.address.startsWith('3') || o.address.startsWith('2') || o.address.startsWith('1')) 
+                            ? `Phase ${o.address}` 
+                            : o.address}
+                        </div>
+                        {finalNote && (
+                          <div className="manifest-note-sub">Note: {finalNote}</div>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: '800' }}>
+                        {formatPeso(o.total || 0)}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

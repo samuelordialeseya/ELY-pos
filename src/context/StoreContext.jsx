@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, onSnapshotsInSync, setDoc } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
 import { db } from "../firebaseClient";
@@ -19,6 +19,10 @@ import {
   updateProductRecord,
   deleteProductRecord
 } from "../services/productService";
+import {
+  listenToActiveDeliverySessions,
+  syncOrderStatusToSessionDoc
+} from "../services/deliverySessionService";
 import { computeAggregatesFromOrders } from "../services/statsService";
 import { getOrderDateKey } from "../utils/dateUtils";
 
@@ -46,6 +50,8 @@ export function StoreProvider({ children, showToast }) {
   const [productsMeta, setProductsMeta] = useState({ fromCache: false, pendingCount: 0 });
   const [ordersMeta, setOrdersMeta] = useState({ fromCache: false, pendingCount: 0 });
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [activeDeliverySessions, setActiveDeliverySessions] = useState([]);
+  const syncingStopOrderIdsRef = useRef(new Set());
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -159,6 +165,19 @@ export function StoreProvider({ children, showToast }) {
     };
   }, [isDemoMode, user, isOwnerAccount]);
 
+  // Listen to active live delivery sessions (Cloud + Demo mode)
+  useEffect(() => {
+    if (!isDemoMode && !user) {
+      return;
+    }
+    const unsub = listenToActiveDeliverySessions(
+      { user, isDemoMode },
+      (sessions) => setActiveDeliverySessions(sessions),
+      (err) => console.warn("Delivery sessions error:", err?.message)
+    );
+    return () => unsub();
+  }, [isDemoMode, user]);
+
   const fruits = useMemo(
     () => (isDemoMode ? demoFruits : (user ? cloudFruits : [])),
     [isDemoMode, demoFruits, user, cloudFruits]
@@ -170,6 +189,48 @@ export function StoreProvider({ children, showToast }) {
   const customerCount = isDemoMode ? demoCustomerCount : cloudCustomerCount;
   const setCustomerCount = isDemoMode ? setDemoCustomerCount : setCloudCustomerCount;
   const setActiveOrders = isDemoMode ? setDemoOrders : setCloudOrders;
+  const visibleDeliverySessions = useMemo(
+    () => (isDemoMode || user ? activeDeliverySessions : []),
+    [isDemoMode, user, activeDeliverySessions]
+  );
+
+  // Sync rider stop status changes from active delivery sessions back into POS orders
+  useEffect(() => {
+    if (visibleDeliverySessions.length === 0) return;
+    const allKnownOrders = [...activeOrders, ...pastDateOrders];
+    const ordersById = new Map(allKnownOrders.map((o) => [o.id, o]));
+
+    visibleDeliverySessions.forEach((session) => {
+      (session.stops || []).forEach((stop) => {
+        const order = ordersById.get(stop.orderId);
+        if (!order || order.status === stop.status) return;
+        if (syncingStopOrderIdsRef.current.has(stop.orderId)) return;
+
+        syncingStopOrderIdsRef.current.add(stop.orderId);
+
+        if (isDemoMode) {
+          setDemoOrders((prev) =>
+            prev.map((o) => (o.id === stop.orderId ? { ...o, status: stop.status } : o))
+          );
+          syncingStopOrderIdsRef.current.delete(stop.orderId);
+        } else if (user) {
+          const targetDate = order.raw_date || session.date;
+          updateOrderStatus(user, isOwnerAccount, stop.orderId, stop.status, targetDate)
+            .then(() => {
+              setPastDateOrders((prev) =>
+                prev.map((o) => (o.id === stop.orderId ? { ...o, status: stop.status } : o))
+              );
+            })
+            .catch((err) => console.warn("Sync delivery status failed:", err?.message))
+            .finally(() => {
+              syncingStopOrderIdsRef.current.delete(stop.orderId);
+            });
+        } else {
+          syncingStopOrderIdsRef.current.delete(stop.orderId);
+        }
+      });
+    });
+  }, [visibleDeliverySessions, activeOrders, pastDateOrders, isDemoMode, user, isOwnerAccount]);
 
   const todayKey = getLocalDateKey(new Date());
 
@@ -327,17 +388,27 @@ export function StoreProvider({ children, showToast }) {
     const newStatus = currentStatus === "Delivered" ? "Pending" : "Delivered";
     if (isDemoMode) {
       setDemoOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+      visibleDeliverySessions.forEach((s) => {
+        if ((s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)) {
+          syncOrderStatusToSessionDoc(s.id, orderId, newStatus);
+        }
+      });
       showToast("Status Updated");
       return;
     }
     try {
       await updateOrderStatus(user, isOwnerAccount, orderId, newStatus, rawDate);
       setPastDateOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+      visibleDeliverySessions.forEach((s) => {
+        if ((s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)) {
+          syncOrderStatusToSessionDoc(s.id, orderId, newStatus);
+        }
+      });
       showToast("Status Updated");
     } catch (err) {
       showToast("Error: " + err.message);
     }
-  }, [isDemoMode, user, isOwnerAccount, showToast]);
+  }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
 
   // --- Store Identity & Settings ---
   const updateStoreName = useCallback(async (newName) => {
@@ -416,6 +487,7 @@ export function StoreProvider({ children, showToast }) {
     setDashboardCustomDate,
     dashAggregates,
     syncStatus,
+    activeDeliverySessions: visibleDeliverySessions,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,
@@ -444,6 +516,7 @@ export function StoreProvider({ children, showToast }) {
     setDashboardCustomDate,
     dashAggregates,
     syncStatus,
+    visibleDeliverySessions,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,
