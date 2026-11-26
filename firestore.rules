@@ -1,7 +1,36 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: delivery_sessions
+// Document ID: {sessionId} (auto-generated unguessable Firestore ID)
+// Fields:
+//   - owner_uid: string (required, immutable, == request.auth.uid on create)
+//   - store_name: string (required, 0..200 chars)
+//   - date: string (required, 0..64 chars)
+//   - rider_name: string (required, 0..200 chars)
+//   - status: string (required, 'active' | 'completed')
+//   - created_at: timestamp (required, immutable on update)
+//   - updated_at: timestamp (required)
+//   - expires_at: timestamp (required, session expiry timestamp)
+//   - expires_at_ms: number (required, >= 0, epoch ms expiry)
+//   - stops: list (required, list of stop maps, size <= 100)
+//
+// Existing collections preserved intact:
+//   - products/{document=**}, orders/{document=**},
+//     app_settings/{document=**}, daily_stats/{document=**} (legacy store user)
+//   - users/{userId}/{document=**} (per-user isolated store data)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -10,6 +39,39 @@ service cloud.firestore {
     }
     function isUser(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidDeliverySession(data) {
+      let allowedFields = [
+        'owner_uid',
+        'store_name',
+        'date',
+        'rider_name',
+        'status',
+        'created_at',
+        'updated_at',
+        'expires_at',
+        'expires_at_ms',
+        'stops'
+      ];
+      return data.keys().hasOnly(allowedFields) &&
+             data.keys().hasAll(allowedFields) &&
+             isValidString(data.owner_uid, 1, 128) &&
+             isValidString(data.store_name, 0, 200) &&
+             isValidString(data.date, 0, 64) &&
+             isValidString(data.rider_name, 0, 200) &&
+             data.status in ['active', 'completed'] &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp &&
+             data.expires_at is timestamp &&
+             data.expires_at_ms is number && data.expires_at_ms >= 0 &&
+             data.stops is list && data.stops.size() <= 100;
     }
 
     // Root collections: Dad's live store (accessible by samuelordialesyt@gmail.com)
@@ -29,6 +91,44 @@ service cloud.firestore {
     // Per-user subcollections: Isolated store data for any registered platform user
     match /users/{userId}/{document=**} {
       allow read, write: if isUser(userId);
+    }
+
+    // Top-level live delivery sessions:
+    // - Store owners manage their own sessions (get, list, create, update, delete).
+    // - Unauthenticated mobile riders holding a sessionId may only get an active,
+    //   unexpired session and update only ['stops', 'updated_at'] while keeping stops
+    //   array length unchanged. Collection listing is strictly restricted to owners.
+    match /delivery_sessions/{sessionId} {
+      function isSessionOwner() {
+        return isAuthenticated() && resource.data.owner_uid == request.auth.uid;
+      }
+      function isActiveUnexpiredSession() {
+        return resource != null
+          && resource.data.status == 'active'
+          && resource.data.expires_at > request.time;
+      }
+
+      allow get: if (resource != null && isSessionOwner()) || isActiveUnexpiredSession();
+      allow list: if isSessionOwner();
+
+      allow create: if isAuthenticated()
+        && request.resource.data.owner_uid == request.auth.uid
+        && isValidDeliverySession(request.resource.data);
+
+      allow update: if isValidDeliverySession(request.resource.data) && (
+        (
+          isSessionOwner()
+          && request.resource.data.owner_uid == resource.data.owner_uid
+          && request.resource.data.created_at == resource.data.created_at
+        ) || (
+          isActiveUnexpiredSession()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stops', 'updated_at'])
+          && request.resource.data.stops is list
+          && request.resource.data.stops.size() == resource.data.stops.size()
+        )
+      );
+
+      allow delete: if isSessionOwner();
     }
   }
 }
