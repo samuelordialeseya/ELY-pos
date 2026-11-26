@@ -4022,6 +4022,44 @@ body {
   transform: translateY(0);
 }
 
+.dash-zreading-btn {
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #ffffff;
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+  border: 1px solid #cbd5e1;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.dash-zreading-btn span {
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+}
+
+.dash-zreading-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
+.dash-zreading-btn:hover span {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
 /* --- Metric Cards Grid --- */
 .dash-metric-grid {
   display: grid;
@@ -6979,6 +7017,54 @@ textarea,
   font-size: 9.5px;
   color: #555555;
   margin-top: 4px;
+}
+
+/* Z-Reading thermal sheet styles */
+.z-reading-section-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  margin: 4px 0;
+  color: #000000;
+}
+
+.z-reading-sub-note {
+  font-size: 10.5px;
+  color: #333333;
+}
+
+.z-reading-item-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.z-reading-item-row .col-desc {
+  word-break: break-word;
+}
+
+.z-reading-empty-items {
+  font-size: 11px;
+  text-align: center;
+  padding: 10px 0;
+  color: #555555;
+}
+
+.z-reading-signoff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 11px;
+}
+
+.z-reading-sign-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 /* ─── Receipt Modal: Direct Send Bar ─── */

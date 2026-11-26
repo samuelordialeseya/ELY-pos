@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { 
   Calendar, 
   ShoppingCart, 
@@ -13,6 +13,7 @@ import {
   Truck 
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
+import ClosingSummaryModal from "../modals/ClosingSummaryModal";
 import { formatPeso } from "../../utils/themeUtils";
 import { isDeliveryOrder } from "../../utils/moneyUtils";
 
@@ -22,9 +23,14 @@ export default function AnalyticsDashboard({
   dashboardCustomDate,
   setDashboardCustomDate,
   aggregates,
+  storeName = "My Store",
+  isDemoMode = false,
+  showToast,
   onNavigateToPos,
   onNavigateToOrders
 }) {
+  const [zReadingOpenedAt, setZReadingOpenedAt] = useState(null);
+
   const rangeOptions = [
     { key: "today", label: "Today" },
     { key: "week", label: "7 Days" },
@@ -43,12 +49,31 @@ export default function AnalyticsDashboard({
     avg = 0,
     itemsSold = 0,
     deliveryCount = 0,
+    deliveryRevenue = 0,
     walkInCount = 0,
+    walkInRevenue = 0,
+    deliveredCount = 0,
+    pendingDeliveryCount = 0,
     totalProductLines = 0,
     topSellers = [],
+    itemBreakdown = [],
     maxSellerRev = 1,
+    firstSaleTime = "",
+    lastSaleTime = "",
     recentOrders = []
   } = aggregates || {};
+
+  const handleOpenZReading = () => {
+    setZReadingOpenedAt(
+      new Date().toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      })
+    );
+  };
 
   return (
     <div className="dashboard-screen dash-container">
@@ -91,6 +116,15 @@ export default function AnalyticsDashboard({
         </div>
 
         <div className="dash-range-right">
+          <button
+            type="button"
+            className="dash-zreading-btn"
+            onClick={handleOpenZReading}
+            title="View End-of-Day Z-Reading closing summary"
+          >
+            <ButtonIcon name="printer" size={15} color="#334155" />
+            <span>Z-Reading</span>
+          </button>
           <button
             type="button"
             className="dash-quick-sale-btn"
@@ -317,6 +351,33 @@ export default function AnalyticsDashboard({
           )}
         </div>
       </div>
+
+      {zReadingOpenedAt && (
+        <ClosingSummaryModal
+          summary={{
+            rangeLabel: dashRangeLabel,
+            generatedAt: zReadingOpenedAt,
+            revenue,
+            txCount,
+            avg,
+            itemsSold,
+            totalProductLines,
+            walkInCount,
+            walkInRevenue,
+            deliveryCount,
+            deliveryRevenue,
+            deliveredCount,
+            pendingDeliveryCount,
+            firstSaleTime,
+            lastSaleTime,
+            itemBreakdown
+          }}
+          storeName={storeName}
+          isDemoMode={isDemoMode}
+          showToast={showToast}
+          onClose={() => setZReadingOpenedAt(null)}
+        />
+      )}
     </div>
   );
 }

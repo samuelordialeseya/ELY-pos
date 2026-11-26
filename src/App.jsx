@@ -304,6 +304,9 @@ function PosTerminalShell({ toast, showToast }) {
                 setFilterDate(val);
               }}
               aggregates={dashAggregates}
+              storeName={storeName}
+              isDemoMode={isDemoMode}
+              showToast={showToast}
               onNavigateToPos={() => setView("pos")}
               onNavigateToOrders={() => setView("orders")}
             />
@@ -324,6 +327,8 @@ function PosTerminalShell({ toast, showToast }) {
               allOrders={activeOrders}
               filterDate={filterDate}
               setFilterDate={setFilterDate}
+              storeName={storeName}
+              isDemoMode={isDemoMode}
               onSelectOrder={setCompletedReceiptModal}
               onDeleteOrder={handleDeleteOrder}
               showToast={showToast}

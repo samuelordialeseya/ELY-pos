@@ -16,9 +16,11 @@ import {
 import ButtonIcon from "../common/ButtonIcon";
 import { formatPeso } from "../../utils/themeUtils";
 import { roundCentavos, isDeliveryOrder } from "../../utils/moneyUtils";
+import { computeClosingSummary } from "../../services/statsService";
 import { getLocalDateKey } from "../../data/demoSeed";
 import { getOrderDateKey } from "../../utils/dateUtils";
 import ConfirmModal from "../shared/ConfirmModal";
+import ClosingSummaryModal from "../modals/ClosingSummaryModal";
 
 const PAGE_SIZE = 24;
 
@@ -98,6 +100,8 @@ export default function OrderHistoryView({
   allOrders = [],
   filterDate,
   setFilterDate,
+  storeName = "My Store",
+  isDemoMode = false,
   onSelectOrder,
   onDeleteOrder,
   showToast
@@ -111,6 +115,7 @@ export default function OrderHistoryView({
   const [orderTypeFilter, setOrderTypeFilter] = useState("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [pendingDeleteOrder, setPendingDeleteOrder] = useState(null);
+  const [zReadingOpenedAt, setZReadingOpenedAt] = useState(null);
 
   const sourceOrders = useMemo(() => {
     if (historyDateMode === "all") {
@@ -400,6 +405,26 @@ export default function OrderHistoryView({
             <button
               type="button"
               className="btn-export-orders-csv"
+              onClick={() =>
+                setZReadingOpenedAt(
+                  new Date().toLocaleString("en-PH", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  })
+                )
+              }
+              title="Open End-of-Day Z-Reading closing summary"
+            >
+              <ButtonIcon name="printer" size={15} color="#334155" />
+              <span>Z-Reading</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-export-orders-csv"
               onClick={() => {
                 exportSalesJournalCSV(
                   filteredOrders,
@@ -626,6 +651,24 @@ export default function OrderHistoryView({
         onConfirm={handleConfirmDelete}
         onCancel={() => setPendingDeleteOrder(null)}
       />
+
+      {zReadingOpenedAt && (
+        <ClosingSummaryModal
+          summary={computeClosingSummary(
+            filteredOrders,
+            historyDateMode === "today"
+              ? `Today (${todayKey})`
+              : historyDateMode === "all"
+                ? "All Dates"
+                : filterDate || "Selected Date",
+            zReadingOpenedAt
+          )}
+          storeName={storeName}
+          isDemoMode={isDemoMode}
+          showToast={showToast}
+          onClose={() => setZReadingOpenedAt(null)}
+        />
+      )}
     </div>
   );
 }

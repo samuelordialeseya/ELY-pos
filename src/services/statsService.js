@@ -81,15 +81,27 @@ export function computeAggregatesFromOrders(orders) {
   );
 
   let deliveryCount = 0;
+  let deliveryRevenue = 0;
   let walkInCount = 0;
+  let walkInRevenue = 0;
+  let deliveredCount = 0;
+  let pendingDeliveryCount = 0;
   let totalProductLines = 0;
 
   const itemMap = {};
   safeOrders.forEach(o => {
+    const orderTotal = roundCentavos(Number(o.total) || 0);
     if (isDeliveryOrder(o)) {
       deliveryCount += 1;
+      deliveryRevenue = roundCentavos(deliveryRevenue + orderTotal);
+      if (o.status === "Delivered") {
+        deliveredCount += 1;
+      } else {
+        pendingDeliveryCount += 1;
+      }
     } else {
       walkInCount += 1;
+      walkInRevenue = roundCentavos(walkInRevenue + orderTotal);
     }
 
     const items = o.items || [];
@@ -106,16 +118,32 @@ export function computeAggregatesFromOrders(orders) {
     });
   });
 
-  const topSellers = Object.values(itemMap)
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5);
+  const itemBreakdown = Object.values(itemMap).sort((a, b) => b.revenue - a.revenue);
+  const topSellers = itemBreakdown.slice(0, 5);
   const maxSellerRev = topSellers.length > 0 ? topSellers[0].revenue : 1;
 
   const sortedOrders = [...safeOrders].sort((a, b) => {
-    const tA = new Date(a.created_at || a.raw_date || 0).getTime();
-    const tB = new Date(b.created_at || b.raw_date || 0).getTime();
+    const tA = new Date(a.created_at || a.timestamp || a.raw_date || 0).getTime();
+    const tB = new Date(b.created_at || b.timestamp || b.raw_date || 0).getTime();
     return tB - tA;
   });
+
+  const formatOrderTime = (ord) => {
+    if (!ord) return "";
+    if (ord.time) return ord.time;
+    const rawTs = ord.created_at || ord.timestamp;
+    if (!rawTs) return "";
+    const parsed = new Date(rawTs);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const firstSaleTime = sortedOrders.length > 0
+    ? formatOrderTime(sortedOrders[sortedOrders.length - 1])
+    : "";
+  const lastSaleTime = sortedOrders.length > 0
+    ? formatOrderTime(sortedOrders[0])
+    : "";
 
   return {
     revenue,
@@ -123,10 +151,50 @@ export function computeAggregatesFromOrders(orders) {
     avg,
     itemsSold,
     deliveryCount,
+    deliveryRevenue,
     walkInCount,
+    walkInRevenue,
+    deliveredCount,
+    pendingDeliveryCount,
     totalProductLines,
     topSellers,
+    itemBreakdown,
     maxSellerRev,
+    firstSaleTime,
+    lastSaleTime,
     recentOrders: sortedOrders.slice(0, 5)
+  };
+}
+
+/**
+ * Builds an End-of-Day Z-Reading closing summary object from a list of orders.
+ */
+export function computeClosingSummary(orders, rangeLabel = "Today", generatedAt = null) {
+  const agg = computeAggregatesFromOrders(orders);
+  return {
+    rangeLabel,
+    generatedAt:
+      generatedAt ||
+      new Date().toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }),
+    revenue: agg.revenue,
+    txCount: agg.txCount,
+    avg: agg.avg,
+    itemsSold: agg.itemsSold,
+    totalProductLines: agg.totalProductLines,
+    walkInCount: agg.walkInCount,
+    walkInRevenue: agg.walkInRevenue,
+    deliveryCount: agg.deliveryCount,
+    deliveryRevenue: agg.deliveryRevenue,
+    deliveredCount: agg.deliveredCount,
+    pendingDeliveryCount: agg.pendingDeliveryCount,
+    firstSaleTime: agg.firstSaleTime,
+    lastSaleTime: agg.lastSaleTime,
+    itemBreakdown: agg.itemBreakdown
   };
 }
