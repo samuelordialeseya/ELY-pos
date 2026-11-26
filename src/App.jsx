@@ -74,6 +74,8 @@ function PosTerminalShell({ toast, showToast }) {
     setCustomer,
     address,
     setAddress,
+    deliveryNotes,
+    setDeliveryNotes,
     weighInProduct,
     editingCartId,
     modalQtyStr,
@@ -377,6 +379,8 @@ function PosTerminalShell({ toast, showToast }) {
           setCustomer={setCustomer}
           address={address}
           setAddress={setAddress}
+          deliveryNotes={deliveryNotes}
+          setDeliveryNotes={setDeliveryNotes}
           receiptConfig={receiptConfig}
           onEditItem={openEditCartItemModal}
           onStepItemQty={stepCartItemQty}

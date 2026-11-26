@@ -140,6 +140,7 @@ export default function InstantReceiptModal({
       `Date: ${order.display_date || order.raw_date || ""} ${order.time || ""}`.trim(),
       `Customer: ${order.customer_name || "Walk-in Customer"}`,
       hasAddress ? `Address: ${order.address}` : "",
+      hasAddress && order.delivery_notes ? `Notes: ${order.delivery_notes}` : "",
       `Type: ${isDelivery ? "Delivery Sale" : "Walk-in Sale"}`,
       "--------------------------------",
       "ITEM DESCRIPTION",

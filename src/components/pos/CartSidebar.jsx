@@ -21,6 +21,8 @@ export default function CartSidebar({
   setCustomer,
   address = "",
   setAddress,
+  deliveryNotes = "",
+  setDeliveryNotes,
   receiptConfig,
   onEditItem,
   onStepItemQty,
@@ -114,12 +116,22 @@ export default function CartSidebar({
               className="customer-input"
             />
             {receiptConfig?.show_address_field !== false && (
-              <input
-                placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="customer-input"
-              />
+              <>
+                <input
+                  placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="customer-input"
+                />
+                {isDelivery && setDeliveryNotes && (
+                  <input
+                    placeholder="Delivery notes / landmarks (optional)"
+                    value={deliveryNotes}
+                    onChange={(e) => setDeliveryNotes(e.target.value)}
+                    className="customer-input"
+                  />
+                )}
+              </>
             )}
           </div>
         </div>

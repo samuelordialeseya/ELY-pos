@@ -105,6 +105,12 @@ const ReceiptCard = forwardRef(function ReceiptCard(
             <span>{order.address}</span>
           </div>
         )}
+        {hasDeliveryAddress && order.delivery_notes && (
+          <div className="meta-line">
+            <span>Notes:</span>
+            <span>{order.delivery_notes}</span>
+          </div>
+        )}
         <div className="meta-line">
           <span>Type:</span>
           <span>{isDelivery ? "Delivery Sale" : "Walk-in Sale"}</span>

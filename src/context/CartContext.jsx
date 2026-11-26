@@ -18,15 +18,16 @@ const generateId = () => {
 function loadPersistedCart() {
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return { cart: [], customer: "", address: "" };
+    if (!raw) return { cart: [], customer: "", address: "", deliveryNotes: "" };
     const parsed = JSON.parse(raw);
     return {
       cart: Array.isArray(parsed.cart) ? parsed.cart : [],
       customer: typeof parsed.customer === "string" ? parsed.customer : "",
-      address: typeof parsed.address === "string" ? parsed.address : ""
+      address: typeof parsed.address === "string" ? parsed.address : "",
+      deliveryNotes: typeof parsed.deliveryNotes === "string" ? parsed.deliveryNotes : ""
     };
   } catch {
-    return { cart: [], customer: "", address: "" };
+    return { cart: [], customer: "", address: "", deliveryNotes: "" };
   }
 }
 
@@ -39,6 +40,7 @@ export function CartProvider({ children, showToast }) {
   const [cart, setCart] = useState(initialDraft.current.cart);
   const [customer, setCustomer] = useState(initialDraft.current.customer);
   const [address, setAddress] = useState(initialDraft.current.address);
+  const [deliveryNotes, setDeliveryNotes] = useState(initialDraft.current.deliveryNotes);
 
   // Weigh-in / quantity keypad modal state
   const [weighInProduct, setWeighInProduct] = useState(null);
@@ -54,18 +56,18 @@ export function CartProvider({ children, showToast }) {
   // Persist active cart draft to localStorage
   useEffect(() => {
     try {
-      if (cart.length === 0 && !customer && !address) {
+      if (cart.length === 0 && !customer && !address && !deliveryNotes) {
         localStorage.removeItem(CART_STORAGE_KEY);
       } else {
         localStorage.setItem(
           CART_STORAGE_KEY,
-          JSON.stringify({ cart, customer, address })
+          JSON.stringify({ cart, customer, address, deliveryNotes })
         );
       }
     } catch {
       // Ignore storage quota errors
     }
-  }, [cart, customer, address]);
+  }, [cart, customer, address, deliveryNotes]);
 
   // Clean up undo timer on unmount
   useEffect(() => {
@@ -208,6 +210,7 @@ export function CartProvider({ children, showToast }) {
     setCart([]);
     setCustomer("");
     setAddress("");
+    setDeliveryNotes("");
     showToast("Cart cleared");
   }, [cart.length, showToast]);
 
@@ -245,6 +248,7 @@ export function CartProvider({ children, showToast }) {
     const newOrder = {
       customer_name: customer.trim() || `Customer #${customerCount}`,
       address: trimmedAddress,
+      delivery_notes: isDelivery ? deliveryNotes.trim() : "",
       status: "Pending",
       items: cart,
       total: computeCartTotal(cart),
@@ -258,6 +262,7 @@ export function CartProvider({ children, showToast }) {
     const cartSnapshot = [...cart];
     const customerSnapshot = customer;
     const addressSnapshot = address;
+    const deliveryNotesSnapshot = deliveryNotes;
 
     try {
       let createdId = "";
@@ -269,12 +274,14 @@ export function CartProvider({ children, showToast }) {
         setCart([]);
         setCustomer("");
         setAddress("");
+        setDeliveryNotes("");
         setCompletedReceiptModal(demoOrd);
       } else {
         createdId = await createOrderAtomic(user, isOwnerAccount, newOrder);
         setCart([]);
         setCustomer("");
         setAddress("");
+        setDeliveryNotes("");
         setCompletedReceiptModal({ id: createdId, ...newOrder });
       }
 
@@ -285,7 +292,8 @@ export function CartProvider({ children, showToast }) {
         raw_date: rawDate,
         items: cartSnapshot,
         customer: customerSnapshot,
-        address: addressSnapshot
+        address: addressSnapshot,
+        deliveryNotes: deliveryNotesSnapshot
       });
 
       // Auto-dismiss Undo Banner after 15 seconds (Fixes Bug 7)
@@ -308,6 +316,7 @@ export function CartProvider({ children, showToast }) {
     isCheckingOut,
     cart,
     address,
+    deliveryNotes,
     customer,
     customerCount,
     isDemoMode,
@@ -335,6 +344,7 @@ export function CartProvider({ children, showToast }) {
         setCart(snapshot.items);
         setCustomer(snapshot.customer || "");
         setAddress(snapshot.address || "");
+        setDeliveryNotes(snapshot.deliveryNotes || "");
       }
       if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
         showToast("Undone locally · Will sync when online");
@@ -352,6 +362,8 @@ export function CartProvider({ children, showToast }) {
     setCustomer,
     address,
     setAddress,
+    deliveryNotes,
+    setDeliveryNotes,
     weighInProduct,
     editingCartId,
     modalQtyStr,
@@ -374,6 +386,7 @@ export function CartProvider({ children, showToast }) {
     cart,
     customer,
     address,
+    deliveryNotes,
     weighInProduct,
     editingCartId,
     modalQtyStr,
