@@ -441,6 +441,7 @@ function PosTerminalShell({ toast, showToast }) {
       {showSetupWizard && (
         <Suspense fallback={null}>
           <SetupWizard
+            isOpen={showSetupWizard}
             user={user}
             isDemoMode={isDemoMode}
             currentStoreName={storeName}

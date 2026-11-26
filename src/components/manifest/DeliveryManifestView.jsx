@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { CheckCircle, Camera, Check, Minus } from "@phosphor-icons/react";
 import { formatPeso } from "../../utils/themeUtils";
-import { roundCentavos } from "../../utils/moneyUtils";
+import { roundCentavos, isDeliveryOrder } from "../../utils/moneyUtils";
 
 export default function DeliveryManifestView({
   orders = [],
@@ -12,11 +12,15 @@ export default function DeliveryManifestView({
   onCaptureManifest
 }) {
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
+  // Filter toggle: true = delivery orders only (default), false = show all
+  const [deliveryOnly, setDeliveryOnly] = useState(true);
 
-  // Sort delivered to the bottom
+  // Filter by date, optionally by delivery type, sort delivered to bottom
   const deliveryList = [...orders].filter(o => {
     const oDate = o.raw_date || (o.created_at ? o.created_at.slice(0, 10) : "");
-    return !filterDate || oDate === filterDate;
+    const dateMatch = !filterDate || oDate === filterDate;
+    const typeMatch = !deliveryOnly || isDeliveryOrder(o);
+    return dateMatch && typeMatch;
   }).sort((a, b) => {
     if (a.status === "Delivered" && b.status !== "Delivered") return 1;
     if (a.status !== "Delivered" && b.status === "Delivered") return -1;
@@ -68,6 +72,19 @@ export default function DeliveryManifestView({
     }
   };
 
+  const handleDeliveryOnlyToggle = (newDeliveryOnly) => {
+    setDeliveryOnly(newDeliveryOnly);
+    if (newDeliveryOnly) {
+      // When switching back to delivery-only, remove any walk-in orders from selection
+      const newList = [...orders].filter(o => {
+        const oDate = o.raw_date || (o.created_at ? o.created_at.slice(0, 10) : "");
+        return (!filterDate || oDate === filterDate) && isDeliveryOrder(o);
+      });
+      const validIds = new Set(newList.map(o => o.id));
+      setSelectedOrderIds(prev => prev.filter(id => validIds.has(id)));
+    }
+  };
+
   const handleToggleOrder = (orderId) => {
     setSelectedOrderIds(prev => 
       prev.includes(orderId) ? prev.filter(i => i !== orderId) : [...prev, orderId]
@@ -85,6 +102,23 @@ export default function DeliveryManifestView({
             onChange={e => setFilterDate(e.target.value)} 
             className="date-input" 
           />
+        </div>
+
+        <div className="delivery-filter-tabs" role="group" aria-label="Filter orders by fulfillment type">
+          <button
+            type="button"
+            className={`delivery-filter-tab ${deliveryOnly ? "active" : ""}`}
+            onClick={() => handleDeliveryOnlyToggle(true)}
+          >
+            Delivery Only
+          </button>
+          <button
+            type="button"
+            className={`delivery-filter-tab ${!deliveryOnly ? "active" : ""}`}
+            onClick={() => handleDeliveryOnlyToggle(false)}
+          >
+            All Orders
+          </button>
         </div>
 
         {deliveryList.length > 0 && (
@@ -109,7 +143,11 @@ export default function DeliveryManifestView({
 
         <div className="order-selection-list">
           {deliveryList.length === 0 ? (
-            <div className="history-empty">No orders for delivery on {filterDate}.</div>
+            <div className="history-empty">
+              {deliveryOnly
+                ? `No delivery orders on ${filterDate}.`
+                : `No orders recorded on ${filterDate}.`}
+            </div>
           ) : (
             deliveryList.map(o => {
               const isDelivered = o.status === 'Delivered';

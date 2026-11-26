@@ -1470,6 +1470,35 @@
   box-shadow: var(--shadow-md);
 }
 
+.delivery-filter-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+
+.delivery-filter-tab {
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.delivery-filter-tab.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
 /* Delivery Selection Toolbar & Custom Checklist */
 .delivery-selection-toolbar {
   display: flex;

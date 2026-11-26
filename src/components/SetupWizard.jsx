@@ -25,9 +25,13 @@ const STORE_TYPES = [
 
 const SUGGESTIONS = ["Ely's Store", "Fresh Picks", "My Store"];
 
-export default function SetupWizard({ isOpen, onComplete, onSkip }) {
+export default function SetupWizard({ isOpen, currentStoreName = "", onComplete, onSkip }) {
   const [step, setStep] = useState(1);
-  const [typedName, setTypedName] = useState(() => localStorage.getItem("elypos_store_name") || "");
+  const [typedName, setTypedName] = useState(() => {
+    const saved = localStorage.getItem("elypos_store_name") || "";
+    if (saved && saved !== "Fresh Express Demo") return saved;
+    return currentStoreName && currentStoreName !== "Fresh Express Demo" ? currentStoreName : "";
+  });
   const [selectedType, setSelectedType] = useState(() => localStorage.getItem("elypos_store_type") || "");
   const [slideKey, setSlideKey] = useState(1);
   const inputRef = useRef(null);
@@ -39,8 +43,14 @@ export default function SetupWizard({ isOpen, onComplete, onSkip }) {
       setStep(1);
       setSlideKey(1);
       const existingName = localStorage.getItem("elypos_store_name") || "";
-      if (existingName && existingName !== "Fresh Express Demo") {
-        setTypedName(existingName);
+      const fallbackName =
+        existingName && existingName !== "Fresh Express Demo"
+          ? existingName
+          : currentStoreName && currentStoreName !== "Fresh Express Demo"
+            ? currentStoreName
+            : "";
+      if (fallbackName) {
+        setTypedName(fallbackName);
       }
     }
   }
