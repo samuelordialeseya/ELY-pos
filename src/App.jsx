@@ -57,6 +57,7 @@ function PosTerminalShell({ toast, showToast }) {
     dashboardCustomDate,
     setDashboardCustomDate,
     dashAggregates,
+    syncStatus,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,
@@ -265,6 +266,7 @@ function PosTerminalShell({ toast, showToast }) {
         view={view}
         setView={setView}
         onStartTour={handleStartTour}
+        syncStatus={syncStatus}
       />
 
       <main className="main-viewport">

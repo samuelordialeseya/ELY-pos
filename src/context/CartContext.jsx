@@ -294,7 +294,11 @@ export function CartProvider({ children, showToast }) {
         undoTimerRef.current = null;
       }, 15000);
 
-      showToast("Transaction Saved!");
+      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
+        showToast("Saved offline · Will sync when online");
+      } else {
+        showToast("Transaction Saved!");
+      }
     } catch (orderError) {
       showToast("Error: " + orderError.message);
     } finally {
@@ -332,7 +336,11 @@ export function CartProvider({ children, showToast }) {
         setCustomer(snapshot.customer || "");
         setAddress(snapshot.address || "");
       }
-      showToast("Order Undone · Cart Restored");
+      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
+        showToast("Undone locally · Will sync when online");
+      } else {
+        showToast("Order Undone · Cart Restored");
+      }
     } catch (err) {
       showToast("Failed to undo order: " + err.message);
     }

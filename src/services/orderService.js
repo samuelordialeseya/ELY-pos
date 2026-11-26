@@ -27,10 +27,24 @@ function invalidateDateCaches(dateKey) {
 }
 
 /**
+ * Resolves immediately when browser is offline so Firestore IndexedDB queued writes
+ * never block checkout/undo UI, while still awaiting normally when online.
+ */
+async function commitOfflineSafe(commitPromise) {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    commitPromise.catch((err) =>
+      console.warn("Offline write queued:", err?.code || err?.message)
+    );
+    return;
+  }
+  await commitPromise;
+}
+
+/**
  * Real-time listener for active POS transactions.
  * Limits to the latest 50 transactions to optimize memory on iPad WebKit and prevent read quotas exhaustion.
  */
-export function listenToActiveOrders(user, isOwnerAccount, onData, onError) {
+export function listenToActiveOrders(user, isOwnerAccount, onData, onError, onMeta) {
   if (!user) return () => {};
   const { ordersPath } = getStorePaths(user, isOwnerAccount);
 
@@ -40,12 +54,19 @@ export function listenToActiveOrders(user, isOwnerAccount, onData, onError) {
     limit(50)
   );
 
-  return onSnapshot(qOrders, (snapshot) => {
+  return onSnapshot(qOrders, { includeMetadataChanges: true }, (snapshot) => {
     const list = [];
     snapshot.forEach((d) => {
       list.push({ id: d.id, ...d.data() });
     });
     onData(list);
+    if (onMeta) {
+      const pendingCount = snapshot.docs.filter((d) => d.metadata.hasPendingWrites).length;
+      onMeta({
+        fromCache: snapshot.metadata.fromCache,
+        pendingCount
+      });
+    }
   }, (err) => {
     console.error("Orders listener error:", err);
     if (onError) onError(err);
@@ -138,7 +159,7 @@ export async function createOrderAtomic(user, isOwnerAccount, orderData) {
   const itemsCount = (orderData.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 1), 0);
   prepareSaleStatsBatch(batch, statsPath, orderData.raw_date, orderData.total, itemsCount);
 
-  await batch.commit();
+  await commitOfflineSafe(batch.commit());
 
   // Invalidate any cached entries for this date so fresh data is visible
   invalidateDateCaches(orderData.raw_date);
@@ -168,7 +189,7 @@ export async function undoOrderAtomic(user, isOwnerAccount, orderId, orderData) 
     prepareRollbackStatsBatch(batch, statsPath, orderData.raw_date, orderData.total, itemsCount);
   }
 
-  await batch.commit();
+  await commitOfflineSafe(batch.commit());
   invalidateDateCaches(orderData?.raw_date);
 }
 
@@ -187,7 +208,7 @@ export async function deleteOrderRecord(user, isOwnerAccount, orderId, rawDate, 
     prepareRollbackStatsBatch(batch, statsPath, targetDate, orderData.total, itemsCount);
   }
 
-  await batch.commit();
+  await commitOfflineSafe(batch.commit());
   invalidateDateCaches(targetDate);
 }
 
@@ -196,6 +217,6 @@ export async function deleteOrderRecord(user, isOwnerAccount, orderId, rawDate, 
  */
 export async function updateOrderStatus(user, isOwnerAccount, orderId, newStatus, rawDate) {
   const { ordersPath } = getStorePaths(user, isOwnerAccount);
-  await updateDoc(doc(db, ordersPath, orderId), { status: newStatus });
+  await commitOfflineSafe(updateDoc(doc(db, ordersPath, orderId), { status: newStatus }));
   invalidateDateCaches(rawDate);
 }

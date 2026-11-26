@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
-import { onSnapshot, setDoc } from "firebase/firestore";
+import { onSnapshot, onSnapshotsInSync, setDoc } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
+import { db } from "../firebaseClient";
 import { DEMO_PRODUCTS, getDemoOrders, getLocalDateKey } from "../data/demoSeed";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
 import { getStorePaths } from "../services/dbPaths";
@@ -37,6 +38,25 @@ export function StoreProvider({ children, showToast }) {
   const [rangeOrders, setRangeOrders] = useState([]);
   const [cloudCustomerCount, setCloudCustomerCount] = useState(1);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
+
+  // Real browser connectivity + Firestore cache/pending metadata tracking
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [productsMeta, setProductsMeta] = useState({ fromCache: false, pendingCount: 0 });
+  const [ordersMeta, setOrdersMeta] = useState({ fromCache: false, pendingCount: 0 });
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   // Filters & dates
   const [filterDate, setFilterDate] = useState(() => getLocalDateKey(new Date()));
@@ -82,15 +102,23 @@ export function StoreProvider({ children, showToast }) {
       user,
       isOwnerAccount,
       (list) => setCloudFruits(list),
-      (err) => console.error("Products error:", err)
+      (err) => console.error("Products error:", err),
+      (meta) => setProductsMeta(meta)
     );
 
     const unsubOrders = listenToActiveOrders(
       user,
       isOwnerAccount,
       (list) => setCloudOrders(list),
-      (err) => console.error("Active orders error:", err)
+      (err) => console.error("Active orders error:", err),
+      (meta) => setOrdersMeta(meta)
     );
+
+    const unsubSync = onSnapshotsInSync(db, () => {
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        setLastSyncedAt(new Date());
+      }
+    });
 
     const unsubSettings = onSnapshot(
       settingsDocRef,
@@ -126,6 +154,7 @@ export function StoreProvider({ children, showToast }) {
     return () => {
       unsubProducts();
       unsubOrders();
+      unsubSync();
       unsubSettings();
     };
   }, [isDemoMode, user, isOwnerAccount]);
@@ -342,6 +371,31 @@ export function StoreProvider({ children, showToast }) {
     localStorage.removeItem("elypos_receipt_config");
   }, []);
 
+  const pendingCount = (productsMeta.pendingCount || 0) + (ordersMeta.pendingCount || 0);
+
+  const syncStatus = useMemo(() => {
+    if (isDemoMode) {
+      return { state: "demo", isOnline, pendingCount: 0, lastSyncedAt: null };
+    }
+    if (!isOnline) {
+      return { state: "offline", isOnline: false, pendingCount, lastSyncedAt };
+    }
+    if (pendingCount > 0) {
+      return { state: "syncing", isOnline: true, pendingCount, lastSyncedAt };
+    }
+    if (productsMeta.fromCache || ordersMeta.fromCache) {
+      return { state: "cached", isOnline: true, pendingCount: 0, lastSyncedAt };
+    }
+    return { state: "synced", isOnline: true, pendingCount: 0, lastSyncedAt };
+  }, [
+    isDemoMode,
+    isOnline,
+    pendingCount,
+    productsMeta.fromCache,
+    ordersMeta.fromCache,
+    lastSyncedAt
+  ]);
+
   const value = useMemo(() => ({
     fruits,
     activeOrders,
@@ -361,6 +415,7 @@ export function StoreProvider({ children, showToast }) {
     dashboardCustomDate,
     setDashboardCustomDate,
     dashAggregates,
+    syncStatus,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,
@@ -388,6 +443,7 @@ export function StoreProvider({ children, showToast }) {
     dashboardCustomDate,
     setDashboardCustomDate,
     dashAggregates,
+    syncStatus,
     handleAddProduct,
     handleUpdateProduct,
     handleDeleteProduct,

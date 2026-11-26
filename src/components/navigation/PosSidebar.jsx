@@ -6,7 +6,12 @@ import {
   ClipboardText, 
   Truck, 
   Gear, 
-  Question 
+  Question,
+  CloudCheck,
+  WifiSlash,
+  Flask,
+  Database,
+  ArrowsClockwise
 } from "@phosphor-icons/react";
 
 // Typographic helper: keeps coordinating conjunctions and trailing words grouped to prevent awkward line breaks
@@ -18,18 +23,82 @@ function formatBrandName(name) {
     .replace(/[ \t]+([^ \t\u00A0]+)$/, "\u00A0$1");
 }
 
+function getSyncPillConfig(syncStatus) {
+  const state = syncStatus?.state || "synced";
+  const pending = syncStatus?.pendingCount || 0;
+  const lastSyncStr = syncStatus?.lastSyncedAt
+    ? `Last synced ${syncStatus.lastSyncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+    : "";
+
+  switch (state) {
+    case "demo":
+      return {
+        cls: "sync-demo",
+        label: "Sandbox",
+        Icon: Flask,
+        spin: false,
+        badge: 0,
+        title: "Demo Sandbox Mode (local sample data, no cloud writes)"
+      };
+    case "offline":
+      return {
+        cls: "sync-offline",
+        label: "Offline",
+        Icon: WifiSlash,
+        spin: false,
+        badge: pending,
+        title: pending > 0
+          ? `Offline · ${pending} pending ${pending === 1 ? "change" : "changes"} queued locally`
+          : "Offline · Orders save locally and sync automatically once online"
+      };
+    case "syncing":
+      return {
+        cls: "sync-syncing",
+        label: "Syncing",
+        Icon: ArrowsClockwise,
+        spin: true,
+        badge: pending,
+        title: `Syncing ${pending} local ${pending === 1 ? "change" : "changes"} to cloud`
+      };
+    case "cached":
+      return {
+        cls: "sync-cached",
+        label: "Cached",
+        Icon: Database,
+        spin: false,
+        badge: 0,
+        title: lastSyncStr
+          ? `Serving from local cache · ${lastSyncStr}`
+          : "Serving data from local IndexedDB cache"
+      };
+    case "synced":
+    default:
+      return {
+        cls: "sync-synced",
+        label: "Synced",
+        Icon: CloudCheck,
+        spin: false,
+        badge: 0,
+        title: lastSyncStr ? `Cloud connected · ${lastSyncStr}` : "Cloud connected and up to date"
+      };
+  }
+}
+
 export default function PosSidebar({
   storeName,
   view,
   setView,
-  onStartTour
+  onStartTour,
+  syncStatus
 }) {
+  const pill = getSyncPillConfig(syncStatus);
+  const SyncIcon = pill.Icon;
+
   return (
     <aside className="sidebar">
       <div className="brand" title={`Active Store: ${storeName}`}>
         <div className="brand-logo-wrap">
           <img src="/ely-logo.png" alt="ELY" className="brand-logo-img" />
-          <span className="brand-active-dot" title="Terminal Online" />
         </div>
         <h2 className="brand-text">{formatBrandName(storeName)}</h2>
       </div>
@@ -108,9 +177,12 @@ export default function PosSidebar({
         </button>
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-status-pill" title="Store Terminal Online">
-          <span className="status-indicator-dot" />
-          <span className="sidebar-status-text">Online</span>
+        <div className={`sidebar-status-pill ${pill.cls}`} title={pill.title}>
+          <SyncIcon size={14} weight="bold" className={pill.spin ? "sync-spin" : ""} />
+          <span className="sidebar-status-text">{pill.label}</span>
+          {pill.badge > 0 && (
+            <span className="sync-pending-badge">{pill.badge}</span>
+          )}
         </div>
         <button
           type="button"
