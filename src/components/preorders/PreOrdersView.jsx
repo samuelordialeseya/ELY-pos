@@ -12,11 +12,11 @@ import {
   PencilSimple,
   Trash,
   Check,
-  CalendarBlank,
-  CaretDown
+  CalendarBlank
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import ConfirmModal from "../shared/ConfirmModal";
+import PreOrderDetailsModal from "./PreOrderDetailsModal";
 import PreOrderFormModal from "./PreOrderFormModal";
 import { buildBuyingSummary } from "../../services/preOrderService";
 import { getLocalDateKey } from "../../data/demoSeed";
@@ -62,7 +62,7 @@ export default function PreOrdersView({
   const [dateFilterMode, setDateFilterMode] = useState("all"); // "all" | "tomorrow" | "today" | "custom"
   const [customDate, setCustomDate] = useState(tomorrowKey);
   const [searchTerm, setSearchTerm] = useState("");
-  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPreOrder, setEditingPreOrder] = useState(null);
@@ -379,8 +379,6 @@ export default function PreOrdersView({
               const isDelivery = isDeliveryOrder(po);
               const isFulfilled = po.status === "fulfilled";
               const items = Array.isArray(po.items) ? po.items : [];
-              const isExpanded = expandedOrderId === po.id;
-              const itemsId = `preorder-items-${po.id}`;
 
               return (
                 <div
@@ -431,36 +429,18 @@ export default function PreOrdersView({
                     </span>
                   </div>
 
-                  <div className="workspace-disclosure" id={itemsId} data-open={isExpanded} inert={!isExpanded}>
-                    <div className="preorder-card-items">
-                      {items.length === 0 && <span>No items recorded</span>}
-                      {items.map((it, idx) => {
-                        const reqQty = Number(it.requested_qty ?? it.quantity) || 0;
-                        return (
-                          <span
-                            key={it.cartId || `${it.name}-${idx}`}
-                            className={`history-item-pill ${reqQty <= 0 ? "pill-toweigh" : ""}`}
-                          >
-                            <strong>
-                              {reqQty > 0 ? `${reqQty} ${it.unit}` : `To Weigh (${it.unit})`}
-                            </strong>{" "}
-                            {it.name}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-
                   <div className="history-card-actions">
                     <button
                       type="button"
                       className="preorder-card-toggle history-items-count"
-                      aria-expanded={isExpanded}
-                      aria-controls={itemsId}
-                      aria-label={`${items.length} ${items.length === 1 ? "item" : "items"} for ${po.customer_name || "customer"}`}
-                      onClick={() => setExpandedOrderId(isExpanded ? null : po.id)}
+                      aria-haspopup="dialog"
+                      aria-label={`View pre-order details for ${po.customer_name || "customer"}`}
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setSelectedOrderId(po.id);
+                      }}
                     >
-                      <CaretDown size={13} weight="bold" aria-hidden="true" />
+                      <ClipboardText size={14} weight="bold" aria-hidden="true" />
                       <span>
                         {items.length} {items.length === 1 ? "item" : "items"}
                       </span>
@@ -639,6 +619,12 @@ export default function PreOrdersView({
           </div>
         </div>
       )}
+
+      <PreOrderDetailsModal
+        order={preOrders.find(order => order.id === selectedOrderId) ?? null}
+        formatDate={(date) => formatTargetDateLabel(date, todayKey, tomorrowKey)}
+        onClose={() => setSelectedOrderId(null)}
+      />
 
       <PreOrderFormModal
         isOpen={isFormOpen}
