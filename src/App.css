@@ -8391,9 +8391,14 @@ textarea,
 }
 
 .rider-stop-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.rider-stop-actions > button {
+  flex: 1 1 0;
+  min-width: max-content;
 }
 
 .rider-dropdown-btn {

@@ -247,7 +247,7 @@ export default function RiderManifestView({ sessionId }) {
                     >
                       <Package size={15} weight="bold" />
                       <span>
-                        {isExpanded ? "Hide Contents & Notes" : `Contents (${items.length})${stop.delivery_notes ? " · Note" : ""}`}
+                        {isExpanded ? "Hide Details" : `Contents (${items.length})${stop.delivery_notes ? " · Note" : ""}`}
                       </span>
                       {isExpanded ? <CaretUp size={14} weight="bold" /> : <CaretDown size={14} weight="bold" />}
                     </button>
