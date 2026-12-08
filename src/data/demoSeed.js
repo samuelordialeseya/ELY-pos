@@ -175,3 +175,67 @@ export function getDemoOrders() {
 }
 
 export const DEMO_ORDERS = getDemoOrders();
+
+export function getDemoPreOrders() {
+  const now = new Date();
+  const tomorrow = new Date(now.getTime() + 86400000);
+  const tomorrowStr = getLocalDateKey(tomorrow);
+  const todayStr = getLocalDateKey(now);
+
+  return [
+    {
+      id: "demo-po-1",
+      customer_name: "Aling Nena",
+      address: "4 Sampaguita St, Phase 4",
+      delivery_notes: "Call upon arrival at green gate",
+      order_type: "delivery",
+      target_date: tomorrowStr,
+      status: "pending",
+      fulfilled_order_id: null,
+      fulfilled_at: null,
+      created_at: new Date(now.getTime() - 7200000).toISOString(),
+      updated_at: new Date(now.getTime() - 7200000).toISOString(),
+      items: [
+        { cartId: "po-it-1", productId: "demo-6", name: "Sweet Mango (Cebu)", unit: "kg", category: "Fruits", requested_qty: 2.0, needs_weighing: true },
+        { cartId: "po-it-2", productId: "demo-1", name: "Avocado Davao", unit: "kg", category: "Fruits", requested_qty: 1.5, needs_weighing: true },
+        { cartId: "po-it-3", productId: "demo-4", name: "Fuji Apple (Large)", unit: "pc", category: "Fruits", requested_qty: 6, needs_weighing: false }
+      ]
+    },
+    {
+      id: "demo-po-2",
+      customer_name: "Chef Marco",
+      address: "2 Narra Ave, Phase 2",
+      delivery_notes: "Morning drop-off before 9 AM",
+      order_type: "delivery",
+      target_date: tomorrowStr,
+      status: "pending",
+      fulfilled_order_id: null,
+      fulfilled_at: null,
+      created_at: new Date(now.getTime() - 3600000).toISOString(),
+      updated_at: new Date(now.getTime() - 3600000).toISOString(),
+      items: [
+        { cartId: "po-it-4", productId: "demo-17", name: "Broccoli", unit: "kg", category: "Vegetables", requested_qty: 1.5, needs_weighing: true },
+        { cartId: "po-it-5", productId: "demo-15", name: "Carrots (Baguio)", unit: "kg", category: "Vegetables", requested_qty: 2.0, needs_weighing: true },
+        { cartId: "po-it-6", productId: "demo-1", name: "Avocado Davao", unit: "kg", category: "Fruits", requested_qty: 0, needs_weighing: true },
+        { cartId: "po-it-7", productId: "demo-19", name: "Kangkong (Water Spinach)", unit: "tali", category: "Vegetables", requested_qty: 4, needs_weighing: false }
+      ]
+    },
+    {
+      id: "demo-po-3",
+      customer_name: "Maria Clara",
+      address: "4 Greenhills Ave, San Juan",
+      delivery_notes: "",
+      order_type: "delivery",
+      target_date: todayStr,
+      status: "fulfilled",
+      fulfilled_order_id: "demo-ord-2",
+      fulfilled_at: new Date(now.getTime() - 7200000).toISOString(),
+      created_at: new Date(now.getTime() - 86400000).toISOString(),
+      updated_at: new Date(now.getTime() - 7200000).toISOString(),
+      items: [
+        { cartId: "po-it-8", productId: "demo-17", name: "Broccoli", unit: "kg", category: "Vegetables", requested_qty: 1.0, needs_weighing: true },
+        { cartId: "po-it-9", productId: "demo-15", name: "Carrots (Baguio)", unit: "kg", category: "Vegetables", requested_qty: 1.5, needs_weighing: true }
+      ]
+    }
+  ];
+}

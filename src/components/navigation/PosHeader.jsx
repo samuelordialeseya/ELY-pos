@@ -15,6 +15,7 @@ export default function PosHeader({
 }) {
   const viewLabels = {
     pos: "POS Cashier Register",
+    preorders: "Pre-Orders & Market List",
     dashboard: "Analytics Dashboard",
     inventory: "Inventory Management",
     orders: "Transaction History",

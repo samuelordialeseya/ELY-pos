@@ -391,3 +391,57 @@ export async function syncOrderStatusToSessionDoc(sessionId, orderId, nextStatus
     console.warn("Session stop mirror note:", err?.message);
   }
 }
+
+/**
+ * Mirrors edited order customer name, address, and delivery notes into an active delivery session.
+ */
+export async function syncOrderDetailsToSessionDoc(sessionId, orderId, details) {
+  if (!sessionId || !orderId || !details) return;
+  const applyStopPatch = (stops = []) =>
+    stops.map((st) =>
+      st.orderId === orderId
+        ? {
+            ...st,
+            customer_name: details.customer_name || st.customer_name,
+            address: details.address || st.address,
+            delivery_notes:
+              details.delivery_notes !== undefined
+                ? details.delivery_notes
+                : st.delivery_notes
+          }
+        : st
+    );
+
+  try {
+    if (isDemoSessionId(sessionId)) {
+      const map = readDemoSessionsMap();
+      const existing = map[sessionId];
+      if (!existing || existing.status !== "active") return;
+      const hasStop = (existing.stops || []).some((s) => s.orderId === orderId);
+      if (!hasStop) return;
+      map[sessionId] = {
+        ...existing,
+        updated_at: new Date().toISOString(),
+        stops: applyStopPatch(existing.stops)
+      };
+      writeDemoSessionsMap(map, sessionId);
+      return;
+    }
+
+    const sessionRef = doc(db, COLLECTION_NAME, sessionId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(sessionRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data.status !== "active") return;
+      const hasStop = (data.stops || []).some((s) => s.orderId === orderId);
+      if (!hasStop) return;
+      tx.update(sessionRef, {
+        stops: applyStopPatch(data.stops),
+        updated_at: serverTimestamp()
+      });
+    });
+  } catch (err) {
+    console.warn("Session order details mirror note:", err?.message);
+  }
+}

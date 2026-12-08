@@ -19,6 +19,7 @@ import ProductCatalog from "./components/pos/ProductCatalog";
 import CartSidebar from "./components/pos/CartSidebar";
 import WeightKeypadModal from "./components/pos/WeightKeypadModal";
 import InstantReceiptModal from "./components/modals/InstantReceiptModal";
+import ConfirmModal from "./components/shared/ConfirmModal";
 
 // Lazy-loaded Secondary Views (Code-split to reduce initial bundle size)
 const LandingPage = lazy(() => import("./components/LandingPage"));
@@ -29,6 +30,7 @@ const AnalyticsDashboard = lazy(() => import("./components/dashboard/AnalyticsDa
 const InventoryManagement = lazy(() => import("./components/inventory/InventoryManagement"));
 const OrderHistoryView = lazy(() => import("./components/history/OrderHistoryView"));
 const DeliveryManifestView = lazy(() => import("./components/manifest/DeliveryManifestView"));
+const PreOrdersView = lazy(() => import("./components/preorders/PreOrdersView"));
 const RiderManifestView = lazy(() => import("./components/manifest/RiderManifestView"));
 
 function parseDeliverySessionHash(hash = "") {
@@ -51,6 +53,8 @@ function PosTerminalShell({ toast, showToast }) {
     fruits,
     activeOrders,
     historyOrders,
+    preOrders,
+    pendingPreOrderCount,
     storeName,
     setStoreName,
     receiptConfig,
@@ -69,7 +73,11 @@ function PosTerminalShell({ toast, showToast }) {
     handleUpdateProduct,
     handleDeleteProduct,
     handleDeleteOrder,
+    handleUpdateOrderDetails,
     handleToggleDeliveryStatus,
+    handleSavePreOrder,
+    handleDeletePreOrder,
+    handleReopenPreOrder,
     updateStoreName,
     updateReceiptConfig,
     resetStoreStateOnLogout
@@ -83,6 +91,7 @@ function PosTerminalShell({ toast, showToast }) {
     setAddress,
     deliveryNotes,
     setDeliveryNotes,
+    activePreOrder,
     weighInProduct,
     editingCartId,
     modalQtyStr,
@@ -99,8 +108,11 @@ function PosTerminalShell({ toast, showToast }) {
     stepCartItemQty,
     handleRemoveCartItem,
     handleClearCart,
+    loadPreOrderIntoCart,
+    detachActivePreOrder,
     completeOrder,
-    handleUndoOrder
+    handleUndoOrder,
+    resetCartOnLogout
   } = useCart();
 
   // Top-level screen routing: 'landing' | 'auth' | 'app'
@@ -111,12 +123,31 @@ function PosTerminalShell({ toast, showToast }) {
     return "landing";
   });
 
-  // Active terminal view: 'dashboard' | 'pos' | 'inventory' | 'orders' | 'delivery' | 'settings'
+  // Active terminal view: 'dashboard' | 'pos' | 'preorders' | 'inventory' | 'orders' | 'delivery' | 'settings'
   const [view, setView] = useState("dashboard");
 
   // POS Register local search/category filter
   const [posSearchTerm, setPosSearchTerm] = useState("");
   const [posSelectedCategory, setPosSelectedCategory] = useState("All");
+  const [pendingPreOrderToLoad, setPendingPreOrderToLoad] = useState(null);
+
+  const handleRequestOpenPreOrderInPos = useCallback((preOrder) => {
+    if (!preOrder) return;
+    if (cart.length > 0) {
+      setPendingPreOrderToLoad(preOrder);
+      return;
+    }
+    loadPreOrderIntoCart(preOrder);
+    setView("pos");
+  }, [cart.length, loadPreOrderIntoCart]);
+
+  const handleConfirmLoadPreOrder = useCallback(() => {
+    if (!pendingPreOrderToLoad) return;
+    const target = pendingPreOrderToLoad;
+    setPendingPreOrderToLoad(null);
+    loadPreOrderIntoCart(target);
+    setView("pos");
+  }, [pendingPreOrderToLoad, loadPreOrderIntoCart]);
 
   const handleNavigateToInventory = useCallback(() => {
     setView("inventory");
@@ -126,6 +157,16 @@ function PosTerminalShell({ toast, showToast }) {
     setPosSearchTerm("");
     setPosSelectedCategory("All");
   }, []);
+
+  const handleUpdateOrder = useCallback(async (orderId, updates, rawDate) => {
+    const normalized = await handleUpdateOrderDetails(orderId, updates, rawDate);
+    if (normalized) {
+      setCompletedReceiptModal((prev) =>
+        prev && prev.id === orderId ? { ...prev, ...normalized } : prev
+      );
+    }
+    return normalized;
+  }, [handleUpdateOrderDetails, setCompletedReceiptModal]);
 
   // Keep screen state synchronized with window hash
   useEffect(() => {
@@ -174,6 +215,18 @@ function PosTerminalShell({ toast, showToast }) {
     }
   }, [authLoading, activeScreen]);
 
+  // Lock outer document scroll on iPad/mobile Safari when POS terminal is active
+  // so dragging the sidebar or an empty cart never scrolls the whole viewport.
+  useEffect(() => {
+    const isApp = !authLoading && activeScreen === "app";
+    document.documentElement.classList.toggle("pos-terminal-active", isApp);
+    document.body.classList.toggle("pos-terminal-active", isApp);
+    return () => {
+      document.documentElement.classList.remove("pos-terminal-active");
+      document.body.classList.remove("pos-terminal-active");
+    };
+  }, [authLoading, activeScreen]);
+
   // Tour handlers
   const handleStartTour = useCallback((targetView = null) => {
     runSectionTour({
@@ -192,10 +245,11 @@ function PosTerminalShell({ toast, showToast }) {
   const handleSignOut = useCallback(async () => {
     await logoutUser();
     resetStoreStateOnLogout();
+    resetCartOnLogout();
     setView("dashboard");
     setScreen("landing");
     window.location.hash = "#landing";
-  }, [logoutUser, resetStoreStateOnLogout]);
+  }, [logoutUser, resetStoreStateOnLogout, resetCartOnLogout]);
 
   // Image Exports (Delivery Manifest)
   const captureManifest = useCallback(async () => {
@@ -276,6 +330,7 @@ function PosTerminalShell({ toast, showToast }) {
         setView={setView}
         onStartTour={handleStartTour}
         syncStatus={syncStatus}
+        pendingPreOrderCount={pendingPreOrderCount}
       />
 
       <main className="main-viewport">
@@ -323,6 +378,18 @@ function PosTerminalShell({ toast, showToast }) {
             />
           )}
 
+          {view === "preorders" && (
+            <PreOrdersView
+              preOrders={preOrders}
+              fruits={fruits}
+              onSavePreOrder={handleSavePreOrder}
+              onDeletePreOrder={handleDeletePreOrder}
+              onReopenPreOrder={handleReopenPreOrder}
+              onOpenInPos={handleRequestOpenPreOrderInPos}
+              showToast={showToast}
+            />
+          )}
+
           {view === "inventory" && (
             <InventoryManagement
               fruits={fruits}
@@ -341,6 +408,7 @@ function PosTerminalShell({ toast, showToast }) {
               storeName={storeName}
               isDemoMode={isDemoMode}
               onSelectOrder={setCompletedReceiptModal}
+              onUpdateOrder={handleUpdateOrder}
               onDeleteOrder={handleDeleteOrder}
               showToast={showToast}
             />
@@ -392,6 +460,8 @@ function PosTerminalShell({ toast, showToast }) {
           setAddress={setAddress}
           deliveryNotes={deliveryNotes}
           setDeliveryNotes={setDeliveryNotes}
+          activePreOrder={activePreOrder}
+          onDetachPreOrder={detachActivePreOrder}
           receiptConfig={receiptConfig}
           onEditItem={openEditCartItemModal}
           onStepItemQty={stepCartItemQty}
@@ -401,6 +471,26 @@ function PosTerminalShell({ toast, showToast }) {
           isCheckingOut={isCheckingOut}
         />
       )}
+
+      {/* Pre-Order Cart Overwrite Guard */}
+      <ConfirmModal
+        isOpen={Boolean(pendingPreOrderToLoad)}
+        title="Replace Current Cart?"
+        message={
+          pendingPreOrderToLoad
+            ? `Your POS cart currently has ${cart.length} ${
+                cart.length === 1 ? "item" : "items"
+              }. Replace it with the pre-order for "${
+                pendingPreOrderToLoad.customer_name || "Customer"
+              }"?`
+            : ""
+        }
+        confirmLabel="Load Pre-Order"
+        cancelLabel="Keep Current Cart"
+        variant="primary"
+        onConfirm={handleConfirmLoadPreOrder}
+        onCancel={() => setPendingPreOrderToLoad(null)}
+      />
 
       {/* Scale Weigh-In / Quantity Keypad Modal */}
       {weighInProduct && (

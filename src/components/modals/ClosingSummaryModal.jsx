@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Receipt, CircleNotch } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import { captureElementToPng } from "../../utils/exportImage";
@@ -175,7 +176,7 @@ export default function ClosingSummaryModal({
     window.location.href = mailto;
   };
 
-  return (
+  return createPortal(
     <div
       className="receipt-modal-overlay"
       onClick={onClose}
@@ -427,6 +428,7 @@ export default function ClosingSummaryModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

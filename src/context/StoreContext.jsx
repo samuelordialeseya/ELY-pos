@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { onSnapshot, onSnapshotsInSync, setDoc } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
 import { db } from "../firebaseClient";
-import { DEMO_PRODUCTS, getDemoOrders, getLocalDateKey } from "../data/demoSeed";
+import { DEMO_PRODUCTS, getDemoOrders, getDemoPreOrders, getLocalDateKey } from "../data/demoSeed";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
 import { getStorePaths } from "../services/dbPaths";
 import {
@@ -11,8 +11,17 @@ import {
   fetchOrdersByDate,
   fetchOrdersByDateRange,
   deleteOrderRecord,
-  updateOrderStatus
+  updateOrderStatus,
+  updateOrderDetails
 } from "../services/orderService";
+import {
+  listenToPreOrders,
+  savePreOrderRecord,
+  markPreOrderFulfilled,
+  reopenPreOrderRecord,
+  deletePreOrderRecord,
+  normalizePreOrderItems
+} from "../services/preOrderService";
 import {
   listenToProducts,
   addProductRecord,
@@ -21,12 +30,28 @@ import {
 } from "../services/productService";
 import {
   listenToActiveDeliverySessions,
-  syncOrderStatusToSessionDoc
+  syncOrderStatusToSessionDoc,
+  syncOrderDetailsToSessionDoc
 } from "../services/deliverySessionService";
 import { computeAggregatesFromOrders } from "../services/statsService";
 import { getOrderDateKey } from "../utils/dateUtils";
+import { isDeliveryOrder } from "../utils/moneyUtils";
 
 const StoreContext = createContext(null);
+const DEMO_PREORDERS_STORAGE_KEY = "elypos_demo_preorders";
+
+function loadDemoPreOrders() {
+  try {
+    const raw = localStorage.getItem(DEMO_PREORDERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return getDemoPreOrders();
+}
 
 export function StoreProvider({ children, showToast }) {
   const { user, isDemoMode, isOwnerAccount } = useAuth();
@@ -34,14 +59,24 @@ export function StoreProvider({ children, showToast }) {
   // Separate demo vs cloud state so switching modes never requires synchronous setState in useEffect
   const [demoFruits, setDemoFruits] = useState(() => DEMO_PRODUCTS);
   const [demoOrders, setDemoOrders] = useState(() => getDemoOrders());
+  const [demoPreOrders, setDemoPreOrders] = useState(() => loadDemoPreOrders());
   const [demoCustomerCount, setDemoCustomerCount] = useState(5);
 
   const [cloudFruits, setCloudFruits] = useState([]);
   const [cloudOrders, setCloudOrders] = useState([]);
+  const [cloudPreOrders, setCloudPreOrders] = useState([]);
   const [pastDateOrders, setPastDateOrders] = useState([]);
   const [rangeOrders, setRangeOrders] = useState([]);
   const [cloudCustomerCount, setCloudCustomerCount] = useState(1);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEMO_PREORDERS_STORAGE_KEY, JSON.stringify(demoPreOrders));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [demoPreOrders]);
 
   // Real browser connectivity + Firestore cache/pending metadata tracking
   const [isOnline, setIsOnline] = useState(() =>
@@ -52,6 +87,7 @@ export function StoreProvider({ children, showToast }) {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [activeDeliverySessions, setActiveDeliverySessions] = useState([]);
   const syncingStopOrderIdsRef = useRef(new Set());
+  const pendingSessionMirrorRef = useRef(new Map());
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -120,6 +156,13 @@ export function StoreProvider({ children, showToast }) {
       (meta) => setOrdersMeta(meta)
     );
 
+    const unsubPreOrders = listenToPreOrders(
+      user,
+      isOwnerAccount,
+      (list) => setCloudPreOrders(list),
+      (err) => console.warn("Pre-orders error:", err?.message)
+    );
+
     const unsubSync = onSnapshotsInSync(db, () => {
       if (typeof navigator === "undefined" || navigator.onLine) {
         setLastSyncedAt(new Date());
@@ -160,6 +203,7 @@ export function StoreProvider({ children, showToast }) {
     return () => {
       unsubProducts();
       unsubOrders();
+      unsubPreOrders();
       unsubSync();
       unsubSettings();
     };
@@ -186,6 +230,14 @@ export function StoreProvider({ children, showToast }) {
     () => (isDemoMode ? demoOrders : (user ? cloudOrders : [])),
     [isDemoMode, demoOrders, user, cloudOrders]
   );
+  const preOrders = useMemo(
+    () => (isDemoMode ? demoPreOrders : (user ? cloudPreOrders : [])),
+    [isDemoMode, demoPreOrders, user, cloudPreOrders]
+  );
+  const pendingPreOrderCount = useMemo(
+    () => preOrders.filter((po) => po.status !== "fulfilled").length,
+    [preOrders]
+  );
   const customerCount = isDemoMode ? demoCustomerCount : cloudCustomerCount;
   const setCustomerCount = isDemoMode ? setDemoCustomerCount : setCloudCustomerCount;
   const setActiveOrders = isDemoMode ? setDemoOrders : setCloudOrders;
@@ -200,35 +252,63 @@ export function StoreProvider({ children, showToast }) {
     const allKnownOrders = [...activeOrders, ...pastDateOrders];
     const ordersById = new Map(allKnownOrders.map((o) => [o.id, o]));
 
-    visibleDeliverySessions.forEach((session) => {
+    // If multiple active sessions reference the same orderId, use the newest session only
+    // so conflicting sessions never ping-pong order status writes.
+    const getSessionOrderTime = (s) => {
+      if (typeof s?.expires_at_ms === "number") return s.expires_at_ms;
+      const t = new Date(s?.created_at || 0).getTime();
+      return Number.isFinite(t) ? t : 0;
+    };
+    const latestStopByOrderId = new Map();
+    const sortedSessions = [...visibleDeliverySessions].sort(
+      (a, b) => getSessionOrderTime(b) - getSessionOrderTime(a)
+    );
+    sortedSessions.forEach((session) => {
       (session.stops || []).forEach((stop) => {
-        const order = ordersById.get(stop.orderId);
-        if (!order || order.status === stop.status) return;
-        if (syncingStopOrderIdsRef.current.has(stop.orderId)) return;
-
-        syncingStopOrderIdsRef.current.add(stop.orderId);
-
-        if (isDemoMode) {
-          setDemoOrders((prev) =>
-            prev.map((o) => (o.id === stop.orderId ? { ...o, status: stop.status } : o))
-          );
-          syncingStopOrderIdsRef.current.delete(stop.orderId);
-        } else if (user) {
-          const targetDate = order.raw_date || session.date;
-          updateOrderStatus(user, isOwnerAccount, stop.orderId, stop.status, targetDate)
-            .then(() => {
-              setPastDateOrders((prev) =>
-                prev.map((o) => (o.id === stop.orderId ? { ...o, status: stop.status } : o))
-              );
-            })
-            .catch((err) => console.warn("Sync delivery status failed:", err?.message))
-            .finally(() => {
-              syncingStopOrderIdsRef.current.delete(stop.orderId);
-            });
-        } else {
-          syncingStopOrderIdsRef.current.delete(stop.orderId);
+        if (stop?.orderId && !latestStopByOrderId.has(stop.orderId)) {
+          latestStopByOrderId.set(stop.orderId, { session, stop });
         }
       });
+    });
+
+    const nowMs = Date.now();
+    latestStopByOrderId.forEach(({ session, stop }, orderId) => {
+      const pendingMirror = pendingSessionMirrorRef.current.get(orderId);
+      if (pendingMirror) {
+        if (stop.status === pendingMirror.targetStatus || nowMs >= pendingMirror.expiresAt) {
+          pendingSessionMirrorRef.current.delete(orderId);
+        } else {
+          // POS just toggled this order; wait for session mirror write instead of reverting it
+          return;
+        }
+      }
+
+      const order = ordersById.get(orderId);
+      if (!order || order.status === stop.status) return;
+      if (syncingStopOrderIdsRef.current.has(orderId)) return;
+
+      syncingStopOrderIdsRef.current.add(orderId);
+
+      if (isDemoMode) {
+        setDemoOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, status: stop.status } : o))
+        );
+        syncingStopOrderIdsRef.current.delete(orderId);
+      } else if (user) {
+        const targetDate = order.raw_date || session.date;
+        updateOrderStatus(user, isOwnerAccount, orderId, stop.status, targetDate)
+          .then(() => {
+            setPastDateOrders((prev) =>
+              prev.map((o) => (o.id === orderId ? { ...o, status: stop.status } : o))
+            );
+          })
+          .catch((err) => console.warn("Sync delivery status failed:", err?.message))
+          .finally(() => {
+            syncingStopOrderIdsRef.current.delete(orderId);
+          });
+      } else {
+        syncingStopOrderIdsRef.current.delete(orderId);
+      }
     });
   }, [visibleDeliverySessions, activeOrders, pastDateOrders, isDemoMode, user, isOwnerAccount]);
 
@@ -386,29 +466,204 @@ export function StoreProvider({ children, showToast }) {
 
   const handleToggleDeliveryStatus = useCallback(async (orderId, currentStatus, rawDate) => {
     const newStatus = currentStatus === "Delivered" ? "Pending" : "Delivered";
+    const matchingSessions = visibleDeliverySessions.filter((s) =>
+      (s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)
+    );
+
+    if (matchingSessions.length > 0) {
+      pendingSessionMirrorRef.current.set(orderId, {
+        targetStatus: newStatus,
+        expiresAt: Date.now() + 8000
+      });
+    }
+
     if (isDemoMode) {
       setDemoOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
-      visibleDeliverySessions.forEach((s) => {
-        if ((s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)) {
-          syncOrderStatusToSessionDoc(s.id, orderId, newStatus);
-        }
-      });
+      await Promise.all(
+        matchingSessions.map((s) => syncOrderStatusToSessionDoc(s.id, orderId, newStatus))
+      );
       showToast("Status Updated");
       return;
     }
     try {
-      await updateOrderStatus(user, isOwnerAccount, orderId, newStatus, rawDate);
+      await Promise.all([
+        updateOrderStatus(user, isOwnerAccount, orderId, newStatus, rawDate),
+        ...matchingSessions.map((s) => syncOrderStatusToSessionDoc(s.id, orderId, newStatus))
+      ]);
       setPastDateOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
-      visibleDeliverySessions.forEach((s) => {
-        if ((s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)) {
-          syncOrderStatusToSessionDoc(s.id, orderId, newStatus);
-        }
-      });
       showToast("Status Updated");
     } catch (err) {
+      pendingSessionMirrorRef.current.delete(orderId);
       showToast("Error: " + err.message);
     }
   }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
+
+  const handleUpdateOrderDetails = useCallback(async (orderId, updates, rawDate) => {
+    const trimmedName = String(updates?.customer_name || "").trim();
+    if (!orderId || !trimmedName) {
+      showToast("Customer name is required");
+      return null;
+    }
+
+    const trimmedAddress = String(updates?.address || "").trim() || "Walk-in";
+    const isDelivery = isDeliveryOrder({ address: trimmedAddress });
+    const normalizedUpdates = {
+      customer_name: trimmedName,
+      address: trimmedAddress,
+      delivery_notes: isDelivery ? String(updates?.delivery_notes || "").trim() : "",
+      order_type: isDelivery ? "delivery" : "pos"
+    };
+
+    const matchingSessions = visibleDeliverySessions.filter((s) =>
+      (s.stops || []).some((st) => st.orderId === orderId)
+    );
+
+    if (isDemoMode) {
+      setDemoOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, ...normalizedUpdates } : o))
+      );
+      await Promise.all(
+        matchingSessions.map((s) =>
+          syncOrderDetailsToSessionDoc(s.id, orderId, normalizedUpdates)
+        )
+      );
+      showToast("Order details updated");
+      return normalizedUpdates;
+    }
+
+    try {
+      await Promise.all([
+        updateOrderDetails(user, isOwnerAccount, orderId, normalizedUpdates, rawDate),
+        ...matchingSessions.map((s) =>
+          syncOrderDetailsToSessionDoc(s.id, orderId, normalizedUpdates)
+        )
+      ]);
+      setPastDateOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, ...normalizedUpdates } : o))
+      );
+      setRangeOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, ...normalizedUpdates } : o))
+      );
+      showToast("Order details updated");
+      return normalizedUpdates;
+    } catch (err) {
+      showToast("Error: " + err.message);
+      return null;
+    }
+  }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
+
+  // --- Pre-Orders Management ---
+  const handleSavePreOrder = useCallback(async (preOrderData, existingId = null) => {
+    const trimmedAddress = String(preOrderData?.address || "").trim() || "Walk-in";
+    const isDelivery = isDeliveryOrder({ address: trimmedAddress });
+    const nowIso = new Date().toISOString();
+
+    if (isDemoMode) {
+      const normalizedItems = normalizePreOrderItems(preOrderData?.items || []);
+      if (existingId) {
+        setDemoPreOrders((prev) =>
+          prev.map((po) =>
+            po.id === existingId
+              ? {
+                  ...po,
+                  customer_name: String(preOrderData.customer_name || "").trim() || "Customer",
+                  address: trimmedAddress,
+                  delivery_notes: isDelivery ? String(preOrderData.delivery_notes || "").trim() : "",
+                  order_type: isDelivery ? "delivery" : "pos",
+                  target_date: preOrderData.target_date || po.target_date || "",
+                  items: normalizedItems,
+                  updated_at: nowIso
+                }
+              : po
+          )
+        );
+        showToast("Pre-order updated");
+        return existingId;
+      }
+      const newId = `demo-po-${Date.now()}`;
+      const newDoc = {
+        id: newId,
+        customer_name: String(preOrderData.customer_name || "").trim() || "Customer",
+        address: trimmedAddress,
+        delivery_notes: isDelivery ? String(preOrderData.delivery_notes || "").trim() : "",
+        order_type: isDelivery ? "delivery" : "pos",
+        target_date: preOrderData.target_date || "",
+        items: normalizedItems,
+        status: "pending",
+        fulfilled_order_id: null,
+        fulfilled_at: null,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+      setDemoPreOrders((prev) => [newDoc, ...prev]);
+      showToast("Pre-order saved");
+      return newId;
+    }
+
+    try {
+      const savedId = await savePreOrderRecord(user, isOwnerAccount, preOrderData, existingId);
+      showToast(existingId ? "Pre-order updated" : "Pre-order saved");
+      return savedId;
+    } catch (err) {
+      showToast("Error saving pre-order: " + err.message);
+      return null;
+    }
+  }, [isDemoMode, user, isOwnerAccount, showToast]);
+
+  const handleDeletePreOrder = useCallback(async (preOrderId) => {
+    if (!preOrderId) return;
+    if (isDemoMode) {
+      setDemoPreOrders((prev) => prev.filter((po) => po.id !== preOrderId));
+      showToast("Pre-order deleted");
+      return;
+    }
+    try {
+      await deletePreOrderRecord(user, isOwnerAccount, preOrderId);
+      showToast("Pre-order deleted");
+    } catch (err) {
+      showToast("Error: " + err.message);
+    }
+  }, [isDemoMode, user, isOwnerAccount, showToast]);
+
+  const handleMarkPreOrderFulfilled = useCallback(async (preOrderId, fulfilledOrderId = null) => {
+    if (!preOrderId) return;
+    const nowIso = new Date().toISOString();
+    if (isDemoMode) {
+      setDemoPreOrders((prev) =>
+        prev.map((po) =>
+          po.id === preOrderId
+            ? { ...po, status: "fulfilled", fulfilled_order_id: fulfilledOrderId, fulfilled_at: nowIso, updated_at: nowIso }
+            : po
+        )
+      );
+      return;
+    }
+    try {
+      await markPreOrderFulfilled(user, isOwnerAccount, preOrderId, fulfilledOrderId);
+    } catch (err) {
+      console.warn("Mark pre-order fulfilled failed:", err?.message);
+    }
+  }, [isDemoMode, user, isOwnerAccount]);
+
+  const handleReopenPreOrder = useCallback(async (preOrderId) => {
+    if (!preOrderId) return;
+    const nowIso = new Date().toISOString();
+    if (isDemoMode) {
+      setDemoPreOrders((prev) =>
+        prev.map((po) =>
+          po.id === preOrderId
+            ? { ...po, status: "pending", fulfilled_order_id: null, fulfilled_at: null, updated_at: nowIso }
+            : po
+        )
+      );
+      return;
+    }
+    try {
+      await reopenPreOrderRecord(user, isOwnerAccount, preOrderId);
+    } catch (err) {
+      console.warn("Reopen pre-order failed:", err?.message);
+    }
+  }, [isDemoMode, user, isOwnerAccount]);
 
   // --- Store Identity & Settings ---
   const updateStoreName = useCallback(async (newName) => {
@@ -434,8 +689,12 @@ export function StoreProvider({ children, showToast }) {
   const resetStoreStateOnLogout = useCallback(() => {
     setCloudFruits([]);
     setCloudOrders([]);
+    setCloudPreOrders([]);
     setPastDateOrders([]);
     setRangeOrders([]);
+    setActiveDeliverySessions([]);
+    pendingSessionMirrorRef.current.clear();
+    syncingStopOrderIdsRef.current.clear();
     setCustomStoreName("");
     localStorage.removeItem("elypos_store_name");
     setReceiptConfig(DEFAULT_RECEIPT_CONFIG);
@@ -472,6 +731,8 @@ export function StoreProvider({ children, showToast }) {
     activeOrders,
     setActiveOrders,
     historyOrders,
+    preOrders,
+    pendingPreOrderCount,
     customerCount,
     setCustomerCount,
     storeName,
@@ -492,7 +753,12 @@ export function StoreProvider({ children, showToast }) {
     handleUpdateProduct,
     handleDeleteProduct,
     handleDeleteOrder,
+    handleUpdateOrderDetails,
     handleToggleDeliveryStatus,
+    handleSavePreOrder,
+    handleDeletePreOrder,
+    handleMarkPreOrderFulfilled,
+    handleReopenPreOrder,
     updateStoreName,
     updateReceiptConfig,
     resetStoreStateOnLogout
@@ -501,6 +767,8 @@ export function StoreProvider({ children, showToast }) {
     activeOrders,
     setActiveOrders,
     historyOrders,
+    preOrders,
+    pendingPreOrderCount,
     customerCount,
     setCustomerCount,
     storeName,
@@ -521,7 +789,12 @@ export function StoreProvider({ children, showToast }) {
     handleUpdateProduct,
     handleDeleteProduct,
     handleDeleteOrder,
+    handleUpdateOrderDetails,
     handleToggleDeliveryStatus,
+    handleSavePreOrder,
+    handleDeletePreOrder,
+    handleMarkPreOrderFulfilled,
+    handleReopenPreOrder,
     updateStoreName,
     updateReceiptConfig,
     resetStoreStateOnLogout

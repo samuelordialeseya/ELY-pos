@@ -8,12 +8,18 @@ export default function WeightKeypadModal({
   qtyStr,
   setQtyStr,
   isEditingCartItem = false,
+  weightOnlyMode = false,
+  onAllowZeroWeight,
   onClose,
   onConfirm
 }) {
   const isKg = isWeightUnit(product?.unit);
   const parsedQty = parseFloat(qtyStr) || 0;
   const subtotal = computeItemSubtotal(product?.price || 0, parsedQty);
+  const hasRequestedHint =
+    !weightOnlyMode &&
+    product?.requested_qty !== undefined &&
+    product?.requested_qty !== null;
 
   const handleNumpad = useCallback((action) => {
     if (action === "clear") {
@@ -78,10 +84,28 @@ export default function WeightKeypadModal({
         <div className="weighin-header">
           <div className="weighin-title-group">
             <span className="weighin-cat-badge">
-              {isEditingCartItem ? "Edit Cart Quantity" : (product.category || "Produce")}
+              {weightOnlyMode
+                ? "Pre-Order Request"
+                : isEditingCartItem
+                  ? "Edit Cart Quantity"
+                  : (product.category || "Produce")}
             </span>
             <h3 className="weighin-prod-name">{product.name}</h3>
-            <p className="weighin-rate">₱{Number(product.price || 0).toFixed(2)} / {product.unit}</p>
+            {weightOnlyMode ? (
+              <p className="weighin-rate">Unit: {product.unit} (weight only · no price)</p>
+            ) : (
+              <p className="weighin-rate">₱{Number(product.price || 0).toFixed(2)} / {product.unit}</p>
+            )}
+            {hasRequestedHint && (
+              <span className="weighin-requested-hint">
+                Pre-order requested:{" "}
+                <strong>
+                  {Number(product.requested_qty) > 0
+                    ? `${product.requested_qty} ${product.unit}`
+                    : "To Weigh"}
+                </strong>
+              </span>
+            )}
           </div>
           <button 
             type="button" 
@@ -96,7 +120,7 @@ export default function WeightKeypadModal({
         <div className="weighin-display-card">
           <div className="weighin-display-left">
             <span className="weighin-display-label">
-              Quantity ({product.unit || "unit"})
+              {weightOnlyMode ? `Requested (${product.unit || "unit"})` : `Quantity (${product.unit || "unit"})`}
             </span>
             <div className="weighin-display-value">
               <span className="weighin-num">
@@ -105,12 +129,14 @@ export default function WeightKeypadModal({
               <span className="weighin-unit">{product.unit}</span>
             </div>
           </div>
-          <div className="weighin-display-right">
-            <span className="weighin-display-label">Subtotal</span>
-            <span className="weighin-subtotal">
-              ₱{subtotal.toFixed(2)}
-            </span>
-          </div>
+          {!weightOnlyMode && (
+            <div className="weighin-display-right">
+              <span className="weighin-display-label">Subtotal</span>
+              <span className="weighin-subtotal">
+                ₱{subtotal.toFixed(2)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Quick Presets */}
@@ -173,6 +199,16 @@ export default function WeightKeypadModal({
           >
             Clear
           </button>
+          {weightOnlyMode && isKg && onAllowZeroWeight && (
+            <button
+              type="button"
+              className="weighin-toweigh-btn"
+              onClick={onAllowZeroWeight}
+              title="Add item without weight (weigh later on Thursday)"
+            >
+              To Weigh
+            </button>
+          )}
           <button
             type="button"
             className={`weighin-confirm-btn${!parsedQty || parsedQty <= 0 ? " disabled" : ""}`}
@@ -185,7 +221,15 @@ export default function WeightKeypadModal({
               color={!parsedQty || parsedQty <= 0 ? "#94a3b8" : "#ffffff"}
             />
             <span style={{ color: !parsedQty || parsedQty <= 0 ? "#94a3b8" : "#ffffff", WebkitTextFillColor: !parsedQty || parsedQty <= 0 ? "#94a3b8" : "#ffffff" }}>
-              {isEditingCartItem ? "Update Cart" : "Add to Cart"} · ₱{subtotal.toFixed(2)}
+              {weightOnlyMode
+                ? `${isEditingCartItem ? "Update" : "Add"} ${parsedQty > 0 ? `${parsedQty} ${product.unit}` : product.unit}`
+                : `${
+                    product.needs_weighing
+                      ? "Confirm Weight"
+                      : isEditingCartItem
+                        ? "Update Cart"
+                        : "Add to Cart"
+                  } · ₱${subtotal.toFixed(2)}`}
             </span>
           </button>
         </div>

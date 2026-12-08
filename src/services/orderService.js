@@ -220,3 +220,18 @@ export async function updateOrderStatus(user, isOwnerAccount, orderId, newStatus
   await commitOfflineSafe(updateDoc(doc(db, ordersPath, orderId), { status: newStatus }));
   invalidateDateCaches(rawDate);
 }
+
+/**
+ * Updates an order's customer name, address, delivery notes, and derived order_type.
+ */
+export async function updateOrderDetails(user, isOwnerAccount, orderId, updates, rawDate) {
+  const { ordersPath } = getStorePaths(user, isOwnerAccount);
+  const payload = {
+    customer_name: updates.customer_name,
+    address: updates.address,
+    delivery_notes: updates.delivery_notes ?? "",
+    order_type: updates.order_type
+  };
+  await commitOfflineSafe(updateDoc(doc(db, ordersPath, orderId), payload));
+  invalidateDateCaches(rawDate);
+}

@@ -23,6 +23,8 @@ export default function CartSidebar({
   setAddress,
   deliveryNotes = "",
   setDeliveryNotes,
+  activePreOrder = null,
+  onDetachPreOrder,
   receiptConfig,
   onEditItem,
   onStepItemQty,
@@ -37,6 +39,9 @@ export default function CartSidebar({
   const [pendingDeleteItem, setPendingDeleteItem] = useState(null);
 
   const totalAmount = computeCartTotal(cart);
+  const unweighedCount = cart.filter(
+    (item) => item.needs_weighing || !(Number(item.quantity) > 0)
+  ).length;
   const trimmedAddress = address.trim();
   const isDelivery = Boolean(
     trimmedAddress &&
@@ -108,6 +113,29 @@ export default function CartSidebar({
             </div>
           </div>
 
+          {activePreOrder && (
+            <div className="cart-preorder-banner">
+              <div className="cart-preorder-banner-info">
+                <strong>Pre-Order · {activePreOrder.customer_name}</strong>
+                <span>
+                  {unweighedCount > 0
+                    ? `${unweighedCount} ${unweighedCount === 1 ? "item" : "items"} to weigh`
+                    : "All items weighed"}
+                </span>
+              </div>
+              {onDetachPreOrder && (
+                <button
+                  type="button"
+                  className="btn-detach-preorder"
+                  onClick={onDetachPreOrder}
+                  title="Unlink pre-order from cart"
+                >
+                  Unlink
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="bill-customer-inputs">
             <input
               placeholder="Customer Name (optional)"
@@ -149,8 +177,12 @@ export default function CartSidebar({
           ) : (
             cart.map((item) => {
               const isKg = isWeightUnit(item.unit);
+              const needsWeigh = Boolean(item.needs_weighing || !(Number(item.quantity) > 0));
               return (
-                <div key={item.cartId} className="bill-row">
+                <div
+                  key={item.cartId}
+                  className={`bill-row ${needsWeigh ? "is-needs-weighing" : ""}`}
+                >
                   <div className="bill-row-top">
                     <strong className="bill-item-title" title={item.name}>
                       {item.name}
@@ -171,9 +203,14 @@ export default function CartSidebar({
                     </div>
                   </div>
                   <div className="bill-row-bottom">
-                    <span className="bill-item-rate">
-                      {formatPeso(item.price)} / {item.unit}
-                    </span>
+                    <div className="bill-rate-wrap">
+                      <span className="bill-item-rate">
+                        {formatPeso(item.price)} / {item.unit}
+                      </span>
+                      {item.missing_catalog_price && (
+                        <span className="bill-missing-price-tag">No catalog price</span>
+                      )}
+                    </div>
                     <div className="bill-qty-controls">
                       {!isKg && onStepItemQty && (
                         <button
@@ -194,13 +231,21 @@ export default function CartSidebar({
                       )}
                       <button
                         type="button"
-                        className="bill-item-qty-badge"
+                        className={`bill-item-qty-badge ${needsWeigh ? "badge-needs-weigh" : ""}`}
                         onClick={() => onEditItem && onEditItem(item)}
-                        title="Tap to change quantity or weight"
+                        title="Tap to enter actual scale weight"
                       >
                         <span>
-                          {item.quantity}{" "}
-                          <span className="qty-unit">{item.unit}</span>
+                          {needsWeigh
+                            ? item.requested_qty > 0
+                              ? `Weigh (${item.requested_qty} ${item.unit})`
+                              : "Tap to Weigh"
+                            : (
+                              <>
+                                {item.quantity}{" "}
+                                <span className="qty-unit">{item.unit}</span>
+                              </>
+                            )}
                         </span>
                         {onEditItem && (
                           <PencilSimple

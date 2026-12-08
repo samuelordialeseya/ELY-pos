@@ -13,6 +13,7 @@ export function getStorePaths(user, isOwnerAccount) {
   const productsPath = isOwner ? "products" : `users/${uid}/products`;
   const ordersPath = isOwner ? "orders" : `users/${uid}/orders`;
   const statsPath = isOwner ? "daily_stats" : `users/${uid}/daily_stats`;
+  const preOrdersPath = isOwner ? "app_settings/pre_orders/items" : `users/${uid}/pre_orders`;
 
   const settingsDocRef = isOwner
     ? doc(db, "app_settings", "global")
@@ -23,6 +24,7 @@ export function getStorePaths(user, isOwnerAccount) {
     productsPath,
     ordersPath,
     statsPath,
+    preOrdersPath,
     settingsDocRef
   };
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { 
   SquaresFour, 
   ShoppingCart, 
+  CalendarCheck,
   Package, 
   ClipboardText, 
   Truck, 
@@ -89,7 +90,8 @@ export default function PosSidebar({
   view,
   setView,
   onStartTour,
-  syncStatus
+  syncStatus,
+  pendingPreOrderCount = 0
 }) {
   const pill = getSyncPillConfig(syncStatus);
   const SyncIcon = pill.Icon;
@@ -126,6 +128,21 @@ export default function PosSidebar({
           <span className="nav-icon"><ShoppingCart size={20} weight="bold" /></span>
           <span className="nav-text">POS Register</span>
           <span className="nav-label-ipad">POS</span>
+        </button>
+        <button
+          type="button"
+          className={`nav-item ${view === 'preorders' ? 'active' : ''}`}
+          onClick={() => setView('preorders')}
+          aria-label="Pre-Orders and Buying List"
+          aria-current={view === 'preorders' ? 'page' : undefined}
+          title="Wednesday Pre-Orders & Market Buying List"
+        >
+          <span className="nav-icon"><CalendarCheck size={20} weight="bold" /></span>
+          <span className="nav-text">Pre-Orders</span>
+          <span className="nav-label-ipad">Pre-Ord</span>
+          {pendingPreOrderCount > 0 && (
+            <span className="nav-preorder-badge">{pendingPreOrderCount}</span>
+          )}
         </button>
         <button
           type="button"

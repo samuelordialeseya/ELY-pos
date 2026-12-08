@@ -11,7 +11,9 @@ import {
   Calendar,
   DownloadSimple,
   Clock,
-  Printer
+  Printer,
+  PencilSimple,
+  MapPin
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import { formatPeso } from "../../utils/themeUtils";
@@ -21,6 +23,7 @@ import { getLocalDateKey } from "../../data/demoSeed";
 import { getOrderDateKey } from "../../utils/dateUtils";
 import ConfirmModal from "../shared/ConfirmModal";
 import ClosingSummaryModal from "../modals/ClosingSummaryModal";
+import EditOrderModal from "./EditOrderModal";
 
 const PAGE_SIZE = 24;
 
@@ -103,6 +106,7 @@ export default function OrderHistoryView({
   storeName = "My Store",
   isDemoMode = false,
   onSelectOrder,
+  onUpdateOrder,
   onDeleteOrder,
   showToast
 }) {
@@ -114,6 +118,7 @@ export default function OrderHistoryView({
   );
   const [orderTypeFilter, setOrderTypeFilter] = useState("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [pendingEditOrder, setPendingEditOrder] = useState(null);
   const [pendingDeleteOrder, setPendingDeleteOrder] = useState(null);
   const [zReadingOpenedAt, setZReadingOpenedAt] = useState(null);
 
@@ -543,6 +548,12 @@ export default function OrderHistoryView({
                         {timeStr ? ` · ${timeStr}` : ""}
                       </span>
                     </div>
+                    {isDelivery && ord.address && (
+                      <div className="history-address-line" title={ord.address}>
+                        <MapPin size={12} weight="bold" />
+                        <span>{ord.address}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="history-total-badge">
@@ -605,6 +616,17 @@ export default function OrderHistoryView({
                       <ButtonIcon name="printer" size={15} color="#0284c7" />
                       <span>Reprint Receipt</span>
                     </button>
+                    {onUpdateOrder && (
+                      <button
+                        type="button"
+                        className="btn-edit-order"
+                        title="Edit customer name & address"
+                        aria-label={`Edit order ${orNumber}`}
+                        onClick={() => setPendingEditOrder(ord)}
+                      >
+                        <PencilSimple size={15} weight="bold" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-delete-order"
@@ -634,6 +656,12 @@ export default function OrderHistoryView({
           </button>
         </div>
       )}
+
+      <EditOrderModal
+        order={pendingEditOrder}
+        onSave={onUpdateOrder}
+        onClose={() => setPendingEditOrder(null)}
+      />
 
       <ConfirmModal
         isOpen={Boolean(pendingDeleteOrder)}
