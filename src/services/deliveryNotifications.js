@@ -105,7 +105,22 @@ export async function setDeliveryPush({ user, sessionId, publicKey }, enable) {
       await current.unsubscribe();
       current = null;
     }
-    if (!current) current = await manager.subscribe({ userVisibleOnly: true, applicationServerKey });
+    if (!current) {
+      let timeout;
+      const deadline = new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(
+          "The browser could not connect to its push service. In-app alerts are still available."
+        )), 12_000);
+      });
+      try {
+        current = await Promise.race([
+          manager.subscribe({ userVisibleOnly: true, applicationServerKey }),
+          deadline
+        ]);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
   }
   const { enabled } = await request("subscription", {
     action: enable ? "enable" : "disable", audience, sessionId, subscription: current
