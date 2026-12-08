@@ -13,9 +13,12 @@ import {
 import {
   listenToDeliverySession,
   updateSessionStopStatus,
-  formatDeliveryAddress
+  formatDeliveryAddress,
+  isDemoSessionId
 } from "../../services/deliverySessionService";
 import { formatPeso } from "../../utils/themeUtils";
+import { localDeliveryEnabled } from "../../firebaseClient";
+import DeliveryAlerts, { DeliveryPushSetting } from "./DeliveryAlerts";
 
 const FLAG_LABELS = {
   fragile: "🥚 Fragile",
@@ -28,7 +31,29 @@ const FLAG_LABELS = {
  * Standalone mobile-first Live Rider Manifest view accessed via `/#delivery/<sessionId>`.
  * Requires no login; syncs stop completion directly with the store POS in real time.
  */
-export default function RiderManifestView({ sessionId }) {
+export default function RiderManifestView({ sessionId, targetOrderId }) {
+  const [closed, setClosed] = useState(false);
+  const demo = isDemoSessionId(sessionId);
+  useEffect(() => {
+    if (!localDeliveryEnabled || demo) return;
+    const manifest = document.querySelector('link[rel="manifest"]');
+    if (!manifest) return;
+    const href = manifest.getAttribute("href");
+    manifest.href = `/api/delivery-notifications/rider/${encodeURIComponent(sessionId)}.webmanifest`;
+    return () => manifest.setAttribute("href", href);
+  }, [sessionId, demo]);
+
+  return (
+    <div className="rider-page">
+      <div className="rider-container">
+        <DeliveryAlerts sessionId={sessionId} demo={demo} onClosed={setClosed} />
+        <RiderTrip sessionId={sessionId} targetOrderId={targetOrderId} closed={closed} demo={demo} />
+      </div>
+    </div>
+  );
+}
+
+function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
   const [session, setSession] = useState(undefined);
   const [errorMsg, setErrorMsg] = useState("");
   const [expandedOrderIds, setExpandedOrderIds] = useState({});
@@ -37,6 +62,11 @@ export default function RiderManifestView({ sessionId }) {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
+  const targetExists = session?.stops?.some((stop) => stop.orderId === targetOrderId);
+
+  useEffect(() => {
+    if (targetExists) document.getElementById(`rider-order-${targetOrderId}`)?.scrollIntoView({ block: "center" });
+  }, [targetOrderId, targetExists]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -95,31 +125,23 @@ export default function RiderManifestView({ sessionId }) {
 
   if (session === undefined) {
     return (
-      <div className="rider-page">
-        <div className="rider-container">
-          <div className="rider-state-card">
-            <Truck size={36} weight="duotone" className="rider-state-icon" />
-            <h2>Loading Delivery Trip…</h2>
-            <p>Fetching your live stop list and notes.</p>
-          </div>
-        </div>
+      <div className="rider-state-card">
+        <Truck size={36} weight="duotone" className="rider-state-icon" />
+        <h2>Loading Delivery Trip…</h2>
+        <p>Fetching your live stop list and notes.</p>
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="rider-page">
-        <div className="rider-container">
-          <div className="rider-state-card">
-            <Clock size={36} weight="duotone" className="rider-state-icon" />
-            <h2>Delivery Link Unavailable</h2>
-            <p>
-              {errorMsg ||
-                "This delivery link was not found or has already expired."}
-            </p>
-          </div>
-        </div>
+      <div className="rider-state-card">
+        <Clock size={36} weight="duotone" className="rider-state-icon" />
+        <h2>{closed ? "Trip closed by the store" : "Delivery Link Unavailable"}</h2>
+        <p>
+          {closed ? "This delivery trip is complete." : errorMsg ||
+            "This delivery link was not found or has already expired."}
+        </p>
       </div>
     );
   }
@@ -129,11 +151,10 @@ export default function RiderManifestView({ sessionId }) {
   const deliveredStops = stops.filter((s) => s.status === "Delivered").length;
   const progressPct = totalStops > 0 ? Math.round((deliveredStops / totalStops) * 100) : 0;
   const totalCollectibles = stops.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-  const isCompletedSession = session.status !== "active";
+  const isCompletedSession = closed || session.status !== "active";
 
   return (
-    <div className="rider-page">
-      <div className="rider-container">
+    <>
         <header className="rider-header-card">
           <div className="rider-header-top">
             <div className="rider-store-badge">
@@ -146,6 +167,7 @@ export default function RiderManifestView({ sessionId }) {
           <h1 className="rider-title">
             {session.rider_name ? `Rider: ${session.rider_name}` : "Live Delivery Manifest"}
           </h1>
+          {localDeliveryEnabled && !demo && !isCompletedSession && <DeliveryPushSetting sessionId={sessionId} />}
 
           <div className="rider-progress-block">
             <div className="rider-progress-meta">
@@ -205,6 +227,8 @@ export default function RiderManifestView({ sessionId }) {
               return (
                 <article
                   key={stop.orderId}
+                  id={`rider-order-${stop.orderId}`}
+                  data-alert-target={targetOrderId === stop.orderId || undefined}
                   className={`rider-stop-card ${isDelivered ? "is-delivered" : ""}`}
                 >
                   <div className="rider-stop-top">
@@ -324,7 +348,6 @@ export default function RiderManifestView({ sessionId }) {
             })
           )}
         </section>
-      </div>
-    </div>
+    </>
   );
 }

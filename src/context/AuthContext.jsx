@@ -8,6 +8,7 @@ import {
 } from "../firebaseClient";
 import { doc, setDoc } from "firebase/firestore";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
+import { detachDeliveryPush, reconcileDeliveryPushOwner } from "../services/deliveryNotifications";
 
 import { 
   signInWithEmailAndPassword, 
@@ -41,6 +42,7 @@ export function AuthProvider({ children }) {
     }, 8000);
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      void reconcileDeliveryPushOwner(firebaseUser);
       clearTimeout(timeout);
       setUser(firebaseUser);
       if (firebaseUser) {
@@ -115,6 +117,7 @@ export function AuthProvider({ children }) {
   const logoutUser = async () => {
     try {
       if (user) {
+        await detachDeliveryPush(user);
         await signOut(auth);
       }
     } finally {

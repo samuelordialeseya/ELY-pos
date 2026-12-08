@@ -1,17 +1,35 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFileSync } from "node:fs";
+import process from "node:process";
+
+const deliveryProxy = {
+  "/api/delivery-notifications": "http://127.0.0.1:5191",
+  "/google.firestore.v1.Firestore": "http://127.0.0.1:8185",
+  "/v1/projects/demo-ely-delivery": "http://127.0.0.1:8185",
+  "/identitytoolkit.googleapis.com": "http://127.0.0.1:9195",
+  "/securetoken.googleapis.com": "http://127.0.0.1:9195"
+};
+const https = process.env.DELIVERY_HTTPS_CERT && process.env.DELIVERY_HTTPS_KEY ? {
+  cert: readFileSync(process.env.DELIVERY_HTTPS_CERT),
+  key: readFileSync(process.env.DELIVERY_HTTPS_KEY)
+} : undefined;
 
 export default defineConfig({
   server: {
     port: 5180,
     strictPort: false,
-    host: true
+    host: true,
+    https,
+    proxy: process.env.VITE_DELIVERY_LOCAL === "true" ? deliveryProxy : undefined
   },
   preview: {
     port: 5180,
     strictPort: false,
-    host: true
+    host: true,
+    https,
+    proxy: process.env.VITE_DELIVERY_LOCAL === "true" ? deliveryProxy : undefined
   },
   build: {
     rollupOptions: {
@@ -43,6 +61,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
+        importScripts: ["/delivery-push.js"],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true

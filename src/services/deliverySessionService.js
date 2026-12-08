@@ -11,7 +11,9 @@ import {
   updateDoc,
   where
 } from "firebase/firestore";
-import { db } from "../firebaseClient";
+import { db, localDeliveryEnabled } from "../firebaseClient";
+import { changeDeliverySession } from "./deliveryNotificationEvent";
+import { mutateDelivery } from "./deliveryNotifications";
 
 const COLLECTION_NAME = "delivery_sessions";
 const DEMO_STORAGE_KEY = "elypos_demo_delivery_sessions";
@@ -120,6 +122,38 @@ function subscribeDemoChannel(callback) {
   };
 }
 
+export function listenToDemoDeliveryAlerts(sessionId, onData) {
+  const emit = () => {
+    const sessions = Object.values(readDemoSessionsMap());
+    onData(sessions
+      .filter((session) => session.expires_at_ms > Date.now() && (!sessionId || session.id === sessionId))
+      .flatMap((session) => session.notifications || [])
+      .filter((event) => event.audience === (sessionId ? "rider" : "pos"))
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 25));
+  };
+  emit();
+  return subscribeDemoChannel(emit);
+}
+
+function mutateDemoSession(sessionId, action, payload) {
+  const map = readDemoSessionsMap();
+  const existing = map[sessionId];
+  if (!existing) throw new Error("Demo delivery session not found.");
+  if (action === "close" && existing.status === "completed") return;
+  const change = changeDeliverySession(existing, action, payload);
+  if (!change) return;
+  map[sessionId] = {
+    ...existing,
+    ...change.patch,
+    updated_at: new Date().toISOString(),
+    notifications: [{
+      ...change.event, id: doc(collection(db, COLLECTION_NAME)).id, sessionId,
+      audience: action === "rider-status" ? "pos" : "rider"
+    }, ...(existing.notifications || [])].slice(0, 50)
+  };
+  writeDemoSessionsMap(map, sessionId);
+}
+
 /**
  * Builds normalized stop objects from selected POS orders.
  */
@@ -197,6 +231,7 @@ export async function createDeliverySession({
 
   const sessionRef = doc(collection(db, COLLECTION_NAME));
   const payload = {
+    ...(localDeliveryEnabled ? { managed_notifications: true } : {}),
     owner_uid: user.uid,
     store_name: storeName,
     date,
@@ -257,21 +292,10 @@ export async function updateSessionStopStatus(sessionId, orderId, nextStatus) {
   const deliveredAt = normalized === "Delivered" ? new Date().toISOString() : null;
 
   if (isDemoSessionId(sessionId)) {
-    const map = readDemoSessionsMap();
-    const existing = map[sessionId];
-    if (!existing) throw new Error("Demo delivery session not found.");
-    if (existing.status !== "active") throw new Error("Delivery trip is already closed.");
-    map[sessionId] = {
-      ...existing,
-      updated_at: new Date().toISOString(),
-      stops: (existing.stops || []).map((st) =>
-        st.orderId === orderId
-          ? { ...st, status: normalized, delivered_at: deliveredAt }
-          : st
-      )
-    };
-    writeDemoSessionsMap(map, sessionId);
-    return;
+    return mutateDemoSession(sessionId, "rider-status", { orderId, status: normalized });
+  }
+  if (localDeliveryEnabled) {
+    return mutateDelivery("rider-status", { sessionId, orderId, status: normalized });
   }
 
   const sessionRef = doc(db, COLLECTION_NAME, sessionId);
@@ -351,16 +375,10 @@ export async function endDeliverySession(sessionId) {
   if (!sessionId) return;
 
   if (isDemoSessionId(sessionId)) {
-    const map = readDemoSessionsMap();
-    if (map[sessionId]) {
-      map[sessionId] = {
-        ...map[sessionId],
-        status: "completed",
-        updated_at: new Date().toISOString()
-      };
-      writeDemoSessionsMap(map, sessionId);
-    }
-    return;
+    return mutateDemoSession(sessionId, "close", {});
+  }
+  if (localDeliveryEnabled) {
+    return mutateDelivery("close", { sessionId });
   }
 
   const sessionRef = doc(db, COLLECTION_NAME, sessionId);
@@ -377,7 +395,11 @@ export async function syncOrderStatusToSessionDoc(sessionId, orderId, nextStatus
   if (!sessionId || !orderId) return;
   try {
     if (isDemoSessionId(sessionId)) {
-      await updateSessionStopStatus(sessionId, orderId, nextStatus);
+      mutateDemoSession(sessionId, "pos-status", { orderId, status: nextStatus });
+      return;
+    }
+    if (localDeliveryEnabled) {
+      await mutateDelivery("pos-status", { sessionId, orderId, status: nextStatus });
       return;
     }
     const snap = await getDoc(doc(db, COLLECTION_NAME, sessionId));
@@ -414,17 +436,11 @@ export async function syncOrderDetailsToSessionDoc(sessionId, orderId, details) 
 
   try {
     if (isDemoSessionId(sessionId)) {
-      const map = readDemoSessionsMap();
-      const existing = map[sessionId];
-      if (!existing || existing.status !== "active") return;
-      const hasStop = (existing.stops || []).some((s) => s.orderId === orderId);
-      if (!hasStop) return;
-      map[sessionId] = {
-        ...existing,
-        updated_at: new Date().toISOString(),
-        stops: applyStopPatch(existing.stops)
-      };
-      writeDemoSessionsMap(map, sessionId);
+      mutateDemoSession(sessionId, "details", { ...details, orderId });
+      return;
+    }
+    if (localDeliveryEnabled) {
+      await mutateDelivery("details", { sessionId, orderId, details });
       return;
     }
 

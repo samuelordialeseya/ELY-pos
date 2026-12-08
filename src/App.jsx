@@ -21,6 +21,7 @@ import WeightKeypadModal from "./components/pos/WeightKeypadModal";
 import InstantReceiptModal from "./components/modals/InstantReceiptModal";
 import useExitPresence, { useWorkspaceInputMode } from "./hooks/useExitPresence";
 import ConfirmModal from "./components/shared/ConfirmModal";
+import DeliveryAlerts from "./components/manifest/DeliveryAlerts";
 
 // Lazy-loaded Secondary Views (Code-split to reduce initial bundle size)
 const LandingPage = lazy(() => import("./components/LandingPage"));
@@ -35,8 +36,13 @@ const PreOrdersView = lazy(() => import("./components/preorders/PreOrdersView"))
 const RiderManifestView = lazy(() => import("./components/manifest/RiderManifestView"));
 
 function parseDeliverySessionHash(hash = "") {
-  const match = String(hash || "").match(/^#\/?delivery\/([a-zA-Z0-9_-]+)/);
-  return match ? match[1] : null;
+  const match = /^#\/?delivery\/([\w-]+)(?:\/([\w-]+))?$/.exec(hash);
+  return match ? { sessionId: match[1], orderId: match[2] } : null;
+}
+
+function parseDeliveryProgressHash(hash) {
+  const match = /^#delivery-progress\/([\w-]+)(?:\/([\w-]+))?$/.exec(hash);
+  return match ? { sessionId: match[1], orderId: match[2] } : null;
 }
 
 function ViewFallback() {
@@ -122,6 +128,7 @@ function PosTerminalShell({ toast, showToast }) {
   // Top-level screen routing: 'landing' | 'auth' | 'app'
   const [screen, setScreen] = useState(() => {
     const hasAuth = Boolean(auth.currentUser || localStorage.getItem("elypos_is_demo") === "true");
+    if (parseDeliveryProgressHash(window.location.hash)) return hasAuth ? "app" : "auth";
     if (window.location.hash === "#app") return hasAuth ? "app" : "landing";
     if (window.location.hash === "#auth" || window.location.hash === "#login") return hasAuth ? "app" : "auth";
     return "landing";
@@ -130,7 +137,13 @@ function PosTerminalShell({ toast, showToast }) {
   const [visibleUndo, undoMotion] = useExitPresence(undoBanner, 100);
 
   // Active terminal view: 'dashboard' | 'pos' | 'preorders' | 'inventory' | 'orders' | 'delivery' | 'settings'
-  const [view, setView] = useState("dashboard");
+  const [deliveryTarget, setDeliveryTarget] = useState(() => parseDeliveryProgressHash(window.location.hash));
+  const [view, setView] = useState(() => deliveryTarget ? "delivery" : "dashboard");
+  const navigateView = useCallback((nextView) => {
+    if (parseDeliveryProgressHash(window.location.hash)) window.history.replaceState(null, "", "#app");
+    setDeliveryTarget(null);
+    setView(nextView);
+  }, []);
 
   // POS Register local search/category filter
   const [posSearchTerm, setPosSearchTerm] = useState("");
@@ -179,7 +192,12 @@ function PosTerminalShell({ toast, showToast }) {
     const handleHashChange = () => {
       const hash = window.location.hash;
       const isAuthenticated = Boolean(user || auth.currentUser || isDemoMode);
-      if (hash === "#app") {
+      const target = parseDeliveryProgressHash(hash);
+      if (target) {
+        setDeliveryTarget(target);
+        setView("delivery");
+        setScreen(isAuthenticated ? "app" : "auth");
+      } else if (hash === "#app") {
         if (isAuthenticated) setScreen("app");
         else {
           window.location.hash = "#auth";
@@ -216,7 +234,8 @@ function PosTerminalShell({ toast, showToast }) {
     if (authLoading) return;
     if (activeScreen === "landing" && window.location.hash === "#app") {
       window.location.hash = "#landing";
-    } else if (activeScreen === "app" && window.location.hash !== "#app") {
+    } else if (activeScreen === "app" && window.location.hash !== "#app"
+      && !parseDeliveryProgressHash(window.location.hash)) {
       window.location.hash = "#app";
     }
   }, [authLoading, activeScreen]);
@@ -333,7 +352,7 @@ function PosTerminalShell({ toast, showToast }) {
       <PosSidebar
         storeName={storeName}
         view={view}
-        setView={setView}
+        setView={navigateView}
         syncStatus={syncStatus}
         pendingPreOrderCount={pendingPreOrderCount}
       />
@@ -351,6 +370,7 @@ function PosTerminalShell({ toast, showToast }) {
           posSelectedCategory={posSelectedCategory}
           setPosSelectedCategory={setPosSelectedCategory}
         />
+        <DeliveryAlerts key={isDemoMode ? "demo" : user?.uid} user={user} demo={isDemoMode} />
 
         {view === "pos" && (
           <ProductCatalog
@@ -428,6 +448,7 @@ function PosTerminalShell({ toast, showToast }) {
               user={user}
               isDemoMode={isDemoMode}
               activeDeliverySessions={activeDeliverySessions}
+              deliveryTarget={deliveryTarget}
               showToast={showToast}
               onToggleStatus={handleToggleDeliveryStatus}
               onCaptureManifest={captureManifest}
@@ -611,22 +632,22 @@ function PosTerminalShell({ toast, showToast }) {
 
 export default function App() {
   const { toast, showToast } = useToast();
-  const [riderSessionId, setRiderSessionId] = useState(() =>
+  const [rider, setRider] = useState(() =>
     parseDeliverySessionHash(window.location.hash)
   );
 
   useEffect(() => {
     const handleHashChange = () => {
-      setRiderSessionId(parseDeliverySessionHash(window.location.hash));
+      setRider(parseDeliverySessionHash(window.location.hash));
     };
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
-  if (riderSessionId) {
+  if (rider) {
     return (
       <Suspense fallback={<ViewFallback />}>
-        <RiderManifestView sessionId={riderSessionId} />
+        <RiderManifestView key={rider.sessionId} sessionId={rider.sessionId} targetOrderId={rider.orderId} />
       </Suspense>
     );
   }

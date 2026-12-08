@@ -60,8 +60,9 @@ service cloud.firestore {
         'expires_at_ms',
         'stops'
       ];
-      return data.keys().hasOnly(allowedFields) &&
+      return data.keys().hasOnly(allowedFields.concat(['managed_notifications'])) &&
              data.keys().hasAll(allowedFields) &&
+             data.get('managed_notifications', false) is bool &&
              isValidString(data.owner_uid, 1, 128) &&
              isValidString(data.store_name, 0, 200) &&
              isValidString(data.date, 0, 64) &&
@@ -115,7 +116,9 @@ service cloud.firestore {
         && request.resource.data.owner_uid == request.auth.uid
         && isValidDeliverySession(request.resource.data);
 
-      allow update: if isValidDeliverySession(request.resource.data) && (
+      allow update: if !resource.data.get('managed_notifications', false)
+        && !request.resource.data.get('managed_notifications', false)
+        && isValidDeliverySession(request.resource.data) && (
         (
           isSessionOwner()
           && request.resource.data.owner_uid == resource.data.owner_uid
@@ -129,6 +132,14 @@ service cloud.firestore {
       );
 
       allow delete: if isSessionOwner();
+
+      match /notifications/{eventId} {
+        allow read: if get(/databases/$(database)/documents/delivery_sessions/$(sessionId)).data.expires_at > request.time;
+      }
+    }
+
+    match /delivery_pos_notifications/{ownerId}/events/{eventId} {
+      allow read: if isUser(ownerId);
     }
   }
 }

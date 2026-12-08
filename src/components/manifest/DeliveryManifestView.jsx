@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle, Check, Minus } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import { formatPeso } from "../../utils/themeUtils";
@@ -7,8 +7,11 @@ import {
   createDeliverySession,
   endDeliverySession,
   getAddressPriority,
-  getRiderSessionUrl
+  getRiderSessionUrl,
+  listenToDeliverySession
 } from "../../services/deliverySessionService";
+import { localDeliveryEnabled } from "../../firebaseClient";
+import { DeliveryPushSetting } from "./DeliveryAlerts";
 
 export default function DeliveryManifestView({
   orders = [],
@@ -18,6 +21,7 @@ export default function DeliveryManifestView({
   user = null,
   isDemoMode = false,
   activeDeliverySessions = [],
+  deliveryTarget,
   showToast,
   onToggleStatus,
   onCaptureManifest
@@ -30,6 +34,18 @@ export default function DeliveryManifestView({
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const targetSessionId = deliveryTarget?.sessionId;
+  const targetOrderId = deliveryTarget?.orderId;
+  const [targetTrip, setTargetTrip] = useState(null);
+
+  useEffect(() => {
+    if (!targetSessionId) return;
+    return listenToDeliverySession(
+      targetSessionId,
+      (trip) => setTargetTrip({ id: targetSessionId, trip: trip?.owner_uid === (isDemoMode ? "demo" : user?.uid) ? trip : null }),
+      () => setTargetTrip({ id: targetSessionId, trip: null })
+    );
+  }, [targetSessionId, isDemoMode, user?.uid]);
 
   // Filter by date, optionally by delivery type, sort delivered to bottom
   const deliveryList = [...orders].filter(o => {
@@ -71,14 +87,15 @@ export default function DeliveryManifestView({
   const allSelected = deliveryList.length > 0 && deliveryList.every(o => selectedOrderIds.includes(o.id));
   const someSelected = selectedOrderIds.length > 0 && !allSelected;
 
-  const activeSession =
-    activeDeliverySessions.find(s => s.date === filterDate) ||
-    activeDeliverySessions[0] ||
-    null;
+  const focusedTrip = targetTrip && targetTrip.id === targetSessionId ? targetTrip.trip : null;
+  const activeSession = targetSessionId
+    ? focusedTrip
+    : activeDeliverySessions.find(s => s.date === filterDate) || activeDeliverySessions[0] || null;
 
   const activeSessionUrl = activeSession ? getRiderSessionUrl(activeSession.id) : "";
   const activeStops = Array.isArray(activeSession?.stops) ? activeSession.stops : [];
   const activeDeliveredCount = activeStops.filter(s => s.status === "Delivered").length;
+  const focusedStop = activeStops.find((stop) => stop.orderId === targetOrderId);
 
   const handleToggleSelectAll = () => {
     if (allSelected) {
@@ -197,6 +214,7 @@ export default function DeliveryManifestView({
             className="date-input" 
           />
         </div>
+        {localDeliveryEnabled && !isDemoMode && user && <DeliveryPushSetting key={user.uid} user={user} />}
 
         <div className="delivery-filter-tabs" role="group" aria-label="Filter orders by fulfillment type">
           <button
@@ -362,12 +380,15 @@ export default function DeliveryManifestView({
           )}
         </div>
 
+        {targetSessionId && !activeSession && (
+          <p role="status">{targetTrip?.id === targetSessionId ? "Delivery trip unavailable." : "Loading delivery trip…"}</p>
+        )}
         {activeSession && (
           <div className="delivery-session-panel">
             <div className="delivery-session-head">
               <div className="delivery-session-title-group">
                 <strong className="delivery-session-title">
-                  Active Rider Link
+                  {activeSession.status === "active" ? "Active Rider Link" : "Closed Delivery Trip"}
                   {activeSession.rider_name ? ` · ${activeSession.rider_name}` : ""}
                 </strong>
                 <span className="delivery-session-progress">
@@ -378,11 +399,18 @@ export default function DeliveryManifestView({
                 type="button"
                 className="btn-end-session"
                 onClick={handleEndLiveSession}
-                disabled={isEndingSession}
+                disabled={isEndingSession || activeSession.status !== "active"}
               >
-                {isEndingSession ? "Closing..." : "End Session"}
+                {activeSession.status !== "active" ? "Closed" : isEndingSession ? "Closing..." : "End Session"}
               </button>
             </div>
+            {focusedStop && (
+              <div className="delivery-alert-target" data-alert-target>
+                <strong>{focusedStop.customer_name}</strong>
+                <span>{focusedStop.status} · {focusedStop.address}</span>
+                {focusedStop.delivery_notes && <span>{focusedStop.delivery_notes}</span>}
+              </div>
+            )}
 
             <div className="delivery-session-link-row">
               <input

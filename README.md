@@ -168,3 +168,29 @@ firebase deploy --only hosting
 ## 📄 License
 
 This project is open source. Feel free to fork, customize, and adapt it for your own shop or market stall.
+
+## Local delivery notification testing
+
+Use an isolated Firebase demo project for the POS and rider notification flow. The local preview uses the Auth and Firestore emulators, including when started with a copy of the app's ordinary environment file.
+
+1. Run `npm run delivery:emulators` in one PowerShell terminal. This uses the Firebase CLI and Java.
+2. In a second terminal, set a VAPID key pair and start the sender. Keep the same keys for subsequent runs if you want the browser's existing subscription to keep working. In-app alerts work without keys.
+
+   ```powershell
+   $deliveryKeys = node --input-type=module -e "import { generateVAPIDKeys } from 'web-push'; console.log(JSON.stringify(generateVAPIDKeys()))" | ConvertFrom-Json
+   $env:DELIVERY_VAPID_PUBLIC_KEY = $deliveryKeys.publicKey
+   $env:DELIVERY_VAPID_PRIVATE_KEY = $deliveryKeys.privateKey
+   npm run delivery:sender
+   ```
+
+3. In a third terminal, build and preview against the emulators.
+
+   ```powershell
+   $env:VITE_DELIVERY_LOCAL = "true"
+   npm run build
+   npm run preview
+   ```
+
+4. At the preview URL, register a test owner using email and password. Create a delivery order, start a live rider link, and open it in a second browser profile. Enable device alerts from both manifests. Mark a stop delivered, change its details in the POS, then close the trip. Close each recipient's app before testing device delivery to that recipient. Tap the device alert to return to the trip.
+
+For iPhone or iPad testing, set `DELIVERY_HTTPS_CERT` and `DELIVERY_HTTPS_KEY` to a certificate and key trusted by the device for the preview's LAN hostname. Open that HTTPS address, add the POS and the rider trip to the Home Screen, and enable device alerts from each installed app. The preview proxies emulator traffic over the same origin. Use synthetic customer names because the name appears in POS notification previews.
