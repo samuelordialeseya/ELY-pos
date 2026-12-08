@@ -47,7 +47,8 @@ export function changeDeliverySession(session, action, payload, now = Date.now()
       body = `Delivery for ${person} marked pending again`;
       type = "pending";
     } else if (delivered === stops.length) {
-      body = `Delivered to ${person} · All ${stops.length} deliveries complete`;
+      const completion = stops.length === 1 ? "Trip complete" : `All ${stops.length} deliveries complete`;
+      body = `Delivered to ${person} · ${completion}`;
       type = "all-delivered";
     } else {
       body = `Delivered to ${person} · ${delivered} of ${stops.length} complete`;

@@ -364,13 +364,13 @@ function PosTerminalShell({ toast, showToast }) {
           isDemoMode={isDemoMode}
           onExitDemo={handleSignOut}
           onStartTour={handleStartTour}
+          deliveryAlerts={<DeliveryAlerts key={isDemoMode ? "demo" : user?.uid} user={user} demo={isDemoMode} />}
           fruits={fruits}
           posSearchTerm={posSearchTerm}
           setPosSearchTerm={setPosSearchTerm}
           posSelectedCategory={posSelectedCategory}
           setPosSelectedCategory={setPosSelectedCategory}
         />
-        <DeliveryAlerts key={isDemoMode ? "demo" : user?.uid} user={user} demo={isDemoMode} />
 
         {view === "pos" && (
           <ProductCatalog

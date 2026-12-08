@@ -7,6 +7,7 @@ export default function PosHeader({
   isDemoMode,
   onExitDemo,
   onStartTour,
+  deliveryAlerts,
   fruits = [],
   posSearchTerm,
   setPosSearchTerm,
@@ -59,6 +60,7 @@ export default function PosHeader({
               </button>
             </div>
           )}
+          {deliveryAlerts}
           <button 
             type="button"
             className="btn-help-icon" 

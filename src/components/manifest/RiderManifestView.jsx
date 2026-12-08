@@ -46,7 +46,9 @@ export default function RiderManifestView({ sessionId, targetOrderId }) {
   return (
     <div className="rider-page">
       <div className="rider-container">
-        <DeliveryAlerts sessionId={sessionId} demo={demo} onClosed={setClosed} />
+        <div className="rider-alert-anchor">
+          <DeliveryAlerts sessionId={sessionId} demo={demo} onClosed={setClosed} />
+        </div>
         <RiderTrip sessionId={sessionId} targetOrderId={targetOrderId} closed={closed} demo={demo} />
       </div>
     </div>
