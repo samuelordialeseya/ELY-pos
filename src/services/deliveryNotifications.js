@@ -83,13 +83,27 @@ export async function getDeliveryPushKey() {
   return publicKey;
 }
 
+async function waitForBrowserPush(promise) {
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(() => reject(new Error(
+      "The browser could not connect to its push service. In-app alerts are still available."
+    )), 12_000);
+  });
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function setDeliveryPush({ user, sessionId, publicKey }, enable) {
   const audience = sessionId ? "rider" : "pos";
   if (enable && !publicKey) throw new Error("The local push sender needs VAPID keys.");
-  if (enable && await Notification.requestPermission() !== "granted") {
+  if (enable && Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") {
     throw new Error("Device notification permission was not granted.");
   }
-  const { manager, subscription } = await pushSubscription();
+  const { manager, subscription } = await waitForBrowserPush(pushSubscription());
   if (!enable && !subscription) {
     if (user) localStorage.removeItem(ownerKey);
     return false;
@@ -102,25 +116,12 @@ export async function setDeliveryPush({ user, sessionId, publicKey }, enable) {
       registeredKey.length !== applicationServerKey.length ||
       registeredKey.some((byte, index) => byte !== applicationServerKey[index])
     )) {
-      await current.unsubscribe();
+      await waitForBrowserPush(current.unsubscribe());
       current = null;
     }
-    if (!current) {
-      let timeout;
-      const deadline = new Promise((_, reject) => {
-        timeout = setTimeout(() => reject(new Error(
-          "The browser could not connect to its push service. In-app alerts are still available."
-        )), 12_000);
-      });
-      try {
-        current = await Promise.race([
-          manager.subscribe({ userVisibleOnly: true, applicationServerKey }),
-          deadline
-        ]);
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
+    if (!current) current = await waitForBrowserPush(
+      manager.subscribe({ userVisibleOnly: true, applicationServerKey })
+    );
   }
   const { enabled } = await request("subscription", {
     action: enable ? "enable" : "disable", audience, sessionId, subscription: current
@@ -145,8 +146,8 @@ export async function detachDeliveryPush(user) {
         // Revoking the browser endpoint also works when the backend is unreachable.
       }
     }
-    const { subscription } = await pushSubscription();
-    await subscription?.unsubscribe();
+    const { subscription } = await waitForBrowserPush(pushSubscription());
+    if (subscription) await waitForBrowserPush(subscription.unsubscribe());
     localStorage.removeItem(ownerKey);
   } catch {
     // The service worker can be unavailable during sign-out.
