@@ -1,19 +1,34 @@
-import React, { useEffect, useCallback } from "react";
+import React, { useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import ButtonIcon from "../common/ButtonIcon";
 import { X, Backspace } from "@phosphor-icons/react";
 import { computeItemSubtotal, isWeightUnit } from "../../utils/moneyUtils";
+import useExitPresence from "../../hooks/useExitPresence";
 
 export default function WeightKeypadModal({
-  product,
-  qtyStr,
+  product: incomingProduct,
+  qtyStr: incomingQty,
   setQtyStr,
-  isEditingCartItem = false,
+  isEditingCartItem: editing = false,
   weightOnlyMode = false,
   onAllowZeroWeight,
   onClose,
   onConfirm
 }) {
+  const content = useMemo(() => incomingProduct ? {
+    product: incomingProduct,
+    qtyStr: incomingQty,
+    isEditingCartItem: editing
+  } : null, [incomingProduct, incomingQty, editing]);
+  const [visible, motion] = useExitPresence(content);
+  const { product, qtyStr, isEditingCartItem } = visible ?? {};
+  const keypadRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (incomingProduct) keypadRef.current?.focus({ preventScroll: true });
+  }, [incomingProduct]);
+
   const isKg = isWeightUnit(product?.unit);
+  const inputIsKg = isWeightUnit(incomingProduct?.unit);
   const parsedQty = parseFloat(qtyStr) || 0;
   const subtotal = computeItemSubtotal(product?.price || 0, parsedQty);
   const hasRequestedHint =
@@ -31,7 +46,7 @@ export default function WeightKeypadModal({
       return;
     }
     if (action === ".") {
-      if (!isKg) return; // Integer counts only for piece/pack items
+      if (!inputIsKg) return; // Integer counts only for piece/pack items
       setQtyStr(prev => (prev.includes(".") ? prev : (prev === "" ? "0." : prev + ".")));
       return;
     }
@@ -42,11 +57,11 @@ export default function WeightKeypadModal({
       if (prev.length >= 7) return prev;
       return prev + action;
     });
-  }, [isKg, setQtyStr]);
+  }, [inputIsKg, setQtyStr]);
 
   // Support physical numpad/keyboard input when modal is open
   useEffect(() => {
-    if (!product) return;
+    if (!incomingProduct) return;
     const handleKeyDown = (e) => {
       if (e.key >= "0" && e.key <= "9") {
         e.preventDefault();
@@ -67,7 +82,7 @@ export default function WeightKeypadModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [product, handleNumpad, onClose, onConfirm, parsedQty]);
+  }, [incomingProduct, handleNumpad, onClose, onConfirm, parsedQty]);
 
   if (!product) return null;
 
@@ -79,8 +94,16 @@ export default function WeightKeypadModal({
   const pcsPresets = [1, 2, 3, 4, 5, 6, 10, 12];
 
   return (
-    <div className="weighin-modal-overlay" onClick={onClose}>
-      <div className="weighin-modal-content" onClick={e => e.stopPropagation()}>
+    <div className="weighin-modal-overlay" data-motion={motion} inert={motion === "closing"} onClick={onClose}>
+      <div
+        className="weighin-modal-content"
+        ref={keypadRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Enter quantity for ${product.name}`}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="weighin-header">
           <div className="weighin-title-group">
             <span className="weighin-cat-badge">

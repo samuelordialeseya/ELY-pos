@@ -5,7 +5,8 @@ import "./SettingsPage.css";
 
 export default function SettingsPage({
   storeName,
-  onUpdateStoreName,
+  storeType,
+  onUpdateStoreIdentity,
   receiptConfig,
   onUpdateReceiptConfig,
   isDemoMode,
@@ -15,35 +16,29 @@ export default function SettingsPage({
   onReload,
   onSignOut
 }) {
-  const [localName, setLocalName] = useState(storeName || "My Store");
-  const [prevStoreName, setPrevStoreName] = useState(storeName);
-  if (storeName !== prevStoreName) {
-    setPrevStoreName(storeName);
-    setLocalName(storeName || "My Store");
-  }
-  const [storeType, setStoreType] = useState(
-    () => localStorage.getItem("elypos_store_type") || "Fresh Produce"
-  );
-  const [showSavedConfirm, setShowSavedConfirm] = useState(false);
-  const [showTypeSaved, setShowTypeSaved] = useState(false);
+  const [draftName, setDraftName] = useState(null);
+  const [draftType, setDraftType] = useState(null);
+  const [saveStatus, setSaveStatus] = useState("idle");
+  const name = draftName ?? storeName;
+  const type = draftType ?? storeType;
+  const isSaving = saveStatus === "saving";
+  const canSave = name.trim() && type.trim() &&
+    (name.trim() !== storeName || type.trim() !== storeType);
 
-  const handleNameBlur = async () => {
-    const trimmed = localName.trim() || "My Store";
-    setLocalName(trimmed);
-    // Only write if the name actually changed
-    if (trimmed !== storeName && onUpdateStoreName) {
-      await onUpdateStoreName(trimmed);
+  const handleSaveIdentity = async (event) => {
+    event.preventDefault();
+    if (!canSave || isSaving) return;
+
+    setSaveStatus("saving");
+    try {
+      await onUpdateStoreIdentity(name.trim(), type.trim());
+      setDraftName(null);
+      setDraftType(null);
+      setSaveStatus("saved");
+    } catch (error) {
+      console.error("Store identity save failed:", error);
+      setSaveStatus("error");
     }
-    setShowSavedConfirm(true);
-    setTimeout(() => setShowSavedConfirm(false), 2000);
-  };
-
-  const handleTypeChange = (e) => {
-    const val = e.target.value;
-    setStoreType(val);
-    localStorage.setItem("elypos_store_type", val);
-    setShowTypeSaved(true);
-    setTimeout(() => setShowTypeSaved(false), 2000);
   };
 
   const avatarLetter = (user?.email?.[0] || user?.displayName?.[0] || "G").toUpperCase();
@@ -53,40 +48,46 @@ export default function SettingsPage({
       {/* ─── 1. STORE IDENTITY ─── */}
       <section className="settings-section">
         <h3 className="settings-section-title">Store Identity</h3>
-        <div className="settings-card">
+        <form className="settings-card settings-identity-form" onSubmit={handleSaveIdentity}>
           <div className="settings-row">
-            <label htmlFor="settings-store-name">
-              Store Name
-              {showSavedConfirm && <span className="saved-confirm">Saved ✓</span>}
-            </label>
+            <label htmlFor="settings-store-name">Store Name</label>
             <input
               id="settings-store-name"
               type="text"
               className="settings-input-field"
-              value={localName}
-              onChange={(e) => setLocalName(e.target.value)}
-              onBlur={handleNameBlur}
-              placeholder="Enter store name..."
+              value={name}
+              onChange={(e) => {
+                setDraftName(e.target.value);
+                setSaveStatus("idle");
+              }}
+              required
+              disabled={isSaving}
             />
           </div>
 
           <div className="settings-row">
-            <label htmlFor="settings-store-type">
-              Store Type
-              {showTypeSaved && <span className="saved-confirm">Saved ✓</span>}
-            </label>
-            <select
+            <label htmlFor="settings-store-type">Store Type</label>
+            <input
               id="settings-store-type"
-              className="settings-input-field settings-select-field"
-              value={storeType}
-              onChange={handleTypeChange}
-            >
-              <option value="Fresh Produce">Fresh Produce</option>
-              <option value="General Grocery">General Grocery</option>
-              <option value="Meat & Seafood">Meat & Seafood</option>
-            </select>
+              type="text"
+              className="settings-input-field"
+              value={type}
+              onChange={(e) => {
+                setDraftType(e.target.value);
+                setSaveStatus("idle");
+              }}
+              required
+              disabled={isSaving}
+            />
           </div>
-        </div>
+          <div className="settings-identity-actions">
+            {saveStatus === "saved" && <span className="settings-identity-saved" role="status">Changes saved</span>}
+            {saveStatus === "error" && <span className="settings-identity-error" role="alert">Couldn’t save changes. Try again.</span>}
+            <button className="settings-identity-save" type="submit" disabled={!canSave || isSaving}>
+              {isSaving ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </form>
       </section>
 
       {/* ─── 2. RECEIPT TEMPLATE ─── */}
@@ -95,7 +96,7 @@ export default function SettingsPage({
         <div className="settings-card receipt-settings-card">
           <ReceiptTemplateEditor
             receiptConfig={receiptConfig}
-            storeName={localName}
+            storeName={storeName}
             onSave={onUpdateReceiptConfig}
           />
         </div>

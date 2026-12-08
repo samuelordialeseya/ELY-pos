@@ -680,23 +680,21 @@ export default function OrderHistoryView({
         onCancel={() => setPendingDeleteOrder(null)}
       />
 
-      {zReadingOpenedAt && (
-        <ClosingSummaryModal
-          summary={computeClosingSummary(
-            filteredOrders,
-            historyDateMode === "today"
-              ? `Today (${todayKey})`
-              : historyDateMode === "all"
-                ? "All Dates"
-                : filterDate || "Selected Date",
-            zReadingOpenedAt
-          )}
-          storeName={storeName}
-          isDemoMode={isDemoMode}
-          showToast={showToast}
-          onClose={() => setZReadingOpenedAt(null)}
-        />
-      )}
+      <ClosingSummaryModal
+        summary={zReadingOpenedAt ? computeClosingSummary(
+          filteredOrders,
+          historyDateMode === "today"
+            ? `Today (${todayKey})`
+            : historyDateMode === "all"
+              ? "All Dates"
+              : filterDate || "Selected Date",
+          zReadingOpenedAt
+        ) : null}
+        storeName={storeName}
+        isDemoMode={isDemoMode}
+        showToast={showToast}
+        onClose={() => setZReadingOpenedAt(null)}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import ProductCatalog from "./components/pos/ProductCatalog";
 import CartSidebar from "./components/pos/CartSidebar";
 import WeightKeypadModal from "./components/pos/WeightKeypadModal";
 import InstantReceiptModal from "./components/modals/InstantReceiptModal";
+import useExitPresence, { useWorkspaceInputMode } from "./hooks/useExitPresence";
 import ConfirmModal from "./components/shared/ConfirmModal";
 
 // Lazy-loaded Secondary Views (Code-split to reduce initial bundle size)
@@ -47,6 +48,8 @@ function ViewFallback() {
 }
 
 function PosTerminalShell({ toast, showToast }) {
+  useWorkspaceInputMode();
+  const [visibleToast, toastMotion] = useExitPresence(toast || null, 100);
   const { user, isDemoMode, isOwnerAccount, loading: authLoading, enterDemoMode, logoutUser } = useAuth();
 
   const {
@@ -56,7 +59,8 @@ function PosTerminalShell({ toast, showToast }) {
     preOrders,
     pendingPreOrderCount,
     storeName,
-    setStoreName,
+    storeType,
+    setStoreIdentity,
     receiptConfig,
     showSetupWizard,
     setShowSetupWizard,
@@ -78,7 +82,7 @@ function PosTerminalShell({ toast, showToast }) {
     handleSavePreOrder,
     handleDeletePreOrder,
     handleReopenPreOrder,
-    updateStoreName,
+    updateStoreIdentity,
     updateReceiptConfig,
     resetStoreStateOnLogout
   } = useStore();
@@ -122,6 +126,8 @@ function PosTerminalShell({ toast, showToast }) {
     if (window.location.hash === "#auth" || window.location.hash === "#login") return hasAuth ? "app" : "auth";
     return "landing";
   });
+
+  const [visibleUndo, undoMotion] = useExitPresence(undoBanner, 100);
 
   // Active terminal view: 'dashboard' | 'pos' | 'preorders' | 'inventory' | 'orders' | 'delivery' | 'settings'
   const [view, setView] = useState("dashboard");
@@ -328,12 +334,11 @@ function PosTerminalShell({ toast, showToast }) {
         storeName={storeName}
         view={view}
         setView={setView}
-        onStartTour={handleStartTour}
         syncStatus={syncStatus}
         pendingPreOrderCount={pendingPreOrderCount}
       />
 
-      <main className="main-viewport">
+      <main className="main-viewport workspace-panels">
         <PosHeader
           view={view}
           storeName={storeName}
@@ -432,7 +437,8 @@ function PosTerminalShell({ toast, showToast }) {
           {view === "settings" && (
             <SettingsPage
               storeName={storeName}
-              onUpdateStoreName={updateStoreName}
+              storeType={storeType}
+              onUpdateStoreIdentity={updateStoreIdentity}
               receiptConfig={receiptConfig}
               onUpdateReceiptConfig={updateReceiptConfig}
               isDemoMode={isDemoMode}
@@ -493,32 +499,30 @@ function PosTerminalShell({ toast, showToast }) {
       />
 
       {/* Scale Weigh-In / Quantity Keypad Modal */}
-      {weighInProduct && (
-        <WeightKeypadModal
-          product={weighInProduct}
-          qtyStr={modalQtyStr}
-          setQtyStr={setModalQtyStr}
-          isEditingCartItem={Boolean(editingCartId)}
-          onClose={closeWeighInModal}
-          onConfirm={handleConfirmWeighIn}
-        />
-      )}
+      <WeightKeypadModal
+        product={weighInProduct}
+        qtyStr={modalQtyStr}
+        setQtyStr={setModalQtyStr}
+        isEditingCartItem={Boolean(editingCartId)}
+        onClose={closeWeighInModal}
+        onConfirm={handleConfirmWeighIn}
+      />
 
       {/* Rollback Undo Banner */}
-      {undoBanner && (
-        <div className="checkout-undo-banner" role="status" aria-live="polite">
+      {visibleUndo && (
+        <div className="checkout-undo-banner" data-motion={undoMotion} inert={undoMotion === "closing"} role="status" aria-live="polite">
           <div className="undo-banner-left">
             <span className="undo-pulse-dot" aria-hidden="true" />
             <span className="undo-banner-text">
-              Order for <strong>{undoBanner.customerName}</strong> completed{" "}
-              <span className="undo-banner-price">₱{undoBanner.total?.toFixed(2)}</span>
+              Order for <strong>{visibleUndo.customerName}</strong> completed{" "}
+              <span className="undo-banner-price">₱{visibleUndo.total?.toFixed(2)}</span>
             </span>
           </div>
           <div className="undo-banner-actions">
             <button
               type="button"
               className="btn-undo-checkout"
-              onClick={() => handleUndoOrder(undoBanner.id)}
+              onClick={() => handleUndoOrder(visibleUndo.id)}
               style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}
             >
               <ArrowCounterClockwise size={13} weight="bold" style={{ color: "#ffffff" }} />
@@ -537,17 +541,15 @@ function PosTerminalShell({ toast, showToast }) {
       )}
 
       {/* Completed Sale Receipt Modal */}
-      {completedReceiptModal && (
-        <InstantReceiptModal
-          order={completedReceiptModal}
-          onClose={() => setCompletedReceiptModal(null)}
-          storeName={storeName}
-          receiptConfig={receiptConfig}
-          canUndo={Boolean(undoBanner && undoBanner.id === completedReceiptModal.id)}
-          onUndo={handleUndoOrder}
-          showToast={showToast}
-        />
-      )}
+      <InstantReceiptModal
+        order={completedReceiptModal}
+        onClose={() => setCompletedReceiptModal(null)}
+        storeName={storeName}
+        receiptConfig={receiptConfig}
+        canUndo={Boolean(undoBanner && undoBanner.id === completedReceiptModal?.id)}
+        onUndo={handleUndoOrder}
+        showToast={showToast}
+      />
 
       {/* First-Time Setup Wizard */}
       {showSetupWizard && (
@@ -557,10 +559,9 @@ function PosTerminalShell({ toast, showToast }) {
             user={user}
             isDemoMode={isDemoMode}
             currentStoreName={storeName}
-            onComplete={async (newStoreName, storeType) => {
-              setStoreName(newStoreName);
-              localStorage.setItem("elypos_store_name", newStoreName);
-              localStorage.setItem("elypos_store_type", storeType);
+            currentStoreType={storeType}
+            onComplete={async (newStoreName, newStoreType) => {
+              setStoreIdentity(newStoreName, newStoreType);
               localStorage.setItem("elypos_setup_done", "true");
               if (user?.uid) {
                 localStorage.setItem(`elypos_setup_done_${user.uid}`, "true");
@@ -571,7 +572,7 @@ function PosTerminalShell({ toast, showToast }) {
                   settingsDocRef,
                   {
                     store_name: newStoreName,
-                    store_type: storeType,
+                    store_type: newStoreType,
                     setup_done: true
                   },
                   { merge: true }
@@ -596,12 +597,12 @@ function PosTerminalShell({ toast, showToast }) {
       )}
 
       {/* Global Toast */}
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
+      {visibleToast && (
+        <div className="toast" data-motion={toastMotion} inert={toastMotion === "closing"} role="status" aria-live="polite">
           <div className="toast-icon-wrap" aria-hidden="true">
             <CheckCircle size={15} weight="fill" className="toast-icon" />
           </div>
-          <span className="toast-text">{toast}</span>
+          <span className="toast-text">{visibleToast}</span>
         </div>
       )}
     </div>

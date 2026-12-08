@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import ButtonIcon from "../common/ButtonIcon";
 import {
   ShoppingCart,
@@ -37,11 +37,17 @@ export default function CartSidebar({
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [pendingDeleteItem, setPendingDeleteItem] = useState(null);
+  const [showWeighPrompt, setShowWeighPrompt] = useState(false);
+  const checkoutRef = useRef(null);
+  const [showDeliveryNotes, setShowDeliveryNotes] = useState(false);
+  const [showCustomerDetails, setShowCustomerDetails] = useState(false);
 
   const totalAmount = computeCartTotal(cart);
-  const unweighedCount = cart.filter(
+  const unweighedItems = cart.filter(
     (item) => item.needs_weighing || !(Number(item.quantity) > 0)
-  ).length;
+  );
+  const unweighedCount = unweighedItems.length;
+  const firstUnweighed = unweighedItems[0];
   const trimmedAddress = address.trim();
   const isDelivery = Boolean(
     trimmedAddress &&
@@ -50,13 +56,21 @@ export default function CartSidebar({
   );
 
   const handleCheckoutClick = async () => {
+    if (firstUnweighed) {
+      setShowWeighPrompt(true);
+      return;
+    }
     setIsMobileCartOpen(false);
+    setShowCustomerDetails(false);
+    setShowDeliveryNotes(false);
     await onCheckout();
   };
 
   const handleConfirmClear = () => {
     setShowClearConfirm(false);
     setIsMobileCartOpen(false);
+    setShowCustomerDetails(false);
+    setShowDeliveryNotes(false);
     onClearCart();
   };
 
@@ -136,31 +150,64 @@ export default function CartSidebar({
             </div>
           )}
 
-          <div className="bill-customer-inputs">
-            <input
-              placeholder="Customer Name (optional)"
-              value={customer}
-              onChange={(e) => setCustomer(e.target.value)}
-              className="customer-input"
-            />
-            {receiptConfig?.show_address_field !== false && (
-              <>
-                <input
-                  placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="customer-input"
-                />
-                {isDelivery && setDeliveryNotes && (
+          <button
+            type="button"
+            className="cart-customer-toggle"
+            aria-expanded={showCustomerDetails}
+            aria-controls="cart-customer-inputs"
+            onClick={() => setShowCustomerDetails((open) => !open)}
+          >
+            <span>{customer.trim() || "Customer details"}</span>
+            {isDelivery && <span className="cart-customer-address">{trimmedAddress}</span>}
+            <CaretDown size={13} weight="bold" aria-hidden="true" />
+          </button>
+          <div id="cart-customer-inputs" className="cart-customer-disclosure" data-open={showCustomerDetails}>
+            <div className="bill-customer-inputs">
+              <input
+                aria-label="Customer name"
+                placeholder="Customer Name (optional)"
+                value={customer}
+                onChange={(e) => setCustomer(e.target.value)}
+                className="customer-input"
+              />
+              {receiptConfig?.show_address_field !== false && (
+                <>
                   <input
-                    placeholder="Delivery notes / landmarks (optional)"
-                    value={deliveryNotes}
-                    onChange={(e) => setDeliveryNotes(e.target.value)}
+                    aria-label="Delivery address"
+                    placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
                     className="customer-input"
                   />
-                )}
-              </>
-            )}
+                  {isDelivery && setDeliveryNotes && (
+                    <div className="cart-delivery-notes">
+                      <button
+                        type="button"
+                        aria-expanded={showDeliveryNotes}
+                        aria-controls="cart-delivery-notes-input"
+                        onClick={() => setShowDeliveryNotes(open => !open)}
+                      >
+                        <CaretDown size={12} weight="bold" aria-hidden="true" />
+                        Delivery notes
+                        {deliveryNotes.trim() && <span className="cart-delivery-notes-status">Added</span>}
+                      </button>
+                      <div className="workspace-disclosure" data-open={showDeliveryNotes} inert={!showDeliveryNotes}>
+                        <div>
+                          <input
+                            id="cart-delivery-notes-input"
+                            aria-label="Delivery notes or landmarks"
+                            placeholder="Landmarks or instructions"
+                            value={deliveryNotes}
+                            onChange={(e) => setDeliveryNotes(e.target.value)}
+                            className="customer-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -309,6 +356,7 @@ export default function CartSidebar({
               Clear
             </button>
             <div
+              ref={checkoutRef}
               role="button"
               tabIndex={cart.length === 0 || isCheckingOut ? -1 : 0}
               aria-disabled={cart.length === 0 || isCheckingOut}
@@ -327,13 +375,39 @@ export default function CartSidebar({
                 size={18}
                 color={cart.length === 0 || isCheckingOut ? "#94a3b8" : "#ffffff"}
               />
-              <span>
-                {isCheckingOut ? "Processing..." : "Complete Transaction"}
-              </span>
+              {isCheckingOut ? (
+                <span>Processing...</span>
+              ) : (
+                <>
+                  <span className="checkout-label-full">Complete Transaction</span>
+                  <span className="checkout-label-compact">Checkout</span>
+                </>
+              )}
             </div>
           </div>
         </div>
       </aside>
+
+      <ConfirmModal
+        isOpen={showWeighPrompt && Boolean(firstUnweighed)}
+        title="Items Still Need Weighing"
+        message={unweighedCount === 1
+          ? `Weigh ${firstUnweighed.name} before checking out.`
+          : `${unweighedCount} items still need weighing before checkout. Start with ${firstUnweighed?.name || "the first item"}.`}
+        confirmLabel="Weigh Now"
+        cancelLabel="Okay"
+        variant="primary"
+        iconVariant="danger"
+        autoFocusCancel
+        onConfirm={() => {
+          setShowWeighPrompt(false);
+          onEditItem(firstUnweighed);
+        }}
+        onCancel={() => {
+          setShowWeighPrompt(false);
+          checkoutRef.current?.focus({ preventScroll: true });
+        }}
+      />
 
       <ConfirmModal
         isOpen={showClearConfirm}

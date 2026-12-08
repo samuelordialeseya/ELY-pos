@@ -188,7 +188,6 @@
 .receipt-preview-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   background: #eff6ff;
   color: #1d4ed8;
   font-size: 12px;
@@ -196,10 +195,6 @@
   padding: 4px 10px;
   border-radius: 20px;
   border: 1px solid #dbeafe;
-}
-
-.preview-sparkle-icon {
-  color: #3b82f6;
 }
 
 .receipt-preview-sub {

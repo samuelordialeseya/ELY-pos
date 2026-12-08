@@ -48,7 +48,7 @@ const VIEW_STEPS = {
       element: ".nav-links",
       popover: {
         title: "5. Terminal Navigation",
-        description: "Switch between Register, Analytics Dashboard, Inventory Catalog, Receipts History, Delivery Sheets, and Settings.",
+        description: "Switch between the register, dashboard, pre-orders, inventory, order history, and delivery.",
         side: "right",
         align: "start"
       }
@@ -59,13 +59,13 @@ const VIEW_STEPS = {
       element: ".nav-links",
       popover: {
         title: "Navigation",
-        description: "Switch between Dashboard, POS, Inventory, History, Delivery, and Settings here.",
+        description: "Switch between the dashboard, register, pre-orders, inventory, order history, and delivery.",
         side: "right",
         align: "start"
       }
     },
     {
-      element: ".dash-range-btns",
+      element: ".dash-range-select",
       popover: {
         title: "Date Filter",
         description: "Select Today, 7 Days, This Month, or any custom calendar date.",

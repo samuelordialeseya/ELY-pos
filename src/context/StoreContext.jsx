@@ -110,17 +110,32 @@ export function StoreProvider({ children, showToast }) {
     const saved = localStorage.getItem("elypos_store_name");
     return saved && saved !== "ElyPOS" ? saved : "";
   });
+  const [customStoreType, setCustomStoreType] = useState(() => localStorage.getItem("elypos_store_type") || "");
+  const [demoStoreName, setDemoStoreName] = useState(() => localStorage.getItem("elypos_demo_store_name") || "Fresh Express Demo");
+  const [demoStoreType, setDemoStoreType] = useState(() => localStorage.getItem("elypos_demo_store_type") || "Fresh Produce");
 
   const storeName = useMemo(() => {
-    if (isDemoMode) return "Fresh Express Demo";
+    if (isDemoMode) return demoStoreName;
     if (customStoreName) return customStoreName;
     if (user?.displayName) return user.displayName;
     return isOwnerAccount ? "Ely's Store" : "My Store";
-  }, [isDemoMode, customStoreName, user, isOwnerAccount]);
+  }, [isDemoMode, demoStoreName, customStoreName, user, isOwnerAccount]);
 
-  const setStoreName = useCallback((newName) => {
+  const storeType = isDemoMode ? demoStoreType : customStoreType || "Fresh Produce";
+
+  const setStoreIdentity = useCallback((newName, newType) => {
+    if (isDemoMode) {
+      localStorage.setItem("elypos_demo_store_name", newName);
+      localStorage.setItem("elypos_demo_store_type", newType);
+      setDemoStoreName(newName);
+      setDemoStoreType(newType);
+      return;
+    }
+    localStorage.setItem("elypos_store_name", newName);
+    localStorage.setItem("elypos_store_type", newType);
     setCustomStoreName(newName);
-  }, []);
+    setCustomStoreType(newType);
+  }, [isDemoMode]);
 
   const [receiptConfig, setReceiptConfig] = useState(() => {
     try {
@@ -178,6 +193,10 @@ export function StoreProvider({ children, showToast }) {
           if (data.store_name) {
             setCustomStoreName(data.store_name);
             localStorage.setItem("elypos_store_name", data.store_name);
+          }
+          if (data.store_type) {
+            setCustomStoreType(data.store_type);
+            localStorage.setItem("elypos_store_type", data.store_type);
           }
           if (data.receipt_config) {
             const merged = { ...DEFAULT_RECEIPT_CONFIG, ...data.receipt_config };
@@ -666,14 +685,13 @@ export function StoreProvider({ children, showToast }) {
   }, [isDemoMode, user, isOwnerAccount]);
 
   // --- Store Identity & Settings ---
-  const updateStoreName = useCallback(async (newName) => {
-    setCustomStoreName(newName);
-    localStorage.setItem("elypos_store_name", newName);
+  const updateStoreIdentity = useCallback(async (newName, newType) => {
     if (!isDemoMode && user) {
       const { settingsDocRef } = getStorePaths(user, isOwnerAccount);
-      await setDoc(settingsDocRef, { store_name: newName }, { merge: true });
+      await setDoc(settingsDocRef, { store_name: newName, store_type: newType }, { merge: true });
     }
-  }, [isDemoMode, user, isOwnerAccount]);
+    setStoreIdentity(newName, newType);
+  }, [isDemoMode, user, isOwnerAccount, setStoreIdentity]);
 
   const updateReceiptConfig = useCallback(async (newConfig) => {
     const updated = { ...DEFAULT_RECEIPT_CONFIG, ...newConfig };
@@ -697,6 +715,8 @@ export function StoreProvider({ children, showToast }) {
     syncingStopOrderIdsRef.current.clear();
     setCustomStoreName("");
     localStorage.removeItem("elypos_store_name");
+    setCustomStoreType("");
+    localStorage.removeItem("elypos_store_type");
     setReceiptConfig(DEFAULT_RECEIPT_CONFIG);
     localStorage.removeItem("elypos_receipt_config");
   }, []);
@@ -736,7 +756,8 @@ export function StoreProvider({ children, showToast }) {
     customerCount,
     setCustomerCount,
     storeName,
-    setStoreName,
+    storeType,
+    setStoreIdentity,
     receiptConfig,
     showSetupWizard,
     setShowSetupWizard,
@@ -759,7 +780,7 @@ export function StoreProvider({ children, showToast }) {
     handleDeletePreOrder,
     handleMarkPreOrderFulfilled,
     handleReopenPreOrder,
-    updateStoreName,
+    updateStoreIdentity,
     updateReceiptConfig,
     resetStoreStateOnLogout
   }), [
@@ -772,7 +793,8 @@ export function StoreProvider({ children, showToast }) {
     customerCount,
     setCustomerCount,
     storeName,
-    setStoreName,
+    storeType,
+    setStoreIdentity,
     receiptConfig,
     showSetupWizard,
     setShowSetupWizard,
@@ -795,7 +817,7 @@ export function StoreProvider({ children, showToast }) {
     handleDeletePreOrder,
     handleMarkPreOrderFulfilled,
     handleReopenPreOrder,
-    updateStoreName,
+    updateStoreIdentity,
     updateReceiptConfig,
     resetStoreStateOnLogout
   ]);

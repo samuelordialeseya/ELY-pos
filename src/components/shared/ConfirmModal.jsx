@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { WarningCircle, X } from "@phosphor-icons/react";
+import useExitPresence from "../../hooks/useExitPresence";
 
 export default function ConfirmModal({
   isOpen,
@@ -9,15 +10,26 @@ export default function ConfirmModal({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   variant = "danger",
+  iconVariant = variant,
+  autoFocusCancel = false,
   onConfirm,
   onCancel
 }) {
+  const content = useMemo(() => isOpen ? { title, message } : null, [isOpen, title, message]);
+  const [visible, motion] = useExitPresence(content);
+  const cancelRef = useRef(null);
+  const titleId = useId();
+
+  useLayoutEffect(() => {
+    if (isOpen && autoFocusCancel) cancelRef.current?.focus({ preventScroll: true });
+  }, [isOpen, autoFocusCancel]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onCancel?.();
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && !e.target.closest?.(".confirm-modal-card button")) {
         e.preventDefault();
         onConfirm?.();
       }
@@ -26,22 +38,24 @@ export default function ConfirmModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onCancel, onConfirm]);
 
-  if (!isOpen) return null;
+  if (!visible) return null;
 
   return createPortal(
     <div
       className="confirm-modal-overlay"
+      data-motion={motion}
+      inert={motion === "closing"}
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-modal-title"
+      aria-labelledby={titleId}
     >
       <div
         className="confirm-modal-card"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="confirm-modal-header">
-          <div className={`confirm-modal-icon confirm-icon-${variant}`}>
+          <div className={`confirm-modal-icon confirm-icon-${iconVariant}`}>
             <WarningCircle size={22} weight="fill" />
           </div>
           <button
@@ -55,10 +69,10 @@ export default function ConfirmModal({
         </div>
 
         <div className="confirm-modal-body">
-          <h4 id="confirm-modal-title" className="confirm-modal-title">
-            {title}
+          <h4 id={titleId} className="confirm-modal-title">
+            {visible.title}
           </h4>
-          <p className="confirm-modal-message">{message}</p>
+          <p className="confirm-modal-message">{visible.message}</p>
         </div>
 
         <div className="confirm-modal-actions">
@@ -66,6 +80,7 @@ export default function ConfirmModal({
             type="button"
             className="btn-confirm-cancel"
             onClick={onCancel}
+            ref={cancelRef}
           >
             {cancelLabel}
           </button>

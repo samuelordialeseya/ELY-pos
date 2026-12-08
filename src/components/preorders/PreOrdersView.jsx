@@ -12,7 +12,8 @@ import {
   PencilSimple,
   Trash,
   Check,
-  CalendarBlank
+  CalendarBlank,
+  CaretDown
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import ConfirmModal from "../shared/ConfirmModal";
@@ -61,6 +62,7 @@ export default function PreOrdersView({
   const [dateFilterMode, setDateFilterMode] = useState("all"); // "all" | "tomorrow" | "today" | "custom"
   const [customDate, setCustomDate] = useState(tomorrowKey);
   const [searchTerm, setSearchTerm] = useState("");
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPreOrder, setEditingPreOrder] = useState(null);
@@ -355,7 +357,7 @@ export default function PreOrdersView({
               <p>
                 {statusFilter === "fulfilled"
                   ? "Pre-orders weighed and checked out in POS will appear here."
-                  : "Tap \"New Pre-Order\" to log Wednesday customer orders before market buying."}
+                  : "Tap \"New Pre-Order\" to log customer orders before buying."}
               </p>
               {statusFilter === "pending" && (
                 <button
@@ -377,6 +379,8 @@ export default function PreOrdersView({
               const isDelivery = isDeliveryOrder(po);
               const isFulfilled = po.status === "fulfilled";
               const items = Array.isArray(po.items) ? po.items : [];
+              const isExpanded = expandedOrderId === po.id;
+              const itemsId = `preorder-items-${po.id}`;
 
               return (
                 <div
@@ -427,29 +431,40 @@ export default function PreOrdersView({
                     </span>
                   </div>
 
-                  <div className="history-items-summary">
-                    {items.map((it, idx) => {
-                      const reqQty = Number(it.requested_qty ?? it.quantity) || 0;
-                      return (
-                        <span
-                          key={it.cartId || `${it.name}-${idx}`}
-                          className={`history-item-pill ${reqQty <= 0 ? "pill-toweigh" : ""}`}
-                        >
-                          <strong>
-                            {reqQty > 0 ? `${reqQty} ${it.unit}` : `To Weigh (${it.unit})`}
-                          </strong>{" "}
-                          {it.name}
-                        </span>
-                      );
-                    })}
+                  <div className="workspace-disclosure" id={itemsId} data-open={isExpanded} inert={!isExpanded}>
+                    <div className="preorder-card-items">
+                      {items.length === 0 && <span>No items recorded</span>}
+                      {items.map((it, idx) => {
+                        const reqQty = Number(it.requested_qty ?? it.quantity) || 0;
+                        return (
+                          <span
+                            key={it.cartId || `${it.name}-${idx}`}
+                            className={`history-item-pill ${reqQty <= 0 ? "pill-toweigh" : ""}`}
+                          >
+                            <strong>
+                              {reqQty > 0 ? `${reqQty} ${it.unit}` : `To Weigh (${it.unit})`}
+                            </strong>{" "}
+                            {it.name}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="history-card-actions">
-                    <div className="history-card-meta">
-                      <span className="history-items-count">
+                    <button
+                      type="button"
+                      className="preorder-card-toggle history-items-count"
+                      aria-expanded={isExpanded}
+                      aria-controls={itemsId}
+                      aria-label={`${items.length} ${items.length === 1 ? "item" : "items"} for ${po.customer_name || "customer"}`}
+                      onClick={() => setExpandedOrderId(isExpanded ? null : po.id)}
+                    >
+                      <CaretDown size={13} weight="bold" aria-hidden="true" />
+                      <span>
                         {items.length} {items.length === 1 ? "item" : "items"}
                       </span>
-                    </div>
+                    </button>
 
                     <div className="history-actions-btns">
                       {!isFulfilled ? (
@@ -507,7 +522,7 @@ export default function PreOrdersView({
         </div>
       )}
 
-      {/* Sub-view 2: Wednesday Night Market Buying List */}
+      {/* Buying List */}
       {subTab === "buying" && (
         <div className="buying-list-panel">
           <div className="buying-list-toolbar">

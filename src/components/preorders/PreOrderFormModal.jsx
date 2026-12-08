@@ -10,6 +10,7 @@ import {
   Check
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
+import useExitPresence from "../../hooks/useExitPresence";
 import WeightKeypadModal from "../pos/WeightKeypadModal";
 import { getLocalDateKey } from "../../data/demoSeed";
 import { roundWeight, isWeightUnit } from "../../utils/moneyUtils";
@@ -119,7 +120,8 @@ export default function PreOrderFormModal({
     return map;
   }, [items]);
 
-  if (!isOpen) return null;
+  const [visible, motion] = useExitPresence(isOpen ? true : null);
+  if (!visible) return null;
 
   const isDelivery = Boolean(
     address.trim() &&
@@ -240,6 +242,8 @@ export default function PreOrderFormModal({
     <>
       <div
         className="preorder-modal-overlay"
+        data-motion={motion}
+        inert={motion === "closing"}
         onClick={() => !isSaving && onClose?.()}
         role="dialog"
         aria-modal="true"
@@ -249,10 +253,10 @@ export default function PreOrderFormModal({
           <div className="preorder-modal-header">
             <div>
               <h3 id="preorder-form-title">
-                {initialPreOrder ? "Edit Pre-Order" : "New Wednesday Pre-Order"}
+                {initialPreOrder ? "Edit Pre-Order" : "New Pre-Order"}
               </h3>
               <p className="preorder-modal-sub">
-                Input customer &amp; requested weights only — prices are calculated on Thursday in POS.
+                Enter the customer and requested weights. The POS calculates prices at checkout.
               </p>
             </div>
             <button
@@ -487,21 +491,19 @@ export default function PreOrderFormModal({
         </div>
       </div>
 
-      {activeProduct && (
-        <WeightKeypadModal
-          product={activeProduct}
-          qtyStr={qtyStr}
-          setQtyStr={setQtyStr}
-          isEditingCartItem={Boolean(editingItemId)}
-          weightOnlyMode={true}
-          onAllowZeroWeight={handleAddToWeighLater}
-          onClose={() => {
-            setActiveProduct(null);
-            setEditingItemId(null);
-          }}
-          onConfirm={handleConfirmWeight}
-        />
-      )}
+      <WeightKeypadModal
+        product={isOpen ? activeProduct : null}
+        qtyStr={qtyStr}
+        setQtyStr={setQtyStr}
+        isEditingCartItem={Boolean(editingItemId)}
+        weightOnlyMode={true}
+        onAllowZeroWeight={handleAddToWeighLater}
+        onClose={() => {
+          setActiveProduct(null);
+          setEditingItemId(null);
+        }}
+        onConfirm={handleConfirmWeight}
+      />
     </>,
     document.body
   );

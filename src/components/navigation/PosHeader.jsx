@@ -14,7 +14,7 @@ export default function PosHeader({
   setPosSelectedCategory
 }) {
   const viewLabels = {
-    pos: "POS Cashier Register",
+    pos: "POS",
     preorders: "Pre-Orders & Market List",
     dashboard: "Analytics Dashboard",
     inventory: "Inventory Management",

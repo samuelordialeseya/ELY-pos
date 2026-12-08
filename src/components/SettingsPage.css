@@ -70,7 +70,9 @@
   color: #0f172a;
   background: #f8fafc;
   outline: none;
-  min-width: 240px;
+  width: 240px;
+  min-width: 0;
+  box-sizing: border-box;
   transition: all 0.2s ease;
 }
 
@@ -80,8 +82,52 @@
   box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
 }
 
-.settings-select-field {
+.settings-identity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+
+.settings-identity-save {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #0284c7;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.settings-identity-save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-identity-saved {
+  color: #047857;
+}
+
+.settings-identity-error {
+  color: #b91c1c;
+}
+
+@media (max-width: 520px) {
+  .settings-identity-form .settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .settings-identity-form .settings-input-field {
+    width: 100%;
+  }
 }
 
 /* User Account Display */
@@ -177,30 +223,4 @@
 .settings-btn-danger:hover span {
   color: #dc2626 !important;
   -webkit-text-fill-color: #dc2626 !important;
-}
-
-/* Saved confirmation */
-.saved-confirm {
-  font-size: 12px;
-  color: #10b981;
-  margin-left: 8px;
-  font-weight: 600;
-  animation: fadeInOut 2s ease-in-out forwards;
-}
-
-@keyframes fadeInOut {
-  0% {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  15% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }

@@ -5,6 +5,8 @@ import ButtonIcon from "../common/ButtonIcon";
 import { captureElementToPng } from "../../utils/exportImage";
 import { formatPeso } from "../../utils/themeUtils";
 
+import useExitPresence from "../../hooks/useExitPresence";
+
 const Z_READING_ELEMENT_ID = "z-reading-sheet";
 
 /**
@@ -12,16 +14,19 @@ const Z_READING_ELEMENT_ID = "z-reading-sheet";
  * Displays gross sales, fulfillment totals, and item breakdown with print, 2x PNG export, and share actions.
  */
 export default function ClosingSummaryModal({
-  summary,
+  summary: incomingSummary,
   storeName = "My Store",
   isDemoMode = false,
   showToast,
   onClose
 }) {
+  const [summary, motion] = useExitPresence(incomingSummary);
+  const isOpen = Boolean(incomingSummary);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onClose();
@@ -29,7 +34,7 @@ export default function ClosingSummaryModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [isOpen, onClose]);
 
   if (!summary) return null;
 
@@ -179,6 +184,8 @@ export default function ClosingSummaryModal({
   return createPortal(
     <div
       className="receipt-modal-overlay"
+      data-motion={motion}
+      inert={motion === "closing"}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -188,11 +195,20 @@ export default function ClosingSummaryModal({
         className="receipt-modal-card"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="receipt-modal-actions no-print">
+        <div className="receipt-modal-actions closing-summary-actions no-print">
           <div className="receipt-success-badge">
             <Receipt size={18} weight="fill" />
             <span>Closing Summary</span>
           </div>
+          <button
+            type="button"
+            className="receipt-btn-close"
+            onClick={onClose}
+            aria-label="Close Z-Reading"
+            title="Close (Esc)"
+          >
+            <ButtonIcon name="x" size={14} color="#71717a" />
+          </button>
 
           <div className="receipt-action-btns">
             <button
@@ -242,15 +258,6 @@ export default function ClosingSummaryModal({
                 <span>Share</span>
               </button>
             )}
-            <button
-              type="button"
-              className="receipt-btn-close"
-              onClick={onClose}
-              aria-label="Close Z-Reading"
-              title="Close (Esc)"
-            >
-              <ButtonIcon name="x" size={14} color="#71717a" />
-            </button>
           </div>
         </div>
 

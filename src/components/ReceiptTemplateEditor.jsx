@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ArrowCounterClockwise, Sparkle } from "@phosphor-icons/react";
+import { Check, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
 import ReceiptCard from "./shared/ReceiptCard";
 import ConfirmModal from "./shared/ConfirmModal";
@@ -229,7 +229,6 @@ export default function ReceiptTemplateEditor({
       <div className="receipt-preview-col">
         <div className="receipt-preview-header">
           <div className="receipt-preview-badge">
-            <Sparkle size={14} weight="fill" className="preview-sparkle-icon" />
             <span>Live Preview</span>
           </div>
           <span className="receipt-preview-sub">Real-time receipt layout</span>

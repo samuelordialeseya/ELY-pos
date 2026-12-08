@@ -3,11 +3,14 @@ import { createPortal } from "react-dom";
 import { PencilSimple, X, Storefront, Truck } from "@phosphor-icons/react";
 import { isDeliveryOrder } from "../../utils/moneyUtils";
 
+import useExitPresence from "../../hooks/useExitPresence";
+
 export default function EditOrderModal({
-  order,
+  order: incomingOrder,
   onSave,
   onClose
 }) {
+  const [order, motion] = useExitPresence(incomingOrder);
   const [customerName, setCustomerName] = useState("");
   const [address, setAddress] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -28,7 +31,7 @@ export default function EditOrderModal({
   }, [order]);
 
   useEffect(() => {
-    if (!order) return;
+    if (!incomingOrder) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && !isSaving) {
         onClose?.();
@@ -36,7 +39,7 @@ export default function EditOrderModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [order, isSaving, onClose]);
+  }, [incomingOrder, isSaving, onClose]);
 
   if (!order) return null;
 
@@ -77,6 +80,8 @@ export default function EditOrderModal({
   return createPortal(
     <div
       className="confirm-modal-overlay"
+      data-motion={motion}
+      inert={motion === "closing"}
       onClick={() => !isSaving && onClose?.()}
       role="dialog"
       aria-modal="true"

@@ -348,7 +348,6 @@ export function CartProvider({ children, showToast }) {
     );
     if (firstUnweighed) {
       showToast(`Weigh "${firstUnweighed.name}" on the scale first`);
-      openEditCartItemModal(firstUnweighed);
       return;
     }
 
@@ -468,7 +467,6 @@ export function CartProvider({ children, showToast }) {
     setActiveOrders,
     setCustomerCount,
     handleMarkPreOrderFulfilled,
-    openEditCartItemModal,
     showToast
   ]);
 

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { 
-  Calendar, 
   ShoppingCart, 
   Coins, 
   Receipt, 
@@ -34,7 +33,8 @@ export default function AnalyticsDashboard({
   const rangeOptions = [
     { key: "today", label: "Today" },
     { key: "week", label: "7 Days" },
-    { key: "month", label: "This Month" }
+    { key: "month", label: "This Month" },
+    { key: "custom", label: "Custom date" }
   ];
 
   const dashRangeLabel = 
@@ -80,39 +80,26 @@ export default function AnalyticsDashboard({
       {/* Range Bar */}
       <div className="dash-range-bar">
         <div className="dash-range-left">
-          <span className="dash-range-title">Timeframe:</span>
-          <div className="dash-range-btns">
-            {rangeOptions.map(r => (
-              <button
-                key={r.key}
-                type="button"
-                className={`dash-range-btn ${dashboardRange === r.key ? "active" : ""}`}
-                onClick={() => setDashboardRange(r.key)}
-              >
-                {r.label}
-              </button>
+          <label className="dash-range-title" htmlFor="dashboard-timeframe">Timeframe</label>
+          <select
+            id="dashboard-timeframe"
+            className="dash-range-select"
+            value={dashboardRange}
+            onChange={(event) => setDashboardRange(event.target.value)}
+          >
+            {rangeOptions.map(({ key, label }) => (
+              <option key={key} value={key}>{label}</option>
             ))}
-            <div className="dash-custom-wrap">
-              <Calendar size={15} className="dash-custom-calendar-icon" />
-              <input
-                type="date"
-                aria-label="Filter by specific date"
-                className={`dash-date-pick ${dashboardRange === "custom" ? "active" : ""}`}
-                value={dashboardCustomDate}
-                onChange={e => { 
-                  setDashboardCustomDate(e.target.value); 
-                  setDashboardRange("custom"); 
-                }}
-              />
-            </div>
-          </div>
-          <div className="dash-range-label">
-            <Calendar size={13} className="dash-range-label-icon" />
-            <span className="dash-range-label-text">
-              <span className="dash-range-label-prefix">Showing: </span>
-              <strong>{dashRangeLabel}</strong>
-            </span>
-          </div>
+          </select>
+          {dashboardRange === "custom" && (
+            <input
+              type="date"
+              aria-label="Filter by specific date"
+              className="dash-date-pick"
+              value={dashboardCustomDate}
+              onChange={(event) => setDashboardCustomDate(event.target.value)}
+            />
+          )}
         </div>
 
         <div className="dash-range-right">
@@ -352,32 +339,30 @@ export default function AnalyticsDashboard({
         </div>
       </div>
 
-      {zReadingOpenedAt && (
-        <ClosingSummaryModal
-          summary={{
-            rangeLabel: dashRangeLabel,
-            generatedAt: zReadingOpenedAt,
-            revenue,
-            txCount,
-            avg,
-            itemsSold,
-            totalProductLines,
-            walkInCount,
-            walkInRevenue,
-            deliveryCount,
-            deliveryRevenue,
-            deliveredCount,
-            pendingDeliveryCount,
-            firstSaleTime,
-            lastSaleTime,
-            itemBreakdown
-          }}
-          storeName={storeName}
-          isDemoMode={isDemoMode}
-          showToast={showToast}
-          onClose={() => setZReadingOpenedAt(null)}
-        />
-      )}
+      <ClosingSummaryModal
+        summary={zReadingOpenedAt ? {
+          rangeLabel: dashRangeLabel,
+          generatedAt: zReadingOpenedAt,
+          revenue,
+          txCount,
+          avg,
+          itemsSold,
+          totalProductLines,
+          walkInCount,
+          walkInRevenue,
+          deliveryCount,
+          deliveryRevenue,
+          deliveredCount,
+          pendingDeliveryCount,
+          firstSaleTime,
+          lastSaleTime,
+          itemBreakdown
+        } : null}
+        storeName={storeName}
+        isDemoMode={isDemoMode}
+        showToast={showToast}
+        onClose={() => setZReadingOpenedAt(null)}
+      />
     </div>
   );
 }

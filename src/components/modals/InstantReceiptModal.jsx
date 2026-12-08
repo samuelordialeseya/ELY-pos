@@ -38,8 +38,10 @@ function extractContactInfo(order) {
   return { phone, email };
 }
 
+import useExitPresence from "../../hooks/useExitPresence";
+
 export default function InstantReceiptModal({
-  order,
+  order: incomingOrder,
   onClose,
   storeName = "My Store",
   receiptConfig,
@@ -47,6 +49,7 @@ export default function InstantReceiptModal({
   onUndo,
   showToast
 }) {
+  const [order, motion] = useExitPresence(incomingOrder);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -60,6 +63,7 @@ export default function InstantReceiptModal({
 
   // Close on Escape key
   useEffect(() => {
+    if (!incomingOrder) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onClose();
@@ -67,7 +71,7 @@ export default function InstantReceiptModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [incomingOrder, onClose]);
 
   if (!order) return null;
 
@@ -234,6 +238,8 @@ export default function InstantReceiptModal({
   return (
     <div
       className="receipt-modal-overlay"
+      data-motion={motion}
+      inert={motion === "closing"}
       onClick={onClose}
       role="dialog"
       aria-modal="true"

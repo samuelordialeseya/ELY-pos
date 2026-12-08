@@ -25,14 +25,14 @@ const STORE_TYPES = [
 
 const SUGGESTIONS = ["Ely's Store", "Fresh Picks", "My Store"];
 
-export default function SetupWizard({ isOpen, currentStoreName = "", onComplete, onSkip }) {
+export default function SetupWizard({ isOpen, currentStoreName = "", currentStoreType = "", onComplete, onSkip }) {
   const [step, setStep] = useState(1);
   const [typedName, setTypedName] = useState(() => {
     const saved = localStorage.getItem("elypos_store_name") || "";
     if (saved && saved !== "Fresh Express Demo") return saved;
     return currentStoreName && currentStoreName !== "Fresh Express Demo" ? currentStoreName : "";
   });
-  const [selectedType, setSelectedType] = useState(() => localStorage.getItem("elypos_store_type") || "");
+  const [selectedType, setSelectedType] = useState(currentStoreType);
   const [slideKey, setSlideKey] = useState(1);
   const inputRef = useRef(null);
 

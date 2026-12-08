@@ -7,7 +7,6 @@ import {
   ClipboardText, 
   Truck, 
   Gear, 
-  Question,
   CloudCheck,
   WifiSlash,
   Flask,
@@ -89,7 +88,6 @@ export default function PosSidebar({
   storeName,
   view,
   setView,
-  onStartTour,
   syncStatus,
   pendingPreOrderCount = 0
 }) {
@@ -135,7 +133,7 @@ export default function PosSidebar({
           onClick={() => setView('preorders')}
           aria-label="Pre-Orders and Buying List"
           aria-current={view === 'preorders' ? 'page' : undefined}
-          title="Wednesday Pre-Orders & Market Buying List"
+          title="Pre-Orders & Market Buying List"
         >
           <span className="nav-icon"><CalendarCheck size={20} weight="bold" /></span>
           <span className="nav-text">Pre-Orders</span>
@@ -180,18 +178,6 @@ export default function PosSidebar({
           <span className="nav-text">Delivery</span>
           <span className="nav-label-ipad">Delivery</span>
         </button>
-        <button
-          type="button"
-          className={`nav-item ${view === 'settings' ? 'active' : ''}`}
-          onClick={() => setView('settings')}
-          aria-label="Store Settings and Customization"
-          aria-current={view === 'settings' ? 'page' : undefined}
-          title="Store Settings"
-        >
-          <span className="nav-icon"><Gear size={20} weight="bold" /></span>
-          <span className="nav-text">Settings</span>
-          <span className="nav-label-ipad">Settings</span>
-        </button>
       </nav>
       <div className="sidebar-footer">
         <div className={`sidebar-status-pill ${pill.cls}`} title={pill.title}>
@@ -203,12 +189,13 @@ export default function PosSidebar({
         </div>
         <button
           type="button"
-          className="sidebar-help-btn"
-          onClick={() => onStartTour(view)}
-          title="Interactive Tour & Guide"
-          aria-label="Interactive Tour & Guide"
+          className="sidebar-settings-btn"
+          onClick={() => setView('settings')}
+          title="Store Settings"
+          aria-label="Store Settings"
+          aria-current={view === 'settings' ? 'page' : undefined}
         >
-          <Question size={16} weight="bold" />
+          <Gear size={18} weight="bold" />
         </button>
       </div>
     </aside>
