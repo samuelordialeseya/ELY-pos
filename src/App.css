@@ -8859,6 +8859,10 @@ textarea,
   flex-wrap: wrap;
 }
 
+.preorder-card .history-customer-name {
+  margin-top: 6px;
+}
+
 .preorder-card-toggle {
   display: inline-flex;
   align-items: center;
