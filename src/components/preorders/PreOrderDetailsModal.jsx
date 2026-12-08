@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
+import { CalendarBlank, ClipboardText, MapPin, Storefront, Truck, X } from "@phosphor-icons/react";
 import useExitPresence from "../../hooks/useExitPresence";
 import { isDeliveryOrder } from "../../utils/moneyUtils";
 
@@ -45,65 +45,71 @@ export default function PreOrderDetailsModal({ order, formatDate, onClose }) {
     >
       <article className="confirm-modal-card preorder-detail-card" inert={!order}>
         <header className="preorder-detail-header">
-          <div>
-            <p>Pre-order details</p>
-            <h2 id={titleId}>{visibleOrder.customer_name || "Customer"}</h2>
+          <div className="preorder-detail-title">
+            <span className="preorder-detail-mark" aria-hidden="true"><ClipboardText size={24} weight="duotone" /></span>
+            <div>
+              <p>Pre-order details</p>
+              <h2 id={titleId}>{visibleOrder.customer_name || "Customer"}</h2>
+            </div>
           </div>
-          <button type="button" className="confirm-modal-close" onClick={onClose} aria-label="Close pre-order details">
-            <X size={18} weight="bold" />
-          </button>
+          <div className="preorder-detail-header-actions">
+            <span className={`preorder-status-pill ${isFulfilled ? "status-fulfilled" : "status-pending"}`}>
+              {isFulfilled ? "Fulfilled" : "Pending"}
+            </span>
+            <button type="button" className="confirm-modal-close" onClick={onClose} aria-label="Close pre-order details">
+              <X size={18} weight="bold" />
+            </button>
+          </div>
         </header>
 
         <div className="preorder-detail-body">
           <dl className="preorder-detail-meta">
-            <div>
-              <dt>Scheduled for</dt>
+            <div className="preorder-detail-tile">
+              <dt><CalendarBlank size={16} weight="bold" aria-hidden="true" /> Scheduled for</dt>
               <dd>{formatDate(visibleOrder.target_date)}</dd>
             </div>
-            <div>
-              <dt>Fulfillment</dt>
+            <div className="preorder-detail-tile">
+              <dt>{isDelivery ? <Truck size={16} weight="bold" aria-hidden="true" /> : <Storefront size={16} weight="bold" aria-hidden="true" />} Fulfillment</dt>
               <dd>{isDelivery ? "Delivery" : "Walk-in"}</dd>
             </div>
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <span className={`preorder-status-pill ${isFulfilled ? "status-fulfilled" : "status-pending"}`}>
-                  {isFulfilled ? "Fulfilled" : "Pending"}
-                </span>
-              </dd>
-            </div>
             {isDelivery && visibleOrder.address && (
-              <div className="preorder-detail-wide">
-                <dt>Delivery address</dt>
+              <div className="preorder-detail-tile preorder-detail-wide">
+                <dt><MapPin size={16} weight="bold" aria-hidden="true" /> Delivery address</dt>
                 <dd>{visibleOrder.address}</dd>
               </div>
             )}
             {visibleOrder.delivery_notes && (
-              <div className="preorder-detail-wide">
+              <div className="preorder-detail-tile preorder-detail-wide preorder-detail-note">
                 <dt>Delivery notes</dt>
                 <dd>{visibleOrder.delivery_notes}</dd>
               </div>
             )}
           </dl>
 
-          <table className="preorder-detail-items">
-            <caption>Items ({items.length})</caption>
-            <thead>
-              <tr><th scope="col">Product</th><th scope="col">Requested</th></tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => {
-                const quantity = Number(item.requested_qty ?? item.quantity) || 0;
-                return (
-                  <tr key={item.cartId || `${item.name}-${index}`}>
-                    <td>{item.name}</td>
-                    <td>{quantity > 0 ? `${quantity} ${item.unit}` : `To Weigh (${item.unit})`}</td>
-                  </tr>
-                );
-              })}
-              {items.length === 0 && <tr><td colSpan={2}>No items recorded</td></tr>}
-            </tbody>
-          </table>
+          <div className="preorder-detail-items-panel">
+            <table className="preorder-detail-items">
+              <caption>Items ({items.length})</caption>
+              <thead>
+                <tr><th scope="col">Product</th><th scope="col">Requested</th></tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => {
+                  const quantity = Number(item.requested_qty ?? item.quantity) || 0;
+                  return (
+                    <tr key={item.cartId || `${item.name}-${index}`}>
+                      <td>{item.name}</td>
+                      <td>
+                        <span className={`preorder-detail-quantity${quantity <= 0 ? " needs-weighing" : ""}`}>
+                          {quantity > 0 ? `${quantity} ${item.unit}` : `To Weigh (${item.unit})`}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {items.length === 0 && <tr><td colSpan={2}>No items recorded</td></tr>}
+              </tbody>
+            </table>
+          </div>
         </div>
       </article>
     </dialog>,
