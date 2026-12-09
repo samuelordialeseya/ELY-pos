@@ -22,16 +22,17 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   `v2-modernization` were force-pushed. A fresh mirror clone of GitHub afterwards shows no commit touching those paths
   and no match for any of the 172 customer names or 19 addresses in the data. The repo stayed public (it had 0 forks,
   0 stars, 0 pull requests, no branch protection). The three filenames are now in `.gitignore`.
+- **GitHub-side purge: done by recreating the repository (2026-12-09).** GitHub kept serving the old unreferenced
+  commits by SHA after the rewrite, so the repository was deleted and re-created under the same name and URL
+  (public, same description and homepage) with only the clean `main`, `v2` and `v2-modernization` history. The old
+  commit SHAs and raw-file URLs now return 404, and a fresh mirror clone of the new repo has no commit touching the
+  three paths.
 - **Still open:**
-  1. GitHub keeps the old, now-unreferenced commits and serves them by full SHA until it garbage-collects them (the
-     old file still returned HTTP 200 at `raw.githubusercontent.com/.../4a46cc0.../orders_rows.csv`). Only GitHub
-     Support can purge these; open a "remove sensitive data / purge cached views" request listing the old SHAs
-     (old `main` tip `4a46cc0`, old `v2` tip `8872f29`, old `v2-modernization` tip `30e0a2f`). Deleting and
-     re-creating the repository would purge them immediately, at the cost of its settings.
-  2. Anyone who cloned before the rewrite still has the data; treat it as disclosed. Other machines of yours must
-     `git fetch` and reset (or re-clone), never merge, or the old history comes back.
-  3. Decide whether affected customers should be told (Philippine Data Privacy Act considerations).
-- A pre-rewrite backup bundle (contains the data) was left in the Claude scratchpad; delete it once you are happy.
+  1. Anyone who cloned before the rewrite still has the data; treat it as disclosed. Other machines of yours must
+     re-clone (or reset to `origin/*`), never merge or push old branches, or the old history comes back.
+  2. Decide whether affected customers should be told (Philippine Data Privacy Act considerations).
+  3. A pre-rewrite backup bundle (contains the data) is still in the Claude scratchpad folder; delete it once you are
+     happy. The untracked `_archive/` folder on the laptop also holds copies; it is gitignored and was never pushed.
 
 ### 2. High (production path): a rider link allows rewriting every stop
 - Rules allow an unauthenticated update when the session is active and unexpired, if only `stops` and `updated_at`

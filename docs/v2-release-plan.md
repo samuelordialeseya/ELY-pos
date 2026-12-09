@@ -10,12 +10,12 @@ Status: **plan only.** Nothing here has been run. Production is locked (CLAUDE.m
   common ancestor (looks like an earlier rewritten history). Do not merge or push local `main`. After confirming
   nothing unique is on it, realign it with `git fetch && git branch -f main origin/main` (or delete it).
 - Customer-data files were scrubbed from all history on 2026-12-09 and `main`, `v2`, `v2-modernization` were
-  force-pushed (see `docs/delivery-security-review.md` finding 1). Commit hashes in this doc written before that
-  date no longer exist on GitHub. The GitHub-side purge (a Support request) has not been made yet.
+  force-pushed (see `docs/delivery-security-review.md` finding 1). The repository was then deleted and re-created so GitHub no longer serves the old commits. Commit hashes written before that
+  date no longer exist on GitHub.
 - v2 adds three things that need real-world testing: the landing page, pre-orders, and live rider delivery.
 
 ## Gates before v2 reaches `main`
-1. **Repo data exposure resolved**: history scrubbed (done); GitHub Support purge of old SHAs still to be requested (owner).
+1. **Repo data exposure resolved**: history scrubbed and repository re-created (done).
 2. **Security review items 2-4 triaged.** Item 2 (rider link can rewrite stops) is the one that decides whether the
    live rider link ships on, off, or behind a server.
 3. **CI green** on `v2` (`.github/workflows/ci.yml`: lint, `npm test`, build).
