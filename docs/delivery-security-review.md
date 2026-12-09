@@ -14,17 +14,24 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
 
 ## Findings
 
-### 1. High: the public repo's history contains customer names and addresses
-- `origin/main` tracks `orders_rows.csv` (347 rows; columns include `customer_name`, `address`), `products_rows.csv`
-  and `supabase_backup.json` (341 `address` fields). The GitHub repo is **public** (`gh repo view` -> `PUBLIC`).
-- `v2` removes these files from the tree, but they remain in the history of `main` (and therefore of `v2`), so anyone
-  can still read them from past commits or clones.
-- Recommended, owner's decision (neither was done here; both are hard to reverse or outward-facing):
-  1. Make the repository private now (fast, reversible), or
-  2. scrub history (`git filter-repo --invert-paths` on those three paths), force-push, and ask collaborators to
-     re-clone. Forks and clones made earlier keep the data, so treat the data as already disclosed.
-  3. Decide whether the affected customers need to be told (Philippine Data Privacy Act considerations).
-- Add the three filenames to `.gitignore` so they cannot come back.
+### 1. High: the public repo's history contained customer names and addresses (history rewritten 2026-12-09)
+- `main` tracked `orders_rows.csv` (347 orders; columns include `customer_name`, `address`), `products_rows.csv` and
+  `supabase_backup.json` (341 `address` fields) in a **public** GitHub repo, including in old commits after `v2`
+  deleted them from the tree.
+- **Done:** all three paths were removed from every commit with `git filter-repo --invert-paths`, and `main`, `v2` and
+  `v2-modernization` were force-pushed. A fresh mirror clone of GitHub afterwards shows no commit touching those paths
+  and no match for any of the 172 customer names or 19 addresses in the data. The repo stayed public (it had 0 forks,
+  0 stars, 0 pull requests, no branch protection). The three filenames are now in `.gitignore`.
+- **Still open:**
+  1. GitHub keeps the old, now-unreferenced commits and serves them by full SHA until it garbage-collects them (the
+     old file still returned HTTP 200 at `raw.githubusercontent.com/.../4a46cc0.../orders_rows.csv`). Only GitHub
+     Support can purge these; open a "remove sensitive data / purge cached views" request listing the old SHAs
+     (old `main` tip `4a46cc0`, old `v2` tip `8872f29`, old `v2-modernization` tip `30e0a2f`). Deleting and
+     re-creating the repository would purge them immediately, at the cost of its settings.
+  2. Anyone who cloned before the rewrite still has the data; treat it as disclosed. Other machines of yours must
+     `git fetch` and reset (or re-clone), never merge, or the old history comes back.
+  3. Decide whether affected customers should be told (Philippine Data Privacy Act considerations).
+- A pre-rewrite backup bundle (contains the data) was left in the Claude scratchpad; delete it once you are happy.
 
 ### 2. High (production path): a rider link allows rewriting every stop
 - Rules allow an unauthenticated update when the session is active and unexpired, if only `stops` and `updated_at`

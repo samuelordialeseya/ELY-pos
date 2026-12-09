@@ -4,17 +4,18 @@ Status: **plan only.** Nothing here has been run. Production is locked (CLAUDE.m
 `firebase deploy`, no CLI against project `freshbyely` / site `elypos`. The owner performs the final steps.
 
 ## Where things stand (checked with git)
-- `origin/v2` is **29 commits ahead of `origin/main` and 0 behind**. `origin/main` is an ancestor of `v2`, so
+- `origin/v2` is **29 commits ahead of `origin/main` and 0 behind** (counts unchanged by the history rewrite). `origin/main` is an ancestor of `v2`, so
   merging is a plain fast-forward and a trial merge shows no conflicts.
 - The **local** `main` branch is stale and unrelated to `origin/main`: 51 commits each side since a much older
   common ancestor (looks like an earlier rewritten history). Do not merge or push local `main`. After confirming
   nothing unique is on it, realign it with `git fetch && git branch -f main origin/main` (or delete it).
-- `v2` removes `supabase_backup.json`, `orders_rows.csv`, `products_rows.csv`, but they remain in history. See
-  `docs/delivery-security-review.md` finding 1 and settle that **before** promoting anything.
+- Customer-data files were scrubbed from all history on 2026-12-09 and `main`, `v2`, `v2-modernization` were
+  force-pushed (see `docs/delivery-security-review.md` finding 1). Commit hashes in this doc written before that
+  date no longer exist on GitHub. The GitHub-side purge request is still open.
 - v2 adds three things that need real-world testing: the landing page, pre-orders, and live rider delivery.
 
 ## Gates before v2 reaches `main`
-1. **Repo data exposure resolved** (private repo or scrubbed history).
+1. **Repo data exposure resolved**: history scrubbed (done); GitHub Support purge of old SHAs requested.
 2. **Security review items 2-4 triaged.** Item 2 (rider link can rewrite stops) is the one that decides whether the
    live rider link ships on, off, or behind a server.
 3. **CI green** on `v2` (`.github/workflows/ci.yml`: lint, `npm test`, build).
