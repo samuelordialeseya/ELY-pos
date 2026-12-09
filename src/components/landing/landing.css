@@ -2,6 +2,16 @@
    "Sunlit Market Terminal": light, airy, scroll-driven. Motion is progressive
    enhancement; with reduced motion everything renders in its final state. */
 
+/* hide the page scrollbar while the landing page is mounted (scrolling still works) */
+html.lp-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.lp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .lp-root {
   min-height: 100vh;
   min-height: 100dvh;

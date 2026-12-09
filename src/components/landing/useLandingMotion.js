@@ -11,6 +11,7 @@ export default function useLandingMotion() {
   const lenisRef = useRef(null);
 
   useEffect(() => {
+    document.documentElement.classList.add("lp-no-scrollbar");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let lenis = null;
     let tick = null;
@@ -29,6 +30,7 @@ export default function useLandingMotion() {
     document.fonts?.ready?.then(refresh);
 
     return () => {
+      document.documentElement.classList.remove("lp-no-scrollbar");
       window.removeEventListener("load", refresh);
       if (tick) gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
