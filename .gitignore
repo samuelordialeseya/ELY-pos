@@ -41,3 +41,8 @@ fetch_firebase_prices.js
 generate_markdown.cjs
 new_pricelist.txt
 price_differences.md
+
+# Store data exports (customer names/addresses): never commit
+orders_rows.csv
+products_rows.csv
+supabase_backup.json

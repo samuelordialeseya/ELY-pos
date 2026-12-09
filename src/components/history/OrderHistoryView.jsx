@@ -202,7 +202,7 @@ export default function OrderHistoryView({
   const avgTicket = useMemo(
     () =>
       filteredOrders.length > 0
-        ? Math.round(filteredRevenue / filteredOrders.length)
+        ? roundCentavos(filteredRevenue / filteredOrders.length)
         : 0,
     [filteredOrders.length, filteredRevenue]
   );

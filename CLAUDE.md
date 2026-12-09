@@ -6,10 +6,11 @@ React 19 + Vite + Firebase POS for Ely's Fresh Fruits & Veggies. Used live in th
 - `npm run dev` — local dev server (port 5180)
 - `npm run build` — production bundle check
 - `npm run lint` — ESLint
+- `npm test` — Vitest unit tests (currently `src/utils/moneyUtils.test.js`)
 - `npm run preview` — preview the built bundle
 - `npm run delivery:emulators` — Firebase emulators (auth + firestore) for local testing
 
-There are no tests or typecheck scripts. Before calling a task done, run `npm run lint` and `npm run build` and fix any errors.
+There is no typecheck script. Before calling a task done, run `npm run lint`, `npm test` and `npm run build` and fix any errors. CI (`.github/workflows/ci.yml`) runs the same three.
 
 ## Never do
 - Never run `firebase deploy` (any variant) or any CLI command targeting project `freshbyely` or site `elypos`. Production is locked; `npm run deploy` intentionally fails.
