@@ -4,12 +4,27 @@
  */
 
 /**
+ * Rounds to `places` decimals, half away from zero, using the number's decimal
+ * representation (so 1.005 -> 1.01) instead of binary floating-point arithmetic.
+ */
+function roundDecimal(num, places) {
+  if (!Number.isFinite(num)) return 0;
+  const sign = num < 0 ? -1 : 1;
+  const abs = Math.abs(num);
+  const shifted = Number(`${abs}e${places}`);
+  // Very large/small values stringify in exponent form; fall back to plain math.
+  const rounded = Number.isFinite(shifted)
+    ? Math.round(shifted)
+    : Math.round(abs * 10 ** places);
+  const result = Number(`${rounded}e-${places}`);
+  return result === 0 ? 0 : sign * result;
+}
+
+/**
  * Rounds any numeric value to exact 2-decimal Philippine Centavos (₱0.01).
  */
 export function roundCentavos(amount) {
-  const num = Number(amount);
-  if (!Number.isFinite(num)) return 0;
-  return Math.round((num + Number.EPSILON) * 100) / 100;
+  return roundDecimal(Number(amount), 2);
 }
 
 /**
@@ -18,16 +33,22 @@ export function roundCentavos(amount) {
 export function roundWeight(qty) {
   const num = Number(qty);
   if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.round((num + Number.EPSILON) * 1000) / 1000;
+  return roundDecimal(num, 3);
 }
 
 /**
  * Computes exact item subtotal from unit price and quantity.
+ * Uses integer math (centavos x grams) so half-centavo ties always round up
+ * instead of depending on floating-point noise.
  */
 export function computeItemSubtotal(price, quantity) {
   const p = Number(price) || 0;
-  const q = roundWeight(quantity);
-  return roundCentavos(p * q);
+  const priceCents = Math.round(roundCentavos(p) * 100);
+  const grams = Math.round(roundWeight(quantity) * 1000);
+  if (priceCents === 0 || grams === 0) return 0;
+  const sign = priceCents < 0 ? -1 : 1;
+  const cents = Math.floor((Math.abs(priceCents) * grams + 500) / 1000);
+  return (sign * cents) / 100;
 }
 
 /**
