@@ -1,7 +1,7 @@
 import React, { createElement, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { Scales, ShieldCheck, Receipt, Truck, ArrowCounterClockwise } from "@phosphor-icons/react";
-import { gsap, MQ, countTween } from "./motion";
+import { gsap, ScrollTrigger, MQ, countTween } from "./motion";
 
 /* ───────── Count helper for markup ───────── */
 const Count = ({ to, dec = 2, pre = "₱", suf = "", children, as = "strong", className = "" }) =>
@@ -125,6 +125,43 @@ function ManifestPreview() {
   );
 }
 
+function ScaleCard() {
+  return (
+    <div className="lp-scale" aria-hidden="true">
+      <div className="lp-scale-head">
+        <span className="lp-scale-live">
+          <i /> Digital scale
+        </span>
+        <span className="lp-scale-item">Red Onion (Sibuyas)</span>
+      </div>
+      <div className="lp-scale-readout">
+        <span className="lp-count lp-scale-weight" data-to="0.65" data-dec="3" data-pre="" data-suf="">
+          0.650
+        </span>
+        <span className="lp-scale-unit">kg</span>
+      </div>
+      <div className="lp-scale-calc">
+        <span>× ₱140.00 / kg</span>
+        <span className="lp-count lp-scale-total" data-to="91" data-dec="2" data-pre="₱" data-suf="">
+          ₱91.00
+        </span>
+      </div>
+      <div className="lp-scale-units">
+        {["kg", "pc", "pack", "tali"].map((u, i) => (
+          <span key={u} className="lp-unit-chip" style={{ "--d": `${i * 2}s` }}>
+            {u}
+          </span>
+        ))}
+      </div>
+      <div className="lp-scale-keys">
+        {["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"].map((k) => (
+          <span key={k}>{k}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const STEPS = [
   {
     key: "scale",
@@ -206,6 +243,7 @@ function animatePreview(tl, el, key, at) {
 }
 
 export default function FeatureStory() {
+  const wrap = useRef(null);
   const root = useRef(null);
 
   useGSAP(
@@ -215,6 +253,22 @@ export default function FeatureStory() {
         const { desktop, reduce } = ctx.conditions;
         if (reduce) return undefined;
 
+        const weight = wrap.current.querySelector(".lp-scale-weight");
+        const total = wrap.current.querySelector(".lp-scale-total");
+        if (weight && total) {
+          const wt = countTween(weight, { duration: 1.6, paused: true, ease: "power3.out" });
+          const tt = countTween(total, { duration: 1.6, paused: true, ease: "power3.out" });
+          ScrollTrigger.create({
+            trigger: weight,
+            start: "top 85%",
+            once: true,
+            onEnter: () => {
+              wt.play();
+              tt.play();
+            }
+          });
+        }
+
         if (desktop) {
           const panels = gsap.utils.toArray(".lp-device .lp-panel");
           const rail = root.current.querySelector(".lp-rail-fill");
@@ -222,7 +276,7 @@ export default function FeatureStory() {
             defaults: { ease: "none" },
             scrollTrigger: {
               trigger: root.current,
-              start: "top top",
+              start: "top 55%",
               end: "bottom bottom",
               scrub: 0.5,
               onUpdate: (self) => {
@@ -260,18 +314,23 @@ export default function FeatureStory() {
       });
       return () => mm.revert();
     },
-    { scope: root }
+    { scope: wrap }
   );
 
   return (
-    <section id="features" className="lp-section lp-story-wrap">
-      <div className="lp-section-intro" data-reveal>
-        <span className="lp-eyebrow">Counter-Tested Workflow</span>
-        <h2 className="lp-section-heading">Built for the pace of a morning market rush.</h2>
-        <p className="lp-section-desc">
-          Standard barcode POS systems stall when a customer asks for 0.65 kg of carrots and three
-          bundles of greens. ELY.pos handles every counter scenario natively.
-        </p>
+    <section id="features" className="lp-section lp-story-wrap" ref={wrap}>
+      <div className="lp-intro-split">
+        <div className="lp-section-intro" data-reveal>
+          <span className="lp-eyebrow">Counter-Tested Workflow</span>
+          <h2 className="lp-section-heading">Built for the pace of a morning market rush.</h2>
+          <p className="lp-section-desc">
+            Standard barcode POS systems stall when a customer asks for 0.65 kg of carrots and three
+            bundles of greens. ELY.pos handles every counter scenario natively.
+          </p>
+        </div>
+        <div data-reveal>
+          <ScaleCard />
+        </div>
       </div>
 
       <div className="lp-story" ref={root} data-active="0">
