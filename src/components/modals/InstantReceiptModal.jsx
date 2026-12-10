@@ -249,7 +249,7 @@ export default function InstantReceiptModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Bar */}
-        <div className="receipt-modal-actions no-print">
+        <div className="receipt-modal-actions instant-receipt-actions no-print">
           <div className="receipt-success-badge">
             <CheckCircle size={18} weight="fill" />
             <span>{canUndo ? "Sale Completed" : "Official Receipt"}</span>
@@ -299,16 +299,18 @@ export default function InstantReceiptModal({
                 <span>Share</span>
               </button>
             )}
-            <button
-              type="button"
-              className="receipt-btn-close"
-              onClick={onClose}
-              aria-label="Close receipt"
-              title="Close (Esc)"
-            >
-              <ButtonIcon name="x" size={14} color="#71717a" />
-            </button>
           </div>
+
+          {/* Close sits outside the button row so extra actions (e.g. Share) can never push it off-screen. */}
+          <button
+            type="button"
+            className="receipt-btn-close"
+            onClick={onClose}
+            aria-label="Close receipt"
+            title="Close (Esc)"
+          >
+            <ButtonIcon name="x" size={16} color="#71717a" />
+          </button>
         </div>
 
         {/* Scrollable Receipt Container for Long Thermal Receipts */}

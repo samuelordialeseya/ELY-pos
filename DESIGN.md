@@ -23,27 +23,27 @@ colors:
   text-muted: "#6B7280"
 typography:
   display:
-    fontFamily: "Poppins, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif"
     fontSize: "clamp(2rem, 5vw, 3rem)"
     fontWeight: 700
     lineHeight: 1.15
   headline:
-    fontFamily: "Poppins, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif"
     fontSize: "24px"
     fontWeight: 700
     lineHeight: 1.25
   title:
-    fontFamily: "Poppins, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif"
     fontSize: "18px"
     fontWeight: 600
     lineHeight: 1.35
   body:
-    fontFamily: "Poppins, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Poppins, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif"
     fontSize: "11px"
     fontWeight: 700
     letterSpacing: "0.6px"
@@ -100,7 +100,7 @@ Instead of heavy enterprise menus, dark industrial grids, or clutter, ELY.pos li
 - **Sunlit Clarity:** Light, airy, high-contrast surface canvas designed to stay effortlessly legible on counter tablets.
 - **Purpose-Driven Color Grammar:** Colors are functional indicators, not decorative noise. Green completes transactions; Sky Blue steers interaction; Amber monitors scale catalog.
 - **Touch-First Precision:** Minimum 38px tap boundaries, oversized inputs, and fractional scale multipliers built for fast fingers.
-- **Glanceable Hierarchy:** Distinct typographic roles in Poppins that communicate unit prices, item quantities, and total sums in a split second.
+- **Glanceable Hierarchy:** Distinct typographic roles in SF Pro / Inter that communicate unit prices, item quantities, and total sums in a split second.
 
 ## Colors
 
@@ -139,11 +139,11 @@ The palette draws inspiration from open-air fruit stands and vibrant produce cra
 
 ## Typography
 
-**Display Font:** Poppins, with system sans-serif fallback (`-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`)
-**Body Font:** Poppins, with system sans-serif fallback
-**Numeric / Monospace Font:** `monospace, 'Courier New'` (used strictly for receipt layouts and variable tags)
+**UI Font (`--font-ui` in `App.css`):** SF Pro via `-apple-system` on iPads and Macs, Inter (Google Fonts) everywhere else, then `Segoe UI` / Roboto.
+**Monospace Font (`--font-mono`):** the device's own monospace (`ui-monospace`, SF Mono, Menlo, Consolas). Used only for the thermal receipt, rider sheet amounts and variable tags.
+**Numbers:** the whole app uses `font-variant-numeric: tabular-nums`, so prices, weights and totals line up in columns.
 
-**Character:** Geometric, friendly, open letterforms that remain crisp and legible at small sizes on low-glare counter screens.
+**Character:** Neutral, compact letterforms that stay crisp at small sizes on counter screens and fit long produce names without wrapping. The landing page and sign-in page use the same fonts.
 
 ### Hierarchy
 - **Display** (700 Bold, `clamp(2rem, 5vw, 3rem)`, line-height 1.15): Hero marketing titles and terminal welcome greetings.
@@ -200,10 +200,10 @@ The form language is friendly, approachable, and ergonomic:
 - **Scale Stepper Inputs:** Integrated alongside produce cards with unit suffix placeholder (`kg`, `pc`, `pack`).
 
 ### Product Food Cards
-- **Structure:** White container (`#FFFFFF`), radius `14px`, border `1px solid #F1F5F9`, box-shadow `--shadow-sm`.
+- **Structure:** White container (`#FFFFFF`), radius `18px`, border `1px solid #EDF0F3`, a very soft 1–2px shadow.
 - **Top Badge:** Category tag in upper corner (e.g. `Fruits`, `Vegetables`).
 - **Typography:** Product title in `16px` Bold, unit price in `14px` Medium (`₱150.00 / kg`).
-- **Interaction:** Embedded numeric weight input and instant "Add" button for immediate cart addition.
+- **Interaction:** The whole card is the tap target. The "+ Add" button is a light cyan tint (`#E0F7FF` background, `#0369A1` text), not solid blue, so the grid stays calm and Checkout remains the loudest action.
 
 ### Navigation Items
 - **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`).
@@ -220,7 +220,7 @@ The form language is friendly, approachable, and ergonomic:
   - `bold`: Primary interactive controls, navigation tabs, table action buttons, and secondary badges (`weight="bold"`).
   - `fill`: Status affirmation indicators (completed order checkmarks, active delivery status, live preview badges) (`weight="fill"`).
   - `regular`: Supplementary descriptive hints and search input indicators.
-- **Visual Character:** Curved corner terminals, optical balance, and friendly geometry that natively matches Poppins and iPad tactile touch ergonomics.
+- **Visual Character:** Curved corner terminals, optical balance, and friendly geometry that natively matches SF Pro / Inter and iPad tactile touch ergonomics.
 
 ## Do's and Don'ts
 
