@@ -4,7 +4,7 @@
   padding: 32px;
   max-width: 980px;
   width: 100%;
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-ui);
   box-sizing: border-box;
 }
 

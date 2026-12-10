@@ -1,5 +1,11 @@
 /* App.css */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap');
+
+/* App-wide fonts: SF Pro on Apple devices, Inter elsewhere; the device's own monospace for receipts. */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+}
 
 /* 2. Sidebar Navigation */
 .sidebar {
@@ -1793,7 +1799,7 @@
   font-size: 12px;
   font-weight: 700;
   color: #0369a1;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   flex-shrink: 0;
 }
 
@@ -2013,7 +2019,7 @@
   border: 1px solid #bae6fd;
   background: #ffffff;
   color: #0f172a;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
 }
 
@@ -2578,7 +2584,11 @@ body.pos-terminal-active #root {
 }
 
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-ui);
+  /* Equal-width digits so prices, weights and totals line up in columns. */
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--bg);
   color: var(--text-main);
   /* Hard-coded fallback colors so dark mode can never override them */
@@ -2824,10 +2834,10 @@ body {
 
 .food-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border: 1px solid #edf0f3;
+  border-radius: 18px;
   padding: 16px 14px 14px 14px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2991,13 +3001,14 @@ body {
   padding: 0 14px;
   border-radius: 12px;
   font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
+  font-weight: 600;
+  letter-spacing: 0;
   cursor: pointer;
-  background: var(--primary);
-  color: #ffffff;
+  /* Light tint: the whole card is the tap target, so the button stays quiet and Checkout stays the one loud action. */
+  background: var(--primary-light);
+  color: #0369a1;
   border: none;
-  box-shadow: 0 2px 6px rgba(0, 163, 224, 0.22);
+  box-shadow: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -3011,15 +3022,13 @@ body {
   }
 
   .btn-card-add:hover {
-    background: #0284c7;
-    box-shadow: 0 4px 12px rgba(0, 163, 224, 0.35);
-    transform: translateY(-1px);
+    background: #ccf0fd;
   }
 }
 
 .btn-card-add:active {
   transform: scale(0.98);
-  background: #0369a1;
+  background: #b5e8fb;
   transition: transform 0.06s ease;
 }
 
@@ -5384,7 +5393,7 @@ body {
   /* right padding leaves room for ✕ */
   border-radius: 12px;
   border: 1.5px solid #E5E7EB;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-ui);
   font-size: 14px;
   color: var(--text-main);
   background: white;
@@ -5479,7 +5488,7 @@ body {
   background-color: white;
   border: 1px solid #E5E7EB;
   border-radius: 12px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-ui);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
   padding: 16px;
 }
@@ -7215,7 +7224,7 @@ textarea,
   background: #ffffff !important;
   color: #000000 !important;
   padding: 24px 20px;
-  font-family: "JetBrains Mono", "Courier New", Courier, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.4;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -8347,7 +8356,7 @@ textarea,
 }
 
 .rider-stop-amount {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 800;
   color: #0284c7;
@@ -8537,7 +8546,7 @@ textarea,
 }
 
 .rider-item-sub {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
   color: #334155;
