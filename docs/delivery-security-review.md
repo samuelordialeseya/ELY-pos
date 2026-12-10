@@ -91,9 +91,11 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   up to 1 MiB per document. Acceptable now; revisit if sign-up stays open.
 - **Lock-screen content:** push bodies include customer first/last names. This is deliberate and short-lived; mention
   it to riders.
-- **Rules tests (added 2026-12-10):** `npm run test:rules` runs 20 tests against the Firestore emulator under the
+- **Rules tests (added 2026-12-10):** `npm run test:rules` runs 26 tests against the Firestore emulator under the
   `demo-ely-rules` project (never production): rider read/write limits, owner paths, `stop_status` validation,
-  expiry cap, notifications. It is not part of CI (needs the emulator and Java). On the owner's Windows machine the
+  expiry cap, notifications. Six more tests run the real service code (create trip, rider listener, rider marks
+  delivered, POS listener sees it with no stale status, POS undo reaches the rider, ended trip locks the rider out)
+  against the real rules. It is not part of CI (needs the emulator and Java). On the owner's Windows machine the
   emulator can be left running after a run; if the next run says "port 8185 taken", stop the leftover `java.exe`
   that has `--project_id demo-ely-rules` in its command line.
 
