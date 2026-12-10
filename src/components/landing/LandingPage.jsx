@@ -1,20 +1,17 @@
 import React, { useRef } from "react";
-import { useGSAP } from "@gsap/react";
-import useLandingMotion from "./useLandingMotion";
-import { gsap, ScrollTrigger, MQ } from "./motion";
-import LandingHeader from "./LandingHeader";
-import HeroSection from "./HeroSection";
-import ProduceMarquee from "./ProduceMarquee";
-import MetricsStrip from "./MetricsStrip";
-import FeatureStory from "./FeatureStory";
-import ArchitectureSection from "./ArchitectureSection";
-import CtaSection from "./CtaSection";
-import LandingFooter from "./LandingFooter";
+import { useReveal } from "./motion";
+import Header from "./Header";
+import Hero from "./Hero";
+import Highlights from "./Highlights";
+import FeatureScroll from "./FeatureScroll";
+import Bento from "./Bento";
+import ClosingCta from "./ClosingCta";
+import Footer from "./Footer";
 import "./landing.css";
 
 export default function LandingPage({ onOpenAuth, onLaunchDemo }) {
   const root = useRef(null);
-  const { scrollToTarget } = useLandingMotion();
+  useReveal(root);
 
   const launch = (options) => () => {
     if (typeof onLaunchDemo === "function") onLaunchDemo(options);
@@ -23,43 +20,21 @@ export default function LandingPage({ onOpenAuth, onLaunchDemo }) {
     if (typeof onOpenAuth === "function") onOpenAuth();
   };
 
-  // Generic fade-up for anything tagged data-reveal.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MQ, (ctx) => {
-        if (ctx.conditions.reduce) return;
-        const els = gsap.utils.toArray("[data-reveal]");
-        gsap.set(els, { opacity: 0, y: 32 });
-        ScrollTrigger.batch(els, {
-          start: "top 88%",
-          once: true,
-          onEnter: (batch) =>
-            gsap.to(batch, { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: "power3.out" })
-        });
-      });
-      return () => mm.revert();
-    },
-    { scope: root }
-  );
+  const demo = launch({ withTour: false, view: "pos" });
+  const tour = launch({ withTour: true, view: "pos" });
+  const analytics = launch({ withTour: false, view: "dashboard" });
 
   return (
-    <div className="lp-root" ref={root}>
-      <LandingHeader
-        onAuth={openAuth}
-        onDemo={launch({ withTour: false, view: "pos" })}
-        onTour={launch({ withTour: true, view: "pos" })}
-        scrollToTarget={scrollToTarget}
-      />
+    <div className="lp" ref={root}>
+      <Header onAuth={openAuth} onDemo={demo} onTour={tour} />
       <main>
-        <HeroSection onDemo={launch({ withTour: false, view: "pos" })} onAuth={openAuth} />
-        <ProduceMarquee />
-        <MetricsStrip />
-        <FeatureStory />
-        <ArchitectureSection onPreviewAnalytics={launch({ withTour: false, view: "dashboard" })} />
-        <CtaSection onDemo={launch({ withTour: false, view: "pos" })} onAuth={openAuth} />
+        <Hero onDemo={demo} onAuth={openAuth} />
+        <Highlights />
+        <FeatureScroll />
+        <Bento onTour={tour} onAnalytics={analytics} />
+        <ClosingCta onDemo={demo} onAuth={openAuth} />
       </main>
-      <LandingFooter onTour={launch({ withTour: true, view: "pos" })} scrollToTarget={scrollToTarget} />
+      <Footer onAuth={openAuth} onTour={tour} />
     </div>
   );
 }

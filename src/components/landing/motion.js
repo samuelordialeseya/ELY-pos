@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -5,37 +6,46 @@ gsap.registerPlugin(ScrollTrigger);
 
 export { gsap, ScrollTrigger };
 
-/** Media queries shared by every landing section (used with gsap.matchMedia). */
-export const MQ = {
-  desktop: "(min-width: 960px)",
-  mobile: "(max-width: 959px)",
-  fine: "(hover: hover) and (pointer: fine)",
-  reduce: "(prefers-reduced-motion: reduce)"
-};
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Tween a numeric label from 0 to its final value.
- * The element's own text is the final value in the markup (no-JS / reduced-motion
- * safe); data-to / data-dec / data-pre / data-suf describe how to rebuild it.
+ * Fades up every [data-reveal] element inside `rootRef` the first time it enters the viewport.
+ * Pure CSS transition driven by an `is-in` class, so content is visible without JS and with
+ * reduced motion (see landing.css).
  */
-export function countTween(el, vars = {}) {
-  const to = parseFloat(el.dataset.to);
-  const dec = parseInt(el.dataset.dec || "0", 10);
-  const pre = el.dataset.pre || "";
-  const suf = el.dataset.suf || "";
-  const fmt = (v) =>
-    pre +
-    v.toLocaleString("en-PH", { minimumFractionDigits: dec, maximumFractionDigits: dec }) +
-    suf;
-  const state = { v: 0 };
-  el.textContent = fmt(0);
-  return gsap.to(state, {
-    v: to,
-    duration: 1,
-    ease: "power2.out",
-    ...vars,
-    onUpdate: () => {
-      el.textContent = fmt(state.v);
+export function useReveal(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const els = Array.from(root.querySelectorAll("[data-reveal]"));
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      els.forEach((el) => el.classList.add("is-in"));
+      return undefined;
     }
-  });
+    root.classList.add("lp-motion");
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.12 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [rootRef]);
+}
+
+/** Smoothly scrolls to a section id (or to the top for 0). */
+export function scrollToSection(target) {
+  const behavior = prefersReducedMotion() ? "auto" : "smooth";
+  if (target === 0) {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+  document.getElementById(target)?.scrollIntoView({ behavior, block: "start" });
 }
