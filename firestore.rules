@@ -17,6 +17,13 @@ rules_version = '2';
 //   - expires_at: timestamp (required, session expiry timestamp)
 //   - expires_at_ms: number (required, >= 0, epoch ms expiry)
 //   - stops: list (required, list of stop maps, size <= 100)
+//   - stop_ids: list of orderId strings (required on create, immutable, same length as stops)
+//   - managed_notifications: bool (optional; set by the local sender only)
+//
+// Subcollection: delivery_sessions/{sessionId}/stop_status/{orderId}
+//   - status: 'Pending' | 'Delivered'; delivered_at: string|null; updated_at: request.time
+//   - The ONLY thing an unauthenticated rider holding the link can write. It cannot touch the
+//     session document itself, so amounts, names, addresses and items are owner-only.
 //
 // Existing collections preserved intact:
 //   - products/{document=**}, orders/{document=**},
@@ -60,9 +67,10 @@ service cloud.firestore {
         'expires_at_ms',
         'stops'
       ];
-      return data.keys().hasOnly(allowedFields.concat(['managed_notifications'])) &&
+      return data.keys().hasOnly(allowedFields.concat(['managed_notifications', 'stop_ids'])) &&
              data.keys().hasAll(allowedFields) &&
              data.get('managed_notifications', false) is bool &&
+             data.get('stop_ids', []) is list && data.get('stop_ids', []).size() <= 100 &&
              isValidString(data.owner_uid, 1, 128) &&
              isValidString(data.store_name, 0, 200) &&
              isValidString(data.date, 0, 64) &&
@@ -96,9 +104,10 @@ service cloud.firestore {
 
     // Top-level live delivery sessions:
     // - Store owners manage their own sessions (get, list, create, update, delete).
-    // - Unauthenticated mobile riders holding a sessionId may only get an active,
-    //   unexpired session and update only ['stops', 'updated_at'] while keeping stops
-    //   array length unchanged. Collection listing is strictly restricted to owners.
+    // - Unauthenticated mobile riders holding a sessionId may only GET an active, unexpired
+    //   session. They can NOT update the session document. Rider progress is written to the
+    //   stop_status subcollection below, which accepts nothing but a validated status.
+    // - Collection listing is strictly restricted to owners.
     match /delivery_sessions/{sessionId} {
       function isSessionOwner() {
         return isAuthenticated() && resource.data.owner_uid == request.auth.uid;
@@ -114,25 +123,51 @@ service cloud.firestore {
 
       allow create: if isAuthenticated()
         && request.resource.data.owner_uid == request.auth.uid
+        && 'stop_ids' in request.resource.data.keys()
+        && request.resource.data.stop_ids.size() == request.resource.data.stops.size()
+        && request.resource.data.expires_at <= request.time + duration.value(48, 'h')
         && isValidDeliverySession(request.resource.data);
 
-      allow update: if !resource.data.get('managed_notifications', false)
+      allow update: if isSessionOwner()
+        && !resource.data.get('managed_notifications', false)
         && !request.resource.data.get('managed_notifications', false)
-        && isValidDeliverySession(request.resource.data) && (
-        (
-          isSessionOwner()
-          && request.resource.data.owner_uid == resource.data.owner_uid
-          && request.resource.data.created_at == resource.data.created_at
-        ) || (
-          isActiveUnexpiredSession()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stops', 'updated_at'])
-          && request.resource.data.stops is list
-          && request.resource.data.stops.size() == resource.data.stops.size()
-        )
-      );
+        && request.resource.data.owner_uid == resource.data.owner_uid
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.expires_at == resource.data.expires_at
+        && request.resource.data.get('stop_ids', []) == resource.data.get('stop_ids', [])
+        && isValidDeliverySession(request.resource.data);
 
       allow delete: if isSessionOwner();
 
+      // Rider delivery progress. One document per stop (document id == orderId).
+      match /stop_status/{orderId} {
+        function parentSession() {
+          return get(/databases/$(database)/documents/delivery_sessions/$(sessionId)).data;
+        }
+        function isOpenTrip() {
+          return parentSession().status == 'active'
+            && parentSession().expires_at > request.time;
+        }
+        function isValidStopStatus(data) {
+          return data.keys().hasOnly(['status', 'delivered_at', 'updated_at'])
+            && data.keys().hasAll(['status', 'delivered_at', 'updated_at'])
+            && data.status in ['Pending', 'Delivered']
+            && (data.delivered_at == null
+                || (data.status == 'Delivered' && data.delivered_at is string
+                    && data.delivered_at.size() <= 40))
+            && data.updated_at == request.time;
+        }
+
+        allow get, list: if isOpenTrip()
+          || (isAuthenticated() && parentSession().owner_uid == request.auth.uid);
+        allow create, update: if isOpenTrip()
+          && orderId in parentSession().get('stop_ids', [])
+          && isValidStopStatus(request.resource.data);
+        allow delete: if false;
+      }
+
+      // Rider alert feed. Intentionally still readable until expiry (not only while active) so a
+      // rider's open page can show the "store closed this trip" notice.
       match /notifications/{eventId} {
         allow read: if get(/databases/$(database)/documents/delivery_sessions/$(sessionId)).data.expires_at > request.time;
       }

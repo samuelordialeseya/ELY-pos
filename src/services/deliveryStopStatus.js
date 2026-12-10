@@ -1,0 +1,23 @@
+/**
+ * Riders (and the POS) record delivery progress in delivery_sessions/{id}/stop_status/{orderId}
+ * instead of rewriting the session document, so a rider link can never change amounts, names,
+ * addresses or items. This overlays those progress records onto the session's own stops.
+ *
+ * statusById: { [orderId]: { status, delivered_at } }. A missing record means "use the stop as
+ * created". Returns the same session object when nothing changes.
+ */
+export function mergeStopStatuses(session, statusById = {}) {
+  if (!session || !Array.isArray(session.stops)) return session;
+  let changed = false;
+  const stops = session.stops.map((stop) => {
+    const record = statusById?.[stop?.orderId];
+    if (!record) return stop;
+    const status = record.status === "Delivered" ? "Delivered" : "Pending";
+    const deliveredAt =
+      status === "Delivered" ? record.delivered_at || stop.delivered_at || null : null;
+    if (stop.status === status && (stop.delivered_at || null) === deliveredAt) return stop;
+    changed = true;
+    return { ...stop, status, delivered_at: deliveredAt };
+  });
+  return changed ? { ...session, stops } : session;
+}

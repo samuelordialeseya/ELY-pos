@@ -11,7 +11,8 @@
     "delivery:emulators": "firebase emulators:start --config firebase.delivery-local.json --project demo-ely-delivery --only auth,firestore",
     "delivery:sender": "node local/delivery-notifications.mjs",
     "deploy": "echo \"ERROR: Production deployment is locked per GEMINI.md. Do not deploy to live Firebase.\" && exit 1",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-ely-rules --config firebase.delivery-local.json \"vitest run --config vitest.rules.config.js\""
   },
   "dependencies": {
     "@fontsource/poppins": "^5.2.7",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",

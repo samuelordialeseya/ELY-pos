@@ -14,8 +14,10 @@ import {
 import { db, localDeliveryEnabled } from "../firebaseClient";
 import { changeDeliverySession } from "./deliveryNotificationEvent";
 import { mutateDelivery } from "./deliveryNotifications";
+import { mergeStopStatuses } from "./deliveryStopStatus";
 
 const COLLECTION_NAME = "delivery_sessions";
+const STOP_STATUS_COLLECTION = "stop_status";
 const DEMO_STORAGE_KEY = "elypos_demo_delivery_sessions";
 const DEMO_CHANNEL_NAME = "elypos_demo_delivery";
 const DEMO_LOCAL_EVENT = "elypos_demo_delivery_local";
@@ -241,7 +243,9 @@ export async function createDeliverySession({
     updated_at: serverTimestamp(),
     expires_at: Timestamp.fromMillis(expiresMs),
     expires_at_ms: expiresMs,
-    stops
+    stops,
+    // Rules only accept rider progress for these order ids (see stop_status in firestore.rules).
+    stop_ids: stops.map((stop) => stop.orderId)
   };
 
   await setDoc(sessionRef, payload);
@@ -267,24 +271,75 @@ export function listenToDeliverySession(sessionId, onData, onError) {
   }
 
   const sessionRef = doc(db, COLLECTION_NAME, sessionId);
-  return onSnapshot(
+  let sessionData; // undefined until the first snapshot, null when missing
+  let statuses = null; // null until the first stop_status snapshot
+  // Hold the session back until progress records arrive, so stale stop statuses are never shown.
+  const emit = () => {
+    if (!sessionData || statuses === null) return;
+    onData(mergeStopStatuses(sessionData, statuses));
+  };
+
+  const unsubSession = onSnapshot(
     sessionRef,
     (snap) => {
       if (!snap.exists()) {
+        sessionData = null;
         onData(null);
         return;
       }
-      onData({ id: snap.id, ...snap.data() });
+      sessionData = { id: snap.id, ...snap.data() };
+      emit();
     },
     (err) => {
+      sessionData = undefined;
       console.error("Delivery session listener error:", err);
+      if (onError) onError(err);
+    }
+  );
+  const unsubStatuses = listenToStopStatuses(
+    sessionId,
+    (map) => {
+      statuses = map;
+      emit();
+    },
+    () => {
+      // The session listener reports the real problem; just don't block on progress records.
+      if (statuses === null) {
+        statuses = {};
+        emit();
+      }
+    }
+  );
+  return () => {
+    unsubSession();
+    unsubStatuses();
+  };
+}
+
+function stopStatusRef(sessionId, orderId) {
+  return doc(db, COLLECTION_NAME, sessionId, STOP_STATUS_COLLECTION, String(orderId));
+}
+
+function listenToStopStatuses(sessionId, onMap, onError) {
+  return onSnapshot(
+    collection(db, COLLECTION_NAME, sessionId, STOP_STATUS_COLLECTION),
+    (snap) => {
+      const map = {};
+      snap.forEach((d) => {
+        map[d.id] = d.data();
+      });
+      onMap(map);
+    },
+    (err) => {
+      console.warn("Stop status listener note:", err?.code || err?.message);
       if (onError) onError(err);
     }
   );
 }
 
 /**
- * Atomically updates one stop's delivery status ("Delivered" | "Pending") inside a delivery session doc.
+ * Records one stop's delivery status ("Delivered" | "Pending") in the stop_status subcollection.
+ * The session document itself is never rewritten by riders, only this tiny validated record.
  */
 export async function updateSessionStopStatus(sessionId, orderId, nextStatus) {
   if (!sessionId || !orderId) return;
@@ -298,26 +353,20 @@ export async function updateSessionStopStatus(sessionId, orderId, nextStatus) {
     return mutateDelivery("rider-status", { sessionId, orderId, status: normalized });
   }
 
-  const sessionRef = doc(db, COLLECTION_NAME, sessionId);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(sessionRef);
-    if (!snap.exists()) {
-      throw new Error("Delivery link no longer exists.");
-    }
-    const data = snap.data();
-    if (data.status !== "active") {
-      throw new Error("This delivery session has already ended.");
-    }
-    const updatedStops = (data.stops || []).map((st) =>
-      st.orderId === orderId
-        ? { ...st, status: normalized, delivered_at: deliveredAt }
-        : st
-    );
-    tx.update(sessionRef, {
-      stops: updatedStops,
+  try {
+    await setDoc(stopStatusRef(sessionId, orderId), {
+      status: normalized,
+      delivered_at: deliveredAt,
       updated_at: serverTimestamp()
     });
-  });
+  } catch (err) {
+    if (err?.code === "permission-denied") {
+      throw new Error(
+        "This delivery trip has ended or expired, or the link can't take updates. Ask the store for a new link."
+      );
+    }
+    throw err;
+  }
 }
 
 /**
@@ -348,24 +397,70 @@ export function listenToActiveDeliverySessions({ user, isDemoMode = false }, onD
     where("status", "==", "active")
   );
 
-  return onSnapshot(
+  const sessionsById = new Map();
+  const statusSubs = new Map(); // sessionId -> { map: null | {orderId: record}, unsub }
+  let sessionsLoaded = false;
+  // A session is only emitted once its progress records have loaded: the POS copies stop status
+  // back into orders, so a stale status must never reach it.
+  const emit = () => {
+    if (!sessionsLoaded) return;
+    const list = [];
+    sessionsById.forEach((data, id) => {
+      const sub = statusSubs.get(id);
+      if (!sub || sub.map === null) return;
+      list.push(mergeStopStatuses({ id, ...data }, sub.map));
+    });
+    onData(list);
+  };
+
+  const unsubSessions = onSnapshot(
     qSessions,
     (snapshot) => {
       const nowMs = Date.now();
-      const list = [];
+      const seen = new Set();
       snapshot.forEach((d) => {
         const data = d.data();
-        if (!data.expires_at_ms || data.expires_at_ms > nowMs) {
-          list.push({ id: d.id, ...data });
+        if (data.expires_at_ms && data.expires_at_ms <= nowMs) return;
+        seen.add(d.id);
+        sessionsById.set(d.id, data);
+        if (!statusSubs.has(d.id)) {
+          const entry = { map: null, unsub: () => {} };
+          statusSubs.set(d.id, entry);
+          entry.unsub = listenToStopStatuses(
+            d.id,
+            (map) => {
+              entry.map = map;
+              emit();
+            },
+            () => {
+              if (entry.map === null) {
+                entry.map = {};
+                emit();
+              }
+            }
+          );
         }
       });
-      onData(list);
+      [...sessionsById.keys()].forEach((id) => {
+        if (seen.has(id)) return;
+        sessionsById.delete(id);
+        statusSubs.get(id)?.unsub();
+        statusSubs.delete(id);
+      });
+      sessionsLoaded = true;
+      emit();
     },
     (err) => {
       console.warn("Active delivery sessions listener note:", err?.code || err?.message);
       if (onError) onError(err);
     }
   );
+  return () => {
+    unsubSessions();
+    statusSubs.forEach((entry) => entry.unsub());
+    statusSubs.clear();
+    sessionsById.clear();
+  };
 }
 
 /**
@@ -402,11 +497,18 @@ export async function syncOrderStatusToSessionDoc(sessionId, orderId, nextStatus
       await mutateDelivery("pos-status", { sessionId, orderId, status: nextStatus });
       return;
     }
-    const snap = await getDoc(doc(db, COLLECTION_NAME, sessionId));
+    const [snap, statusSnap] = await Promise.all([
+      getDoc(doc(db, COLLECTION_NAME, sessionId)),
+      getDoc(stopStatusRef(sessionId, orderId))
+    ]);
     if (!snap.exists()) return;
     const data = snap.data();
-    const hasStop = (data.stops || []).some((s) => s.orderId === orderId && s.status !== nextStatus);
-    if (data.status === "active" && hasStop) {
+    if (data.status !== "active") return;
+    const stop = (data.stops || []).find((s) => s.orderId === orderId);
+    if (!stop) return;
+    // The progress record, when present, is the truth; the stop's own status is only the initial value.
+    const currentStatus = statusSnap.exists() ? statusSnap.data().status : stop.status;
+    if (currentStatus !== nextStatus) {
       await updateSessionStopStatus(sessionId, orderId, nextStatus);
     }
   } catch (err) {

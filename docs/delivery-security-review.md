@@ -2,9 +2,10 @@
 
 Scope: `firestore.rules`, `src/services/deliverySessionService.js`, `src/services/deliveryNotifications.js`,
 `src/services/deliveryNotificationEvent.js`, `local/delivery-notifications.mjs`, `public/delivery-push.js`,
-and the repository contents. Read-only review: **no rules or code were changed** (CLAUDE.md says not to edit
-`firestore.rules` unless asked). Reviewed on branch `v2` at `97b8803`; not a penetration test, and nothing was run
-against the emulator or production.
+and the repository contents. The review itself was read-only (reviewed on branch `v2` at `97b8803`; not a penetration
+test). **Update 2026-12-10:** at the owner's explicit request, findings 2 and part of 3 were fixed in
+`firestore.rules` and the delivery service, with emulator rules tests. **Nothing has been deployed**; see
+"Deploying the rules fix" at the end.
 
 ## Model in one paragraph
 
@@ -34,7 +35,7 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   3. A pre-rewrite backup bundle (contains the data) is still in the Claude scratchpad folder; delete it once you are
      happy. The untracked `_archive/` folder on the laptop also holds copies; it is gitignored and was never pushed.
 
-### 2. High (production path): a rider link allows rewriting every stop
+### 2. High (production path): a rider link allows rewriting every stop (FIXED in code 2026-12-10, not yet deployed)
 - Rules allow an unauthenticated update when the session is active and unexpired, if only `stops` and `updated_at`
   change and `stops.size()` is unchanged. **Nothing constrains what changes inside the stops.** Anyone with the link
   can call Firestore directly (the web config is public) and change `total`, `address`, `customer_name`, `items`, or
@@ -48,6 +49,14 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   rider branch from the update rule; or (b) shrink the blast radius by storing rider-writable status in a separate
   per-stop document that rules can validate (`status in ['Pending','Delivered']`, only that field).
 - Until then the practical mitigations are the 24 h expiry and ending sessions early (finding 5).
+- **Fix (option b), in code, not deployed:** riders can no longer update the session document at all. Progress is
+  written to `delivery_sessions/{id}/stop_status/{orderId}`; rules accept only `status` (`Pending`/`Delivered`),
+  `delivered_at` and a server `updated_at`, only while the trip is active and unexpired, and only for order ids in the
+  session's immutable `stop_ids` list (required on create). Amounts, names, addresses and items are now owner-only.
+  The POS writes status through the same record, and the session listeners merge records over the stops
+  (`src/services/deliveryStopStatus.js`), waiting for the first records before emitting so a stale status can never be
+  copied back into an order. Sessions created before the rules change have no `stop_ids`, so riders on them cannot
+  mark deliveries until the owner issues a new link.
 
 ### 3. Medium: session and notification feeds are readable by anyone with the ID
 - `get` on a session is open to anyone while it is active and unexpired. It exposes names, addresses, delivery notes,
@@ -55,14 +64,19 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   (Messenger/Viber previews, browser history, screenshots) is.
 - `delivery_sessions/{id}/notifications` allows `read` (including list) to anyone for the whole `expires_at` window,
   **even after the session is completed**, because it checks only `expires_at`, not `status`. Event bodies contain
-  customer names ("Delivered to Maria Santos"). Suggest requiring `status == 'active'` as the session rule does.
-- Nothing caps `expires_at` in the rules. A modified client could create a session valid for years.
-  Suggest `expires_at <= request.time + duration.value(48, 'h')` on create.
+  customer names ("Delivered to Maria Santos"). **Left as is on purpose:** the rider page learns "the store closed this
+  trip" from this feed after the session turns completed, so gating on `status == 'active'` would break that notice.
+  Only the emulator-only local server writes these events (production has no writer, so the feed is empty there), and
+  clients cannot write to it.
+- ~~Nothing caps `expires_at`~~ **Fixed in code:** create now requires `expires_at <= request.time + 48 h`, and
+  owners can no longer change `expires_at` or `stop_ids` on update.
 
-### 4. Medium: the "legacy store user" check is an email match
+### 4. Medium: the "legacy store user" check is an email match (NOT changed: decision needed)
 - `isLegacyStoreUser()` grants full read/write on `products`, `orders`, `app_settings`, `daily_stats` to the
   token whose `email` equals a hard-coded personal address, without checking `email_verified`. Add
-  `&& request.auth.token.email_verified == true`.
+  `&& request.auth.token.email_verified == true`. **Deliberately not applied yet:** the app also offers email and
+  password sign-up, and if the store owner signs in that way with an unverified address, this change would lock them
+  out of the live store. Confirm how the owner signs in (Google sign-in is always verified) before adding it.
 - The personal address is also published in the public repo's rules file; consider moving the legacy store under a
   `users/{uid}` path or a custom claim.
 
@@ -77,9 +91,11 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   up to 1 MiB per document. Acceptable now; revisit if sign-up stays open.
 - **Lock-screen content:** push bodies include customer first/last names. This is deliberate and short-lived; mention
   it to riders.
-- **No rules tests:** there are no automated tests for `firestore.rules`. The emulator config already exists
-  (`firebase.delivery-local.json`); `@firebase/rules-unit-testing` tests for the cases above would prevent
-  regressions.
+- **Rules tests (added 2026-12-10):** `npm run test:rules` runs 20 tests against the Firestore emulator under the
+  `demo-ely-rules` project (never production): rider read/write limits, owner paths, `stop_status` validation,
+  expiry cap, notifications. It is not part of CI (needs the emulator and Java). On the owner's Windows machine the
+  emulator can be left running after a run; if the next run says "port 8185 taken", stop the leftover `java.exe`
+  that has `--project_id demo-ely-rules` in its command line.
 
 ## What looks solid
 - `local/delivery-notifications.mjs`: strict ID and action-ID patterns, 16 KB body cap, 4000-char field cap, push
@@ -88,3 +104,13 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
 - `public/delivery-push.js` validates the notification hash with a regex before navigating.
 - `.env` and the Admin SDK key are gitignored.
 - Rider write attempts after the trip is closed are rejected in both rules and server.
+
+## Deploying the rules fix (owner action; nothing here was deployed)
+1. Create a separate staging Firebase project, deploy the new rules and the v2 build there, and run a full delivery
+   trip: create a trip, open the rider link on a phone, mark and unmark a stop, end the trip.
+2. Deploy to production outside delivery hours. Open trips created before the deploy lose rider updates until a new
+   link is issued (trips last 24 h).
+3. Order matters: deploy the rules first, then the web build, back to back. A new build on the old rules cannot create
+   trips (the old rules reject `stop_ids`); an old build (including one cached by the PWA service worker) on the new
+   rules cannot save rider progress, so riders should refresh the link after the deploy.
+4. Rollback is redeploying the previous `firestore.rules`.
