@@ -235,9 +235,6 @@ export default function CartSidebar({
                       {item.name}
                     </strong>
                     <div className="bill-row-top-right">
-                      <span className="bill-item-price">
-                        {formatPeso(item.subtotal)}
-                      </span>
                       <button
                         type="button"
                         className="btn-remove-item"
@@ -245,10 +242,18 @@ export default function CartSidebar({
                         title={`Remove ${item.name}`}
                         aria-label={`Remove ${item.name} from cart`}
                       >
-                        <X size={15} weight="bold" />
+                        <X size={18} weight="bold" />
                       </button>
                     </div>
                   </div>
+                    <div className="bill-rate-wrap">
+                      <span className="bill-item-rate">
+                        {formatPeso(item.price)} / {item.unit}
+                      </span>
+                      {item.missing_catalog_price && (
+                        <span className="bill-missing-price-tag">No catalog price</span>
+                      )}
+                    </div>
                   <div className="bill-row-bottom">
                     <div className="bill-qty-controls">
                       {!isKg && onStepItemQty && (
@@ -265,7 +270,7 @@ export default function CartSidebar({
                           title="Decrease quantity by 1"
                           aria-label={`Decrease ${item.name} quantity`}
                         >
-                          <Minus size={12} weight="bold" />
+                          <Minus size={16} weight="bold" />
                         </button>
                       )}
                       <button
@@ -289,7 +294,7 @@ export default function CartSidebar({
                         </span>
                         {onEditItem && (
                           <PencilSimple
-                            size={11}
+                            size={14}
                             weight="bold"
                             className="qty-edit-icon"
                           />
@@ -303,18 +308,13 @@ export default function CartSidebar({
                           title="Increase quantity by 1"
                           aria-label={`Increase ${item.name} quantity`}
                         >
-                          <Plus size={12} weight="bold" />
+                          <Plus size={16} weight="bold" />
                         </button>
                       )}
                     </div>
-                    <div className="bill-rate-wrap">
-                      <span className="bill-item-rate">
-                        <span aria-hidden="true">× </span>{formatPeso(item.price)} / {item.unit}
-                      </span>
-                      {item.missing_catalog_price && (
-                        <span className="bill-missing-price-tag">No catalog price</span>
-                      )}
-                    </div>
+                    <span className="bill-item-price">
+                      {formatPeso(item.subtotal)}
+                    </span>
                   </div>
                 </div>
               );
