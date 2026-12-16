@@ -2853,24 +2853,28 @@ body {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+  gap: 12px;
   padding-bottom: 30px;
   touch-action: pan-y pinch-zoom;
 }
 
+/* Product card: name, price and one cart indicator. Large type for an older
+   cashier; the whole card is the tap target, so there is no separate Add bar. */
 .food-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 120px;
+  padding: 14px 12px 12px 14px;
   text-align: left;
   font: inherit;
   color: inherit;
   background: #ffffff;
-  border: 1px solid #edf0f3;
-  border-radius: 18px;
-  padding: 16px 14px 14px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   position: relative;
   box-sizing: border-box;
   cursor: pointer;
@@ -2881,185 +2885,109 @@ body {
   touch-action: manipulation;
   contain: layout style paint;
   content-visibility: auto;
-  contain-intrinsic-size: auto 175px;
+  contain-intrinsic-size: auto 120px;
 }
 
-/* Only fine pointer (desktop mouse/trackpad) triggers hover lift & shadow.
-   Touch devices (iPad/tablets) bypass hover transitions completely so scrolling remains 60fps smooth. */
+/* Only fine pointer (desktop mouse/trackpad) triggers hover feedback.
+   Touch devices (iPad/tablets) skip hover transitions so scrolling stays smooth. */
 @media (hover: hover) and (pointer: fine) {
   .food-card {
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
   }
 
   .food-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.12);
     border-color: #cbd5e1;
   }
 }
 
 .food-card:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
+  background: #f8fafc;
   transition: transform 0.06s ease;
 }
 
-.card-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
-  margin-bottom: 12px;
-  isolation: isolate;
-}
-
-.card-cat {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  line-height: 1.2;
-}
-
-/* Distinct High-Visibility Produce Category Color Chips */
-.cat-chip-fruits {
-  color: #9a3412;
-  background: #fff7ed;
-  border: 1px solid #ffedd5;
-}
-
-.cat-chip-vegetables {
-  color: #166534;
-  background: #f0fdf4;
-  border: 1px solid #dcfce7;
-}
-
-.cat-chip-roots {
-  color: #854d0e;
-  background: #fefce8;
-  border: 1px solid #fef08a;
-}
-
-.cat-chip-general {
-  color: #475569;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-/* Subtle In-Cart Pill Badge */
-.card-cart-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  background: #0284c7;
-  border: 1px solid #0369a1;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  line-height: 1.2;
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
-  isolation: isolate;
-}
-
-.card-cart-badge span {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
-.card-body {
-  margin-bottom: 14px;
-  flex: 1;
-  text-align: left;
-}
-
 .food-name {
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
   color: #0f172a;
-  margin: 0 0 6px 0;
-  line-height: 1.3;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 40px;
-  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.food-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
 }
 
 .food-price {
-  margin: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 4px;
-  text-align: left;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .price-amount {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 800;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.2px;
+  line-height: 1.15;
+  white-space: nowrap;
   isolation: isolate;
-  display: inline-block;
 }
 
 .price-unit {
-  font-size: 13px;
-  color: #475569;
+  font-size: 14px;
   font-weight: 600;
+  color: #475569;
 }
 
-.card-action {
-  margin-top: auto;
-  width: 100%;
+.card-add-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-light);
+  color: #0369a1;
 }
 
-.btn-card-add {
+/* In cart: tinted card, solid outline and a clear quantity badge. */
+.food-card.is-in-cart {
+  background: #f0f9ff;
+  border-color: #0284c7;
+  box-shadow: inset 0 0 0 1px #0284c7;
+}
+
+.card-cart-badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #0369a1;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  cursor: pointer;
-  /* Light tint: the whole card is the tap target, so the button stays quiet and Checkout stays the one loud action. */
-  background: var(--primary-light);
-  color: #0369a1;
-  border: none;
-  box-shadow: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  box-sizing: border-box;
-  touch-action: manipulation;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-card-add {
-    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
-  }
-
-  .btn-card-add:hover {
-    background: #ccf0fd;
-  }
-}
-
-.btn-card-add:active {
-  transform: scale(0.98);
-  background: #b5e8fb;
-  transition: transform 0.06s ease;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+  isolation: isolate;
 }
 
 /* Cart quantity chip: tap to open the keypad. 44px hit area, 32px drawn. */
@@ -6185,12 +6113,6 @@ textarea,
 .receipt-modal-overlay {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-
-.food-card {
-  contain: layout style paint;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 175px;
 }
 
 /* Define missing scaleIn / modalEnter keyframes for smooth 160ms modal entrance */
@@ -10000,7 +9922,7 @@ textarea,
 }
 
 .pos-layout :is(.nav-item, .sidebar-settings-btn, .preorders-subtab-btn, .btn-checkout,
-  .btn-clear-cart, .btn-card-add, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
+  .btn-clear-cart, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
   .btn-open-in-pos, .settings-identity-save, .btn-undo-checkout, .btn-save-inv,
   .btn-download-manifest, .btn-start-rider-link, .delivery-filter-tab, .cat-filter-btn),
 .confirm-modal-actions > button,
@@ -10012,7 +9934,7 @@ textarea,
 }
 
 .pos-layout :is(.nav-item, .sidebar-settings-btn, .preorders-subtab-btn, .btn-checkout,
-  .btn-clear-cart, .btn-card-add, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
+  .btn-clear-cart, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
   .btn-open-in-pos, .settings-identity-save, .btn-undo-checkout, .btn-save-inv,
   .btn-download-manifest, .btn-start-rider-link, .delivery-filter-tab, .cat-filter-btn):active:not(:disabled):not([aria-disabled="true"]),
 .confirm-modal-actions > button:active:not(:disabled),

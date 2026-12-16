@@ -1,67 +1,47 @@
 import React, { useMemo, memo } from "react";
-import ButtonIcon from "../common/ButtonIcon";
-import { Package, MagnifyingGlass } from "@phosphor-icons/react";
-import { getCategoryTheme } from "../../utils/themeUtils";
+import { Package, MagnifyingGlass, Plus, Check } from "@phosphor-icons/react";
 import { roundWeight } from "../../utils/moneyUtils";
 
 /**
  * Memoized single product card.
  * Prevents iPad Air 2 from re-rendering all 100+ cards when only 1 item's cart quantity changes
  * or when the cashier types customer details in the CartSidebar.
+ *
+ * Compact on purpose: name, price and one cart indicator, with large type for an older
+ * cashier. The whole card is the tap target, so there is no separate Add button.
  */
 const ProductCard = memo(function ProductCard({
   fruit,
   cartQty,
   onSelectProduct
 }) {
-  const catTheme = useMemo(
-    () => getCategoryTheme(fruit.category, fruit.name),
-    [fruit.category, fruit.name]
-  );
-
   const formattedPrice = Number(fruit.price || 0).toFixed(2);
+  const inCart = cartQty > 0;
 
   return (
     <button
       type="button"
-      className="food-card"
+      className={`food-card${inCart ? " is-in-cart" : ""}`}
       aria-haspopup="dialog"
-      aria-label={`Add ${fruit.name}, \u20b1${formattedPrice} per ${fruit.unit}${cartQty ? ", " + cartQty + " in cart" : ""}`}
+      aria-label={`Add ${fruit.name}, ₱${formattedPrice} per ${fruit.unit}${inCart ? ", " + cartQty + " " + fruit.unit + " in cart" : ""}`}
       onClick={() => onSelectProduct(fruit)}
-      title={`Add ${fruit.name} to cart`}
     >
-      <span className="card-top-row">
-        <span className={`card-cat ${catTheme.chipClass}`}>
-          {catTheme.label}
-        </span>
-        {cartQty > 0 && (
-          <span
-            className="card-cart-badge"
-            title={`${cartQty} ${fruit.unit} in current cart`}
-          >
-            <ButtonIcon name="shoppingCart" size={11} color="#ffffff" />
-            <span>
-              {cartQty} {fruit.unit}
-            </span>
-          </span>
-        )}
-      </span>
-
-      <span className="card-body">
-        <span className="food-name" title={fruit.name}>
-          {fruit.name}
-        </span>
+      <span className="food-name">{fruit.name}</span>
+      <span className="food-card-foot">
         <span className="food-price">
           <span className="price-amount">₱{formattedPrice}</span>
-          <span className="price-unit"> / {fruit.unit}</span>
+          <span className="price-unit">per {fruit.unit}</span>
+        </span>
+        <span className="card-add-icon" aria-hidden="true">
+          <Plus size={18} weight="bold" />
         </span>
       </span>
-
-      <span className="card-action">
-        <span className="btn-card-add">
-          {cartQty > 0 ? "+ Add More" : "+ Add"}
+      {inCart && (
+        <span className="card-cart-badge">
+          <Check size={14} weight="bold" aria-hidden="true" />
+          In cart: {cartQty} {fruit.unit}
         </span>
-      </span>
+      )}
     </button>
   );
 });

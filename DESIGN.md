@@ -200,10 +200,11 @@ The form language is friendly, approachable, and ergonomic:
 - **Scale Stepper Inputs:** Integrated alongside produce cards with unit suffix placeholder (`kg`, `pc`, `pack`).
 
 ### Product Food Cards
-- **Structure:** White container (`#FFFFFF`), radius `18px`, border `1px solid #EDF0F3`, a very soft 1–2px shadow.
-- **Top Badge:** Category tag in upper corner (e.g. `Fruits`, `Vegetables`).
-- **Typography:** Product title in `16px` Bold, unit price in `14px` Medium (`₱150.00 / kg`).
-- **Interaction:** The whole card is the tap target. The "+ Add" button is a light cyan tint (`#E0F7FF` background, `#0369A1` text), not solid blue, so the grid stays calm and Checkout remains the loudest action.
+- **Structure:** White container (`#FFFFFF`), radius `16px`, border `1px solid #E2E8F0`, a very soft 1–2px shadow, about 120px tall. Three columns on a landscape iPad, two on a phone (`minmax(168px, 1fr)`).
+- **Content:** Product name (up to two lines), then price with the unit on a small line beneath (`₱150.00` / `per kg`) and a 32px light cyan `+` circle. No category tag: the category tabs above the grid already filter.
+- **Typography:** Sized for an older cashier: name `17px` Bold, price `19px` ExtraBold, unit `14px` SemiBold `#475569`.
+- **In cart:** Card tints `#F0F9FF` with a 2px `#0284C7` outline and a full-width `✓ In cart: 1 kg` strip (`#0369A1`, white text).
+- **Interaction:** The whole card is the tap target; there is no separate Add bar. Checkout remains the loudest action.
 
 ### Navigation Items
 - **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`).

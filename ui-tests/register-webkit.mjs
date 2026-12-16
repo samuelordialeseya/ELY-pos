@@ -83,7 +83,7 @@ try {
   await page.keyboard.press("Enter");
   await focused(".food-card");
   await page.locator(".cart-empty-state").waitFor();
-  await tap(".btn-card-add");
+  await tap(".food-card");
   await tap(".weighin-preset-chip");
   await tap(".weighin-confirm-btn");
   await checkTargets(".btn-remove-item, .bill-item-qty-badge, .cart-customer-toggle");
