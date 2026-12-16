@@ -245,19 +245,11 @@ export default function CartSidebar({
                         title={`Remove ${item.name}`}
                         aria-label={`Remove ${item.name} from cart`}
                       >
-                        <ButtonIcon name="x" size={14} color="#ef4444" />
+                        <X size={15} weight="bold" />
                       </button>
                     </div>
                   </div>
                   <div className="bill-row-bottom">
-                    <div className="bill-rate-wrap">
-                      <span className="bill-item-rate">
-                        {formatPeso(item.price)} / {item.unit}
-                      </span>
-                      {item.missing_catalog_price && (
-                        <span className="bill-missing-price-tag">No catalog price</span>
-                      )}
-                    </div>
                     <div className="bill-qty-controls">
                       {!isKg && onStepItemQty && (
                         <button
@@ -313,6 +305,14 @@ export default function CartSidebar({
                         >
                           <Plus size={12} weight="bold" />
                         </button>
+                      )}
+                    </div>
+                    <div className="bill-rate-wrap">
+                      <span className="bill-item-rate">
+                        <span aria-hidden="true">× </span>{formatPeso(item.price)} / {item.unit}
+                      </span>
+                      {item.missing_catalog_price && (
+                        <span className="bill-missing-price-tag">No catalog price</span>
                       )}
                     </div>
                   </div>
