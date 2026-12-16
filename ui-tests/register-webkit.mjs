@@ -165,6 +165,44 @@ try {
   await page.keyboard.press("Escape");
   console.log("Full-day and period reports passed");
 
+  // Every screen fits its width, and the iPad catalog keeps the real table.
+  const screens = ["Dashboard", "Point of Sale", "Pre-Orders", "Product Catalog", "Transaction and Order History", "Delivery Manifests", "Store Settings"];
+  for (const [w, h] of [[1024, 768], [820, 1180], [390, 844], [320, 568]]) {
+    await resize(w, h);
+    for (const name of screens) {
+      await navigate(name);
+      await page.waitForTimeout(150);
+      const fit = await page.evaluate(() => {
+        const spill = [...document.querySelectorAll(".main-viewport :is(input,select,button)")].filter(el => el.getClientRects().length).find(el => {
+          const card = el.parentElement.closest("[class*=card], section");
+          if (!card) return false;
+          const a = el.getBoundingClientRect(), b = card.getBoundingClientRect();
+          return a.right > b.right + 1 || a.left < b.left - 1;
+        });
+        return { overflow: document.documentElement.scrollWidth - innerWidth, spill: spill?.className || null };
+      });
+      assert.ok(fit.overflow <= 0 && !fit.spill, `${name} at ${w}px: ${JSON.stringify(fit)}`);
+    }
+    if (w >= 701) {
+      await navigate("Product Catalog");
+      const rowHeight = await page.locator(".inv-table tbody tr").first().evaluate(r => r.getBoundingClientRect().height);
+      assert.ok(rowHeight < 100, `Catalog rows at ${w}px are ${rowHeight}px tall`);
+    }
+  }
+  await resize(320, 568);
+  await navigate("Pre-Orders");
+  await tap(".btn-new-preorder");
+  const form = await page.evaluate(() => {
+    const name = document.querySelector('.preorder-modal-card input[placeholder^="e.g. Aling"]');
+    name.scrollIntoView({ block: "center" });
+    const b = name.getBoundingClientRect();
+    return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === name;
+  });
+  assert.ok(form, "Pre-order customer name is reachable on a 320px phone");
+  await page.keyboard.press("Escape");
+  await resize(1024, 768);
+  console.log("Every screen fits from 1024px to 320px");
+
   await navigate("Delivery Manifests");
   await text("Select All Pending");
   assert.match(await page.locator(".manifest-total-line").innerText(), /649\.00/);

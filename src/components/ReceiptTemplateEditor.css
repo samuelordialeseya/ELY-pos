@@ -290,7 +290,9 @@
 /* Responsive */
 @media (max-width: 820px) {
   .receipt-editor-container {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr can't shrink below the receipt preview's
+       width, which pushed the form fields past the card on phones. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
 

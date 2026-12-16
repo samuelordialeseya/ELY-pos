@@ -2277,16 +2277,9 @@
   display: flex;
 }
 
-/* --- IPAD AIR 2 LANDSCAPE FINAL (Global Scroll + Vertical Inventory) --- */
-@media (max-width: 1180px) {
-
-  .main-viewport {
-    padding: 15px;
-    overflow-y: auto;
-    /* Enable Vertical Scrolling */
-    -webkit-overflow-scrolling: touch;
-  }
-
+/* Phones only (≤700px): the inventory table becomes one labelled card per product.
+   On an iPad the table fits, and cards made each product ~290px tall. */
+@media (max-width: 700px) {
   /* 2. INVENTORY TABLE TRANSFORMATION (Cards with Labels) */
   .inv-table-wrapper {
     background: transparent;
@@ -2473,6 +2466,21 @@
   .inv-table td.inv-empty-cell::before {
     display: none !important;
   }
+
+}
+
+/* --- IPAD AIR 2 LANDSCAPE FINAL (Global Scroll + Vertical Inventory) --- */
+@media (max-width: 1180px) {
+
+  .main-viewport {
+    padding: 15px;
+    overflow-y: auto;
+    /* Enable Vertical Scrolling */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Inventory card transformation moved to the phone-only block below:
+     iPads have room for the real table. */
 
   .form-grid {
     grid-template-columns: 1fr 1fr;
@@ -10767,4 +10775,186 @@ body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) 
   .sidebar-settings-btn {
     width: 40px;
   }
+}
+
+/* =============================================
+   PHASE 6: RESPONSIVE FIXES FROM THE FULL SWEEP
+   ============================================= */
+
+/* Inventory inline edit on iPad widths (701-1180px): the real table is shown
+   there now, so give the price room and shrink Save/Cancel to icon buttons. */
+@media (max-width: 1180px) and (min-width: 701px) {
+  .inv-table tr.row-editing td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .inv-table tr.row-editing .inv-edit-input {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .inv-table tr.row-editing .input-with-prefix input {
+    min-width: 88px;
+  }
+
+  .inv-table tr.row-editing select.inv-edit-input {
+    padding: 0 20px 0 8px;
+    min-width: 74px;
+  }
+
+  .inv-table tr.row-editing :is(.btn-save-row, .btn-cancel-row) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .inv-table tr.row-editing :is(.btn-save-row, .btn-cancel-row) span {
+    display: none;
+  }
+}
+
+/* Price spinners are too small to tap and steal width from the number itself. */
+.inv-edit-input[type="number"]::-webkit-inner-spin-button,
+.inv-edit-input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.inv-edit-input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* 44px tap targets everywhere the sweep found smaller ones. Where growing the
+   drawn control would shift its layout, a transparent border widens the tap
+   area instead and negative margins keep the drawn size and position. */
+.pos-layout .btn-exit-demo-pill {
+  height: 44px;
+  margin: -10px -9px -10px -6px;
+  padding: 0 12px;
+  border: 10px solid transparent;
+  border-radius: 22px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+  font-size: 12px;
+}
+
+.pos-layout .btn-exit-demo-pill:hover {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px #fca5a5;
+}
+
+.pos-layout .unit-pick-btn {
+  height: 44px;
+  min-width: 44px;
+  margin: -8px -3px;
+  padding: 0 10px;
+  border: 8px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+  font-size: 13px;
+}
+
+.pos-layout .unit-pick-btn:hover {
+  border-color: transparent;
+}
+
+.pos-layout .unit-pick-btn.selected {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px #38bdf8;
+}
+
+.pos-layout :is(.flag-pick-btn, .dash-range-select, .dash-panel-action-btn,
+  .preorder-card-toggle, .orders-date-input, .inv-search-input, .pos-search-input,
+  .sidebar-status-pill, .settings-input-field, .receipt-btn-reset, .receipt-btn-save,
+  .inv-add-form input, .btn-save-inv, .date-input) {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.pos-layout .dash-panel-action-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pos-layout .inv-table :is(.btn-edit-row, .btn-delete-row) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Phones: the iPad two-column rule above was overriding the one-column form,
+   squeezing Price and Category to ~50px. One field per row, full-width search. */
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-search-box {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Its 320px minimum was wider than the card on the smallest phones. */
+  .inv-flag-section {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Settings: the page's own 32px padding stacked on the viewport's 15px. */
+  .pos-layout .settings-page {
+    padding: 4px 0 24px;
+  }
+
+  .pos-layout .settings-input-field {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* Pre-orders: All Dates / Tomorrow / Today on one even row, date below. */
+  .orders-date-filters:has(> .orders-chip-btn:nth-of-type(3)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .orders-date-filters:has(> .orders-chip-btn:nth-of-type(3)) > :not(.orders-chip-btn) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pre-order form on narrow or short screens: sections keep their natural
+   height and the form body scrolls, instead of squeezing the customer fields
+   under the product picker. Save/Cancel stay pinned at the bottom. */
+@media (max-width: 900px) {
+  .preorder-modal-body {
+    grid-template-rows: auto auto auto;
+  }
+
+  .preorder-form-left {
+    min-height: auto;
+  }
+
+  .preorder-form-right {
+    height: min(62dvh, 520px);
+    min-height: 300px;
+  }
+
+  .preorder-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}
+
+/* Inputs inside dialogs render outside .pos-layout, so set their size directly. */
+.preorder-modal-card .pos-search-input {
+  min-height: 44px;
+  box-sizing: border-box;
 }
