@@ -97,7 +97,7 @@ function exportSalesJournalCSV(orders = [], dateLabel = "All_Dates") {
   URL.revokeObjectURL(url);
 }
 
-export default function OrderHistoryView({
+function OrderHistoryView({
   orders = [],
   allOrders = [],
   filterDate,
@@ -526,9 +526,15 @@ export default function OrderHistoryView({
                   <div className="history-header-left">
                     <div className="history-or-wrap">
                       <span className="order-or-number">{orNumber}</span>
-                      {isDelivery && (
+                      {/* Walk-ins get a badge too (as on Pre-Orders). Without one, iPad
+                          Safari drew the date and time on walk-in cards too light. */}
+                      {isDelivery ? (
                         <span className="order-type-badge delivery">
                           <Truck size={12} weight="bold" /> Delivery
+                        </span>
+                      ) : (
+                        <span className="order-type-badge walkin-pill">
+                          <Storefront size={12} weight="bold" /> Walk-in
                         </span>
                       )}
                     </div>
@@ -687,3 +693,7 @@ export default function OrderHistoryView({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(OrderHistoryView);

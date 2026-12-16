@@ -18,7 +18,7 @@ import ClosingSummaryModal from "../modals/ClosingSummaryModal";
 import { formatPeso } from "../../utils/themeUtils";
 import { isDeliveryOrder } from "../../utils/moneyUtils";
 
-export default function AnalyticsDashboard({
+function AnalyticsDashboard({
   dashboardRange,
   setDashboardRange,
   dashboardCustomDate,
@@ -344,3 +344,7 @@ export default function AnalyticsDashboard({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(AnalyticsDashboard);

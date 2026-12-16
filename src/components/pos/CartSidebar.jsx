@@ -16,7 +16,7 @@ import { computeCartTotal, isWeightUnit } from "../../utils/moneyUtils";
 import ConfirmModal from "../shared/ConfirmModal";
 import PesoAmount from "../common/PesoAmount";
 
-export default function CartSidebar({
+function CartSidebar({
   cart = [],
   customer = "",
   setCustomer,
@@ -432,3 +432,7 @@ export default function CartSidebar({
     </>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(CartSidebar);

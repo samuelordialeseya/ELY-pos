@@ -1,5 +1,5 @@
 import "./App.css";
-import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
+import React, { useState, useEffect, Suspense, lazy, useCallback, startTransition, Activity } from "react";
 import { setDoc } from "firebase/firestore";
 import { ArrowCounterClockwise, X, CheckCircle, WarningCircle, XCircle } from "@phosphor-icons/react";
 
@@ -28,12 +28,23 @@ import DeliveryAlerts from "./components/manifest/DeliveryAlerts";
 const LandingPage = lazy(() => import("./components/LandingPage"));
 const AuthPage = lazy(() => import("./components/AuthPage"));
 const SetupWizard = lazy(() => import("./components/SetupWizard"));
-const SettingsPage = lazy(() => import("./components/SettingsPage"));
-const AnalyticsDashboard = lazy(() => import("./components/dashboard/AnalyticsDashboard"));
-const InventoryManagement = lazy(() => import("./components/inventory/InventoryManagement"));
-const OrderHistoryView = lazy(() => import("./components/history/OrderHistoryView"));
-const DeliveryManifestView = lazy(() => import("./components/manifest/DeliveryManifestView"));
-const PreOrdersView = lazy(() => import("./components/preorders/PreOrdersView"));
+// Register tabs: loaded on demand, then preloaded in the background once the
+// app is idle so the first visit to each tab doesn't wait on a download.
+const TAB_LOADERS = [
+  () => import("./components/SettingsPage"),
+  () => import("./components/dashboard/AnalyticsDashboard"),
+  () => import("./components/inventory/InventoryManagement"),
+  () => import("./components/history/OrderHistoryView"),
+  () => import("./components/manifest/DeliveryManifestView"),
+  () => import("./components/preorders/PreOrdersView")
+];
+const [SettingsPage, AnalyticsDashboard, InventoryManagement, OrderHistoryView, DeliveryManifestView, PreOrdersView] =
+  TAB_LOADERS.map((load) => lazy(load));
+function preloadTabs() {
+  const run = () => TAB_LOADERS.forEach((load) => load().catch(() => {}));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
+  else window.setTimeout(run, 1500);
+}
 const RiderManifestView = lazy(() => import("./components/manifest/RiderManifestView"));
 
 function parseDeliverySessionHash(hash = "") {
@@ -51,6 +62,19 @@ function ViewFallback() {
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, minHeight: "240px", color: "var(--text-subtle, #64748b)", fontSize: "14px" }}>
       Loading view…
     </div>
+  );
+}
+
+/**
+ * Keeps a tab built while it's hidden, so switching back only reveals it instead of
+ * rebuilding it (the delay the cashier felt on iPad). React renders hidden tabs at
+ * low priority and pauses their effects until they're shown again.
+ */
+function TabPanel({ active, children }) {
+  return (
+    <Activity mode={active ? "visible" : "hidden"}>
+      <Suspense fallback={<ViewFallback />}>{children}</Suspense>
+    </Activity>
   );
 }
 
@@ -146,8 +170,12 @@ function PosTerminalShell({ toast, showToast }) {
   const navigateView = useCallback((nextView) => {
     if (parseDeliveryProgressHash(window.location.hash)) window.history.replaceState(null, "", "#app");
     setDeliveryTarget(null);
-    setView(nextView);
+    // A transition keeps the current tab on screen until the next one is
+    // ready, instead of flashing "Loading view…", and keeps taps responsive.
+    startTransition(() => setView(nextView));
   }, []);
+
+  useEffect(preloadTabs, []);
 
   // POS Register local search/category filter
   const [posSearchTerm, setPosSearchTerm] = useState("");
@@ -292,6 +320,20 @@ function PosTerminalShell({ toast, showToast }) {
     );
   }, [filterDate, showToast]);
 
+  // Stable handlers for the memoized tabs (inline arrows would re-render them).
+  const handleDashboardCustomDate = useCallback((val) => {
+    setDashboardCustomDate(val);
+    setFilterDate(val);
+  }, [setDashboardCustomDate, setFilterDate]);
+  const goToPos = useCallback(() => setView("pos"), []);
+  const goToOrders = useCallback(() => setView("orders"), []);
+  const handleRerunWizard = useCallback(() => setShowSetupWizard(true), [setShowSetupWizard]);
+  const handleReloadApp = useCallback(() => {
+    if (window.confirm("Reload the POS? Active cart items are saved and will be restored.")) {
+      window.location.reload();
+    }
+  }, []);
+
   if (authLoading) {
     return (
       <div style={{
@@ -398,7 +440,7 @@ function PosTerminalShell({ toast, showToast }) {
           setPosSelectedCategory={setPosSelectedCategory}
         />
 
-        {view === "pos" && (
+        <TabPanel active={view === "pos"}>
           <ProductCatalog
             fruits={fruits}
             cart={cart}
@@ -408,103 +450,94 @@ function PosTerminalShell({ toast, showToast }) {
             onNavigateToInventory={handleNavigateToInventory}
             onClearFilters={handleClearPosFilters}
           />
-        )}
+        </TabPanel>
 
-        <Suspense fallback={<ViewFallback />}>
-          {view === "dashboard" && (
-            <AnalyticsDashboard
-              dashboardRange={dashboardRange}
-              setDashboardRange={setDashboardRange}
-              dashboardCustomDate={dashboardCustomDate}
-              setDashboardCustomDate={(val) => {
-                setDashboardCustomDate(val);
-                setFilterDate(val);
-              }}
-              aggregates={dashAggregates}
-              storeName={storeName}
-              isDemoMode={isDemoMode}
-              showToast={showToast}
-              onNavigateToPos={() => setView("pos")}
-              onNavigateToOrders={() => setView("orders")}
-            />
-          )}
+        <TabPanel active={view === "dashboard"}>
+          <AnalyticsDashboard
+            dashboardRange={dashboardRange}
+            setDashboardRange={setDashboardRange}
+            dashboardCustomDate={dashboardCustomDate}
+            setDashboardCustomDate={handleDashboardCustomDate}
+            aggregates={dashAggregates}
+            storeName={storeName}
+            isDemoMode={isDemoMode}
+            showToast={showToast}
+            onNavigateToPos={goToPos}
+            onNavigateToOrders={goToOrders}
+          />
+        </TabPanel>
 
-          {view === "preorders" && (
-            <PreOrdersView
-              preOrders={preOrders}
-              fruits={fruits}
-              onSavePreOrder={handleSavePreOrder}
-              onDeletePreOrder={handleDeletePreOrder}
-              onReopenPreOrder={handleReopenPreOrder}
-              onOpenInPos={handleRequestOpenPreOrderInPos}
-              showToast={showToast}
-            />
-          )}
+        <TabPanel active={view === "preorders"}>
+          <PreOrdersView
+            preOrders={preOrders}
+            fruits={fruits}
+            onSavePreOrder={handleSavePreOrder}
+            onDeletePreOrder={handleDeletePreOrder}
+            onReopenPreOrder={handleReopenPreOrder}
+            onOpenInPos={handleRequestOpenPreOrderInPos}
+            showToast={showToast}
+          />
+        </TabPanel>
 
-          {view === "inventory" && (
-            <InventoryManagement
-              fruits={fruits}
-              onAddProduct={handleAddProduct}
-              onUpdateProduct={handleUpdateProduct}
-              onDeleteProduct={handleDeleteProduct}
-            />
-          )}
+        <TabPanel active={view === "inventory"}>
+          <InventoryManagement
+            fruits={fruits}
+            onAddProduct={handleAddProduct}
+            onUpdateProduct={handleUpdateProduct}
+            onDeleteProduct={handleDeleteProduct}
+          />
+        </TabPanel>
 
-          {view === "orders" && (
-            <OrderHistoryView
-              orders={historyOrders}
-              allOrders={activeOrders}
-              filterDate={filterDate}
-              setFilterDate={setFilterDate}
-              storeName={storeName}
-              isDemoMode={isDemoMode}
-              onSelectOrder={setCompletedReceiptModal}
-              onUpdateOrder={handleUpdateOrder}
-              onDeleteOrder={handleDeleteOrder}
-              showToast={showToast}
-            />
-          )}
+        <TabPanel active={view === "orders"}>
+          <OrderHistoryView
+            orders={historyOrders}
+            allOrders={activeOrders}
+            filterDate={filterDate}
+            setFilterDate={setFilterDate}
+            storeName={storeName}
+            isDemoMode={isDemoMode}
+            onSelectOrder={setCompletedReceiptModal}
+            onUpdateOrder={handleUpdateOrder}
+            onDeleteOrder={handleDeleteOrder}
+            showToast={showToast}
+          />
+        </TabPanel>
 
-          {view === "delivery" && (
-            <DeliveryManifestView
-              orders={historyOrders}
-              filterDate={filterDate}
-              setFilterDate={setFilterDate}
-              storeName={storeName}
-              user={user}
-              isDemoMode={isDemoMode}
-              activeDeliverySessions={activeDeliverySessions}
-              deliveryTarget={deliveryTarget}
-              showToast={showToast}
-              onToggleStatus={handleToggleDeliveryStatus}
-              onCaptureManifest={captureManifest}
-            />
-          )}
+        <TabPanel active={view === "delivery"}>
+          <DeliveryManifestView
+            orders={historyOrders}
+            filterDate={filterDate}
+            setFilterDate={setFilterDate}
+            storeName={storeName}
+            user={user}
+            isDemoMode={isDemoMode}
+            activeDeliverySessions={activeDeliverySessions}
+            deliveryTarget={deliveryTarget}
+            showToast={showToast}
+            onToggleStatus={handleToggleDeliveryStatus}
+            onCaptureManifest={captureManifest}
+          />
+        </TabPanel>
 
-          {view === "settings" && (
-            <SettingsPage
-              storeName={storeName}
-              storeType={storeType}
-              onUpdateStoreIdentity={updateStoreIdentity}
-              receiptConfig={receiptConfig}
-              onUpdateReceiptConfig={updateReceiptConfig}
-              isDemoMode={isDemoMode}
-              user={user}
-              onRerunWizard={() => setShowSetupWizard(true)}
-              onStartFullTour={handleStartFullTour}
-              onReload={() => {
-                if (window.confirm("Reload the POS? Active cart items are saved and will be restored.")) {
-                  window.location.reload();
-                }
-              }}
-              onSignOut={handleSignOut}
-            />
-          )}
-        </Suspense>
+        <TabPanel active={view === "settings"}>
+          <SettingsPage
+            storeName={storeName}
+            storeType={storeType}
+            onUpdateStoreIdentity={updateStoreIdentity}
+            receiptConfig={receiptConfig}
+            onUpdateReceiptConfig={updateReceiptConfig}
+            isDemoMode={isDemoMode}
+            user={user}
+            onRerunWizard={handleRerunWizard}
+            onStartFullTour={handleStartFullTour}
+            onReload={handleReloadApp}
+            onSignOut={handleSignOut}
+          />
+        </TabPanel>
       </main>
 
       {/* POS Cart Sidebar */}
-      {view === "pos" && (
+      <TabPanel active={view === "pos"}>
         <CartSidebar
           cart={cart}
           customer={customer}
@@ -523,7 +556,7 @@ function PosTerminalShell({ toast, showToast }) {
           onCheckout={completeOrder}
           isCheckingOut={isCheckingOut}
         />
-      )}
+      </TabPanel>
 
       {/* Pre-Order Cart Overwrite Guard */}
       <ConfirmModal

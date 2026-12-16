@@ -42,7 +42,7 @@ function formatTargetDateLabel(dateStr, todayKey, tomorrowKey) {
   return dateStr;
 }
 
-export default function PreOrdersView({
+function PreOrdersView({
   preOrders = [],
   fruits = [],
   onSavePreOrder,
@@ -659,3 +659,7 @@ export default function PreOrdersView({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(PreOrdersView);

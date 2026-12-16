@@ -23,6 +23,7 @@ export default function useExitPresence(value, duration = MODAL_EXIT_MS) {
   const isOpen = value != null;
   const skipExit = !isOpen && (
     document.documentElement.dataset.workspaceInput === "keyboard" ||
+    document.documentElement.dataset.liteMotion === "on" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 

@@ -134,7 +134,7 @@ try {
   await text("Recent Orders");
   for (const width of [956, 820, 768, 390, 320]) {
     await resize(width, 1024);
-    const layout = await page.locator(".orders-controls-bar").evaluate(bar => {
+    const layout = await page.locator(".orders-controls-bar:visible").evaluate(bar => {
       const input = bar.querySelector(".orders-search-input");
       const css = getComputedStyle(input);
       const ctx = document.createElement("canvas").getContext("2d");
@@ -154,7 +154,7 @@ try {
   console.log("Recent Orders toolbar passed");
   await text("For Delivery");
   assert.match(await page.locator(".kpi-sales").innerText(), /982\.00/);
-  await page.locator(".orders-search-box input").fill("Maria");
+  await page.locator(".orders-search-box input:visible").fill("Maria");
   await text("Z-Reading");
   assert.match(await page.locator("#z-reading-sheet").innerText(), /1,895\.00/);
   await page.keyboard.press("Escape");

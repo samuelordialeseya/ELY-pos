@@ -15,7 +15,7 @@ import {
 import { localDeliveryEnabled } from "../../firebaseClient";
 import { DeliveryPushSetting } from "./DeliveryAlerts";
 
-export default function DeliveryManifestView({
+function DeliveryManifestView({
   orders = [],
   filterDate,
   setFilterDate,
@@ -577,3 +577,7 @@ export default function DeliveryManifestView({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(DeliveryManifestView);

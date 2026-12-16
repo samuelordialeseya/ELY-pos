@@ -174,18 +174,23 @@ const VIEW_STEPS = {
   ]
 };
 
+// Tabs stay mounted while hidden (see TabPanel in App.jsx), so a class can match a
+// hidden tab's copy first. Point each step at the copy that's actually on screen.
+const findVisible = (selector) =>
+  [...document.querySelectorAll(selector)].find((el) => el.getBoundingClientRect().width > 0) || null;
+const onScreen = (step) =>
+  typeof step.element === "string"
+    ? { ...step, element: () => findVisible(step.element) || document.querySelector(step.element) }
+    : step;
+
 export async function runSectionTour({ currentView, targetView, setView, showToast }) {
   const { driver } = await import("driver.js");
 
   const launchForView = (activeView) => {
     const rawSteps = VIEW_STEPS[activeView] || [];
-    const activeSteps = rawSteps.filter((step) => {
-      if (typeof step.element === "string") {
-        const el = document.querySelector(step.element);
-        return el !== null && el.getBoundingClientRect().width > 0;
-      }
-      return true;
-    });
+    const activeSteps = rawSteps
+      .filter((step) => typeof step.element !== "string" || findVisible(step.element) !== null)
+      .map(onScreen);
 
     if (activeSteps.length === 0) {
       if (showToast) showToast("Spotlight tour ready on current screen!");
@@ -241,7 +246,7 @@ export async function runFullSiteTour({ setView }) {
     const tour = driver({
       showProgress: true,
       animate: true,
-      steps: rawSteps,
+      steps: rawSteps.map(onScreen),
       popoverClass: "driverjs-theme",
       onDestroyed: () => {
         setView("dashboard");

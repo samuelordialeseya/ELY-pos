@@ -19,7 +19,7 @@
   z-index: 10;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: pinch-zoom;
+  touch-action: none;
   height: 100vh;
   height: 100dvh;
   box-sizing: border-box;
@@ -89,7 +89,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   scrollbar-width: none;
   width: 100%;
 }
@@ -107,7 +107,7 @@
   font-family: inherit;
   font-weight: 600;
   color: #556c82;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -151,7 +151,7 @@
   background: #f0f6fa;
   color: #5d748b;
   box-shadow: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 
@@ -275,7 +275,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -336,7 +336,7 @@
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   font-family: inherit;
 }
 
@@ -394,7 +394,7 @@
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  touch-action: pan-x pinch-zoom;
+  touch-action: pan-x;
   scrollbar-width: none;
   padding: 2px 12px 6px 2px;
   flex-wrap: nowrap;
@@ -426,7 +426,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .cat-filter-btn {
-    transition: all 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   }
   .cat-filter-btn:hover {
     background: #f8fafc;
@@ -464,7 +464,7 @@
   color: var(--text-muted);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: flex;
   align-items: center;
   height: 100%;
@@ -485,7 +485,7 @@
   border-radius: 12px;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -768,6 +768,10 @@
   min-height: 20px;
 }
 
+.field-label-row--picks-first {
+  flex-direction: row-reverse;
+}
+
 /* Unit Quick Picks (In Label Row) */
 .unit-quick-picks {
   display: inline-flex;
@@ -778,25 +782,28 @@
 .unit-pick-btn {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   padding: 2px 6px;
   border-radius: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   line-height: 1.2;
 }
 
 .unit-pick-btn:hover {
   background: #e2e8f0;
-  color: #0f172a;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
   border-color: #cbd5e1;
 }
 
 .unit-pick-btn.selected {
   background: #e0f2fe;
-  color: #0284c7;
+  color: #0284c7 !important;
+  -webkit-text-fill-color: #0284c7 !important;
   border-color: #38bdf8;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(2, 132, 199, 0.12);
@@ -813,7 +820,7 @@
   font-size: 14px;
   color: var(--text-main, #0f172a);
   background: #f8fafc;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   width: 100%;
   box-sizing: border-box;
 }
@@ -916,7 +923,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
   user-select: none;
   min-height: 40px;
@@ -1011,7 +1018,7 @@
   justify-content: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(0, 163, 224, 0.35);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-text-fill-color: #ffffff !important;
   white-space: nowrap;
 }
@@ -1063,7 +1070,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   box-shadow: var(--shadow-sm);
 }
 
@@ -1158,7 +1165,7 @@
   font-family: inherit;
   font-weight: 600;
   font-size: 13px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-edit-row:hover {
@@ -1176,7 +1183,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-delete-row:hover {
@@ -1226,7 +1233,7 @@
   align-items: center;
   gap: 6px;
   box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-save-row span,
@@ -1258,7 +1265,7 @@
   align-items: center;
   gap: 6px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-cancel-row span,
@@ -1320,7 +1327,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-filters:hover {
@@ -1460,7 +1467,7 @@
   border-radius: 9px;
   padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1481,7 +1488,7 @@
   border-radius: 9px;
   padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1544,7 +1551,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .delivery-filter-tab.active {
@@ -1578,7 +1585,7 @@
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 8px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -1609,7 +1616,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color 0.18s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1), transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -1649,7 +1656,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   margin-top: 8px;
   padding-right: 5px;
 }
@@ -1685,7 +1692,7 @@
   margin-bottom: 8px;
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
-  transition: all 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, transform 0.18s ease;
   gap: 8px;
 }
 
@@ -1847,7 +1854,7 @@
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -2165,7 +2172,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   transform: translateZ(0);
   margin: 20px 0;
   padding-right: 5px;
@@ -2665,7 +2672,7 @@ body {
   /* Enable native momentum scrolling for content on iOS/iPadOS */
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   /* Hardware-accelerate scrolling layer on Apple GPU compositor */
   transform: translateZ(0);
   will-change: scroll-position;
@@ -2708,7 +2715,7 @@ body {
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  touch-action: pan-x pinch-zoom;
+  touch-action: pan-x;
   scrollbar-width: none;
   padding: 2px 12px 6px 2px;
   flex-wrap: nowrap;
@@ -2740,7 +2747,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .cat-filter-btn {
-    transition: all 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   }
   .cat-filter-btn:hover {
     background: #f8fafc;
@@ -2864,7 +2871,7 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
   gap: 12px;
   padding-bottom: 30px;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 /* Product card, Apple-style: white tile lifted by a hairline ring and a soft
@@ -2882,10 +2889,11 @@ body {
   background: #ffffff;
   border: 0;
   border-radius: 18px;
+  /* A sharp 1px ring is cheap; only one blurred shadow, so scrolling 100+ cards
+     stays light on older iPads. */
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 6px 16px -8px rgba(15, 23, 42, 0.12);
+    0 0 0 1px rgba(15, 23, 42, 0.07),
+    0 4px 12px -6px rgba(15, 23, 42, 0.14);
   position: relative;
   box-sizing: border-box;
   cursor: pointer;
@@ -2898,6 +2906,12 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 150px;
   transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* iPad Safari drew the first card's text grey on first paint (a repaint fixed it).
+   Its own compositing layer gives it a fresh text paint state, like the other cards. */
+.food-card:first-child {
+  will-change: transform;
 }
 
 /* Only fine pointer (desktop mouse/trackpad) triggers hover feedback.
@@ -2980,6 +2994,11 @@ body {
 }
 
 .card-cart-pill {
+  /* Pinned to the card's top-right corner, like the plus at bottom-right, so
+     older iPad Safari can't centre it. */
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -3016,6 +3035,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   margin-top: auto;
+  padding-right: 42px;
 }
 
 .food-price {
@@ -3059,6 +3079,9 @@ body {
 }
 
 .card-add-icon {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
   flex-shrink: 0;
   width: 34px;
   height: 34px;
@@ -3141,7 +3164,7 @@ body {
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   padding: 24px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -3205,7 +3228,7 @@ body {
   justify-content: center;
   color: #64748b;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .weighin-close-btn:hover {
@@ -3314,7 +3337,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -3350,7 +3373,7 @@ body {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-  transition: all 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -3391,7 +3414,7 @@ body {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .weighin-clear-btn:hover {
@@ -3416,7 +3439,7 @@ body {
   gap: 8px;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.32);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 @media (min-width: 700px) and (max-height: 760px) {
@@ -3521,7 +3544,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(0, 163, 224, 0.25);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-empty-add span, .btn-empty-add svg,
@@ -3554,7 +3577,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: pinch-zoom;
+  touch-action: none;
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.03);
   position: relative;
   z-index: 10;
@@ -3703,7 +3726,7 @@ body {
   color: var(--text-main);
   background: #f8fafc;
   box-sizing: border-box;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .customer-input:focus {
@@ -3717,7 +3740,7 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   transform: translateZ(0);
   margin: 4px -4px 12px;
   padding: 4px 6px 8px 4px;
@@ -3737,7 +3760,7 @@ body {
   color: var(--text-muted);
   gap: 8px;
   margin: auto 0;
-  touch-action: pinch-zoom;
+  touch-action: none;
   overscroll-behavior: none;
 }
 
@@ -3903,7 +3926,7 @@ body {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-cart:hover:not(:disabled) {
@@ -3938,7 +3961,7 @@ body {
   justify-content: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-appearance: none;
   appearance: none;
   user-select: none;
@@ -4209,7 +4232,7 @@ body {
     border-right: none;
     overflow-x: auto;
     overflow-y: hidden;
-    touch-action: pan-x pinch-zoom;
+    touch-action: pan-x;
     overscroll-behavior: contain;
     display: flex;
   }
@@ -4233,7 +4256,7 @@ body {
     flex-direction: row;
     flex: none;
     overflow: visible;
-    touch-action: pan-x pinch-zoom;
+    touch-action: pan-x;
     gap: 5px;
   }
 
@@ -4400,7 +4423,7 @@ body {
   box-shadow: 0 3px 10px rgba(0, 163, 224, 0.28);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dash-quick-sale-btn span,
@@ -4442,7 +4465,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-zreading-btn span {
@@ -4657,7 +4680,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-panel-action-btn span {
@@ -4724,7 +4747,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-empty-btn span {
@@ -4751,7 +4774,7 @@ body {
   background: #f8fafc;
   border: 1px solid #f1f5f9;
   border-radius: 12px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-seller-row:hover {
@@ -4871,7 +4894,7 @@ body {
   border: 1px solid #f1f5f9;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-recent-row:hover {
@@ -5471,7 +5494,7 @@ body {
   box-shadow: var(--shadow-sm);
   width: 240px;
   outline: none;
-  transition: all 0.2s;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .history-search-input:focus {
@@ -5583,7 +5606,7 @@ body {
   padding: 8px 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   text-shadow: none;
 }
 .driverjs-theme .driver-popover-footer button:hover {
@@ -5635,7 +5658,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   margin-left: 2px;
 }
 
@@ -5688,7 +5711,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-popup-close:hover {
@@ -5736,7 +5759,7 @@ body {
   font-size: 14px;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.32);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-download-instant-receipt:hover {
@@ -5758,7 +5781,7 @@ body {
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-new-sale:hover {
@@ -5779,7 +5802,7 @@ body {
   font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-undo-instant-receipt:hover {
@@ -5804,17 +5827,14 @@ body {
   width: auto;
   max-width: min(540px, calc(100vw - 28px));
   /* Ultra-refined Apple-grade Frosted Glass Material */
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* Solid fill: a live backdrop blur stalls older iPad GPUs on every frame. */
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
   padding: 7px 8px 7px 16px;
-  box-shadow: 
-    0 20px 48px -10px rgba(0, 0, 0, 0.52),
-    0 8px 18px -4px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5862,7 +5882,7 @@ body {
   inset: -4px;
   border-radius: 50%;
   border: 1.5px solid rgba(52, 211, 153, 0.65);
-  animation: undoBeaconPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: undoBeaconPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 3;
   pointer-events: none;
 }
 
@@ -5922,7 +5942,7 @@ body {
   letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.48);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
   position: relative;
   user-select: none;
@@ -5958,7 +5978,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
 }
 
@@ -5987,15 +6007,12 @@ body {
   gap: 10px;
   padding: 8px 18px 8px 12px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* Solid fill: a live backdrop blur stalls older iPad GPUs on every frame. */
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 
-    0 20px 48px -10px rgba(0, 0, 0, 0.52),
-    0 8px 18px -4px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   color: rgba(255, 255, 255, 0.95);
   font-size: 13.5px;
   font-weight: 500;
@@ -6484,7 +6501,7 @@ textarea,
   background: #ffffff;
   color: #475569;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6517,7 +6534,7 @@ textarea,
   padding: 0 10px 0 12px;
   height: 38px;
   gap: 8px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .orders-date-picker-wrap.custom-active {
@@ -6579,7 +6596,7 @@ textarea,
   background: #ffffff;
   color: #475569;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6692,7 +6709,7 @@ textarea,
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6724,7 +6741,7 @@ textarea,
   border: 1px dashed #cbd5e1;
   border-radius: 7px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-reset-order-filters:hover {
@@ -6739,7 +6756,7 @@ textarea,
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)) !important;
   gap: 16px !important;
   align-items: stretch !important;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 .history-card.history-summary-card {
@@ -7039,7 +7056,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -7073,7 +7090,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -7087,22 +7104,23 @@ textarea,
   width: 32px;
   height: 32px;
   padding: 0;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #94a3b8;
+  /* Red at rest so the cashier can spot delete at a glance. */
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
 .btn-delete-order:hover {
   background: #fee2e2;
-  color: #dc2626;
-  border-color: #fecaca;
+  color: #b91c1c;
+  border-color: #fca5a5;
 }
 
 /* Empty Orders State */
@@ -7152,7 +7170,7 @@ textarea,
   background: #ffffff;
   color: #0f172a;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-order-filters:hover {
@@ -7281,7 +7299,7 @@ textarea,
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -7325,7 +7343,7 @@ textarea,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
   margin-left: 2px;
 }
@@ -7633,7 +7651,7 @@ textarea,
   padding: 2px 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-use-detected-btn:hover {
@@ -7664,7 +7682,7 @@ textarea,
   color: #0f172a;
   background: #f8fafc;
   outline: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   box-sizing: border-box;
 }
 
@@ -7721,7 +7739,7 @@ textarea,
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   box-sizing: border-box;
 }
@@ -7860,7 +7878,7 @@ textarea,
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-undo-sale-btn span {
@@ -7886,7 +7904,7 @@ textarea,
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7965,7 +7983,7 @@ textarea,
   z-index: 1200;
   padding: 20px;
   overscroll-behavior: contain;
-  touch-action: pinch-zoom;
+  touch-action: none;
 }
 
 .confirm-modal-card {
@@ -8255,7 +8273,7 @@ textarea,
     grid-area: auto;
     min-height: 0;
     overflow-y: auto;
-    touch-action: pan-y pinch-zoom;
+    touch-action: pan-y;
     left: 0;
     right: 0;
     bottom: 0;
@@ -8958,7 +8976,7 @@ textarea,
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .preorders-subtab-btn.active {
@@ -9154,7 +9172,7 @@ textarea,
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 .preorder-detail-meta {
@@ -9387,7 +9405,7 @@ textarea,
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -9471,7 +9489,7 @@ textarea,
   padding: 18px;
   z-index: 1000;
   overscroll-behavior: contain;
-  touch-action: pinch-zoom;
+  touch-action: none;
 }
 
 .preorder-modal-card {
@@ -9527,7 +9545,7 @@ textarea,
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   min-height: 0;
 }
 
@@ -9697,7 +9715,7 @@ textarea,
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   padding-right: 4px;
   align-content: start;
 }
@@ -9716,7 +9734,7 @@ textarea,
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .preorder-prod-card:hover {
@@ -10053,6 +10071,28 @@ textarea,
   --workspace-detail-in: 0ms;
   --workspace-detail-out: 0ms;
   --workspace-press-time: 0ms;
+}
+
+/* Lite motion for older iPads (set in main.jsx): no decorative animation or
+   transitions, so the GPU only works on taps and scrolling. Loading spinners
+   keep spinning so the cashier can still tell something is happening. */
+:root[data-lite-motion="on"] {
+  --workspace-panel-time: 0ms;
+  --workspace-modal-in: 0ms;
+  --workspace-modal-out: 0ms;
+  --workspace-detail-in: 0ms;
+  --workspace-detail-out: 0ms;
+  --workspace-press-time: 0ms;
+}
+
+:root[data-lite-motion="on"] :not(.sync-spin, .receipt-spin, [style*="spin"]),
+:root[data-lite-motion="on"] ::before,
+:root[data-lite-motion="on"] ::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -10410,7 +10450,7 @@ textarea,
   background: rgb(15 23 42 / 68%);
   color: white;
   font-weight: 600;
-  touch-action: pinch-zoom;
+  touch-action: none;
 }
 .register-notice {
   display: flex;
@@ -10438,8 +10478,10 @@ textarea,
   pointer-events: none;
 }
 
-/* Keep focus visible inside clipped panes and on high-contrast action buttons. */
-:is(.pos-layout, [role="dialog"], .rider-page, dialog)
+/* Keep focus visible inside clipped panes and on high-contrast action buttons.
+   Keyboard only (html.kbd-nav, set in main.jsx): on a touch iPad, focus that
+   moves into a dialog or back to a card drew square outlines. */
+html.kbd-nav :is(.pos-layout, [role="dialog"], .rider-page, dialog)
   :is(button, input, select, textarea, a, summary, [tabindex="0"]):focus-visible {
   outline: 3px solid #075985;
   outline-offset: -3px;
@@ -10957,4 +10999,12 @@ body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) 
 .preorder-modal-card .pos-search-input {
   min-height: 44px;
   box-sizing: border-box;
+}
+
+/* Focus rings only when a hardware keyboard is in use (see main.jsx). Taps on
+   the iPad never leave an outline behind. */
+html:not(.kbd-nav) :focus,
+html:not(.kbd-nav) :focus::before,
+html:not(.kbd-nav) :focus::after {
+  outline: none !important;
 }
