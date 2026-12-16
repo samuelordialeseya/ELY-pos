@@ -19,9 +19,9 @@ import { prepareSaleStatsBatch, prepareRollbackStatsBatch } from "./statsService
 const historicalOrdersCache = new Map();
 const historicalRangeCache = new Map();
 
-function invalidateDateCaches(dateKey) {
+function invalidateDateCaches(ordersPath, dateKey) {
   if (dateKey) {
-    historicalOrdersCache.delete(dateKey);
+    historicalOrdersCache.delete(ordersPath + ":" + dateKey);
   }
   historicalRangeCache.clear();
 }
@@ -80,11 +80,12 @@ export function listenToActiveOrders(user, isOwnerAccount, onData, onError, onMe
 export async function fetchOrdersByDate(user, isOwnerAccount, dateKey, forceRefresh = false) {
   if (!user || !dateKey) return [];
   
-  if (!forceRefresh && historicalOrdersCache.has(dateKey)) {
-    return historicalOrdersCache.get(dateKey);
+  const { ordersPath } = getStorePaths(user, isOwnerAccount);
+  const cacheKey = ordersPath + ":" + dateKey;
+  if (!forceRefresh && historicalOrdersCache.has(cacheKey)) {
+    return historicalOrdersCache.get(cacheKey);
   }
 
-  const { ordersPath } = getStorePaths(user, isOwnerAccount);
   try {
     const qByDate = query(
       collection(db, ordersPath),
@@ -97,7 +98,7 @@ export async function fetchOrdersByDate(user, isOwnerAccount, dateKey, forceRefr
     });
 
     // Cache results for the session
-    historicalOrdersCache.set(dateKey, dateOrders);
+    historicalOrdersCache.set(cacheKey, dateOrders);
     return dateOrders;
   } catch (err) {
     console.error(`Failed to fetch orders for ${dateKey}:`, err);
@@ -111,13 +112,13 @@ export async function fetchOrdersByDate(user, isOwnerAccount, dateKey, forceRefr
  */
 export async function fetchOrdersByDateRange(user, isOwnerAccount, startDate, endDate, forceRefresh = false) {
   if (!user || !startDate || !endDate) return [];
-  const cacheKey = `${startDate}_${endDate}`;
+  const { ordersPath } = getStorePaths(user, isOwnerAccount);
+  const cacheKey = `${ordersPath}:${startDate}_${endDate}`;
 
   if (!forceRefresh && historicalRangeCache.has(cacheKey)) {
     return historicalRangeCache.get(cacheKey);
   }
 
-  const { ordersPath } = getStorePaths(user, isOwnerAccount);
   try {
     const qRange = query(
       collection(db, ordersPath),
@@ -162,7 +163,7 @@ export async function createOrderAtomic(user, isOwnerAccount, orderData) {
   await commitOfflineSafe(batch.commit());
 
   // Invalidate any cached entries for this date so fresh data is visible
-  invalidateDateCaches(orderData.raw_date);
+  invalidateDateCaches(ordersPath, orderData.raw_date);
 
   return newOrderRef.id;
 }
@@ -190,7 +191,7 @@ export async function undoOrderAtomic(user, isOwnerAccount, orderId, orderData) 
   }
 
   await commitOfflineSafe(batch.commit());
-  invalidateDateCaches(orderData?.raw_date);
+  invalidateDateCaches(ordersPath, orderData?.raw_date);
 }
 
 /**
@@ -209,7 +210,7 @@ export async function deleteOrderRecord(user, isOwnerAccount, orderId, rawDate, 
   }
 
   await commitOfflineSafe(batch.commit());
-  invalidateDateCaches(targetDate);
+  invalidateDateCaches(ordersPath, targetDate);
 }
 
 /**
@@ -218,7 +219,7 @@ export async function deleteOrderRecord(user, isOwnerAccount, orderId, rawDate, 
 export async function updateOrderStatus(user, isOwnerAccount, orderId, newStatus, rawDate) {
   const { ordersPath } = getStorePaths(user, isOwnerAccount);
   await commitOfflineSafe(updateDoc(doc(db, ordersPath, orderId), { status: newStatus }));
-  invalidateDateCaches(rawDate);
+  invalidateDateCaches(ordersPath, rawDate);
 }
 
 /**
@@ -233,5 +234,5 @@ export async function updateOrderDetails(user, isOwnerAccount, orderId, updates,
     order_type: updates.order_type
   };
   await commitOfflineSafe(updateDoc(doc(db, ordersPath, orderId), payload));
-  invalidateDateCaches(rawDate);
+  invalidateDateCaches(ordersPath, rawDate);
 }

@@ -8,16 +8,16 @@ import { roundWeight, computeItemSubtotal, computeCartTotal, isWeightUnit } from
 
 const CartContext = createContext(null);
 
-const CART_STORAGE_KEY = "elypos_active_cart_v2";
+const CART_PREFIX = "elypos_active_cart_v2:";
 
 const generateId = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return Math.random().toString(36).substring(2, 15);
 };
 
-function loadPersistedCart() {
+function loadPersistedCart(storageKey) {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = storageKey && localStorage.getItem(storageKey);
     if (!raw) return { cart: [], customer: "", address: "", deliveryNotes: "", activePreOrder: null };
     const parsed = JSON.parse(raw);
     return {
@@ -44,12 +44,14 @@ export function CartProvider({ children, showToast }) {
   } = useStore();
 
   // Initialize from localStorage so accidental iPad reloads never lose an active customer order
-  const initialDraft = useRef(loadPersistedCart());
-  const [cart, setCart] = useState(initialDraft.current.cart);
-  const [customer, setCustomer] = useState(initialDraft.current.customer);
-  const [address, setAddress] = useState(initialDraft.current.address);
-  const [deliveryNotes, setDeliveryNotes] = useState(initialDraft.current.deliveryNotes);
-  const [activePreOrder, setActivePreOrder] = useState(initialDraft.current.activePreOrder);
+  // App remounts the store on identity changes. Never claim an unscoped legacy draft.
+  const storageKey = isDemoMode ? CART_PREFIX + "demo" : user ? CART_PREFIX + "user:" + user.uid : null;
+  const [initialDraft] = useState(() => loadPersistedCart(storageKey));
+  const [cart, setCart] = useState(initialDraft.cart);
+  const [customer, setCustomer] = useState(initialDraft.customer);
+  const [address, setAddress] = useState(initialDraft.address);
+  const [deliveryNotes, setDeliveryNotes] = useState(initialDraft.deliveryNotes);
+  const [activePreOrder, setActivePreOrder] = useState(initialDraft.activePreOrder);
 
   // Weigh-in / quantity keypad modal state
   const [weighInProduct, setWeighInProduct] = useState(null);
@@ -64,19 +66,20 @@ export function CartProvider({ children, showToast }) {
 
   // Persist active cart draft to localStorage
   useEffect(() => {
+    if (!storageKey) return;
     try {
       if (cart.length === 0 && !customer && !address && !deliveryNotes && !activePreOrder) {
-        localStorage.removeItem(CART_STORAGE_KEY);
+        localStorage.removeItem(storageKey);
       } else {
         localStorage.setItem(
-          CART_STORAGE_KEY,
+          storageKey,
           JSON.stringify({ cart, customer, address, deliveryNotes, activePreOrder })
         );
       }
     } catch {
       // Ignore storage quota errors
     }
-  }, [cart, customer, address, deliveryNotes, activePreOrder]);
+  }, [storageKey, cart, customer, address, deliveryNotes, activePreOrder]);
 
   const resetCartOnLogout = useCallback(() => {
     if (undoTimerRef.current) {
@@ -94,24 +97,11 @@ export function CartProvider({ children, showToast }) {
     setUndoBanner(null);
     setCompletedReceiptModal(null);
     try {
-      localStorage.removeItem(CART_STORAGE_KEY);
+      if (storageKey) localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage errors
     }
-  }, []);
-
-  // Clear active cart if switching between Demo mode and a real account, or between different users
-  const activeIdentity = isDemoMode ? "demo" : (user?.uid || null);
-  const prevIdentityRef = useRef(activeIdentity);
-  useEffect(() => {
-    const prev = prevIdentityRef.current;
-    if (activeIdentity && prev && prev !== activeIdentity) {
-      resetCartOnLogout();
-    }
-    if (activeIdentity) {
-      prevIdentityRef.current = activeIdentity;
-    }
-  }, [activeIdentity, resetCartOnLogout]);
+  }, [storageKey]);
 
   // Clean up undo timer on unmount
   useEffect(() => {

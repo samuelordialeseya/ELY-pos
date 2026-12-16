@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from "./context/StoreContext";
 import { CartProvider, useCart } from "./context/CartContext";
 import { useToast } from "./hooks/useToast";
 import { auth } from "./firebaseClient";
+import { sendEmailVerification } from "firebase/auth";
 import { getStorePaths } from "./services/dbPaths";
 import { captureElementToPng } from "./utils/exportImage";
 import { runSectionTour, runFullSiteTour } from "./services/tourService";
@@ -630,7 +631,48 @@ function PosTerminalShell({ toast, showToast }) {
   );
 }
 
+function OwnerVerification({ user, logoutUser }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function verify(send) {
+    setBusy(true);
+    try {
+      if (send) {
+        await sendEmailVerification(user);
+        setMessage("Check your inbox and spam folder, then return here after opening the link.");
+      } else {
+        await user.reload();
+        if (user.emailVerified) {
+          await user.getIdToken(true);
+          window.location.reload();
+          return;
+        }
+        setMessage("This address is still unverified. Open the link in your email first.");
+      }
+    } catch (error) {
+      setMessage(error.code === "auth/too-many-requests"
+        ? "Please wait a few minutes before trying again."
+        : "Could not verify your account. Check your connection or sign in again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main style={{ margin: "10vh auto", maxWidth: 460, padding: 24, lineHeight: 1.6 }}>
+      <h1>Verify your store email</h1>
+      <p>Confirm {user.email} to open the register. Your store data will stay in place.</p>
+      <div className="verification-actions">
+        <button disabled={busy} onClick={() => verify(true)}>Send verification email</button>
+        <button disabled={busy} onClick={() => verify(false)}>I verified my email</button>
+        <button disabled={busy} onClick={logoutUser}>Sign out</button>
+      </div>
+      <p role="status">{message}</p>
+    </main>
+  );
+}
+
 export default function App() {
+  const { user, isOwnerAccount, isDemoMode, logoutUser } = useAuth();
   const { toast, showToast } = useToast();
   const [rider, setRider] = useState(() =>
     parseDeliverySessionHash(window.location.hash)
@@ -652,8 +694,13 @@ export default function App() {
     );
   }
 
+  // Keep both data providers unmounted until the owner has verified their email.
+  if (isOwnerAccount && !user.emailVerified) {
+    return <OwnerVerification user={user} logoutUser={logoutUser} />;
+  }
+
   return (
-    <StoreProvider showToast={showToast}>
+    <StoreProvider key={isDemoMode ? "demo" : user ? "user:" + user.uid : "guest"} showToast={showToast}>
       <CartProvider showToast={showToast}>
         <PosTerminalShell toast={toast} showToast={showToast} />
       </CartProvider>

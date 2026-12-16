@@ -10210,3 +10210,22 @@ textarea,
   outline: 2px solid #0284c7;
   outline-offset: 2px;
 }
+.verification-actions {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+}
+.verification-actions button {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #18352b;
+  font: inherit;
+  cursor: pointer;
+}
+.verification-actions button:first-child {
+  background: #166534;
+  color: white;
+}
+.verification-actions button:disabled { opacity: .6; }

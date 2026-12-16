@@ -1,52 +1,51 @@
-# v2 release plan
+# ELY.pos v2 release checklist
 
-Status: **plan only.** Nothing here has been run. Production is locked (CLAUDE.md / AGENTS.md): no
-`firebase deploy`, no CLI against project `freshbyely` / site `elypos`. The owner performs the final steps.
+Updated 2026-12-16. Local candidate only. The remote main and v2 branches both pointed to
+7c0897d before this hardening pass. Git history does not identify the version installed in the store.
+Keep production locked. All agent work stays local. The owner controls any future rollout.
 
-## Where things stand (checked with git)
-- `origin/v2` is **29 commits ahead of `origin/main` and 0 behind** (counts unchanged by the history rewrite). `origin/main` is an ancestor of `v2`, so
-  merging is a plain fast-forward and a trial merge shows no conflicts.
-- The **local** `main` branch is stale and unrelated to `origin/main`: 51 commits each side since a much older
-  common ancestor (looks like an earlier rewritten history). Do not merge or push local `main`. After confirming
-  nothing unique is on it, realign it with `git fetch && git branch -f main origin/main` (or delete it).
-- Customer-data files were scrubbed from all history on 2026-12-09 and `main`, `v2`, `v2-modernization` were
-  force-pushed (see `docs/delivery-security-review.md` finding 1). The repository was then deleted and re-created so GitHub no longer serves the old commits. Commit hashes written before that
-  date no longer exist on GitHub.
-- v2 adds three things that need real-world testing: the landing page, pre-orders, and live rider delivery.
+## Local checks
 
-## Gates before v2 reaches `main`
-1. **Repo data exposure resolved**: history scrubbed and repository re-created (done).
-2. **Security review items 2-4 triaged.** Item 2 (rider link can rewrite stops) is the one that decides whether the
-   live rider link ships on, off, or behind a server.
-3. **CI green** on `v2` (`.github/workflows/ci.yml`: lint, `npm test`, build).
-4. **Staging**: a separate Firebase project (for example `elypos-staging`) with its own Auth, Firestore and Hosting
-   site, seeded with `src/data/demoSeed.js` data. Deploy v2 there; never to `freshbyely`.
-5. **Store-day rehearsal on the real iPad** (PWA installed, sunlit counter):
-   - ring up weighed and counted items; check totals against a calculator
-   - checkout, undo within 5 s, Z-reading
-   - receipt PNG shared to Viber/Messenger
-   - pre-order -> buying list -> checkout
-   - rider link on a phone: mark delivered, end trip, link stops working
-   - airplane-mode checkout, then reconnect and confirm the order syncs once
-6. **Data migration check**: v2 reads existing `products` / `orders` / `daily_stats`. Verify on a copy (export from
-   production by the owner into staging) that v2 shows the same revenue totals as v1 for a known day.
+- Run npm run lint, npm test, npm run test:rules and npm run build. The rules suite uses
+  demo-ely-rules and synthetic records. Check CI again on the exact release commit.
+- For local interactive tests, start npm run delivery:emulators. In a separate PowerShell terminal
+  set $env:VITE_DELIVERY_LOCAL = "true" before npm run dev. Use a clean browser profile and
+  synthetic data. Start npm run delivery:sender for the local managed delivery flow.
+  That sender is emulator-only. Keep production push disabled.
+- Confirm the legacy owner can receive verification mail and has a verified sign-in before any
+  rules change. Test an unverified account, the verification link, a refreshed token, sign-out
+  and re-entry. The gate must never display an empty substitute store.
+- Switch between two accounts and demo mode. Check history, cart drafts and customer notes.
+  Finish all old drafts before upgrading. The former shared draft has no owner identifier,
+  so v2 leaves it untouched and does not load it into any account.
 
-## Cutover (owner)
-1. Take a Firestore export of production (console) and keep it.
-2. `git switch main && git merge --ff-only v2` (or open a PR `v2 -> main`; CI must pass), then push `main`.
-3. Owner builds (`npm run build`) and deploys hosting during a quiet period (not market hours). Hosting only; leave
-   `firestore.rules` for a separate, reviewed deploy.
-4. Tell staff the PWA updates on next reload (service worker has `no-cache` headers on `sw.js`).
-5. Watch the first morning rush; keep v1 reachable.
+## Device and data checks still required
 
-## Rollback
-- Hosting: redeploy the previous release from Firebase Hosting's release history (one click in the console).
-- Code: tag the last v1 commit (`git tag v1-last-good origin/main` before merging) so it is always findable.
-- Data: v2 should not change document shapes in a breaking way; if the rehearsal shows it does, stop and fix before
-  cutover. Restore from the export only as a last resort.
+Use an isolated test environment with separate Auth, database, hosting and web configuration.
+The checked-in hosting target is live. Never reuse it for tests. Use synthetic or owner-sanitized data.
 
-## Follow-ups after release
-- Firestore TTL on `delivery_sessions.expires_at`.
-- Rules unit tests with the emulator in CI.
-- Tests beyond `moneyUtils`: cart merge/undo, `statsService` increments, pre-order totals.
-- Customer credit (utang) and partial payments, a design conversation with the owner first.
+- Compare a known day against the previous version, including order count, revenue, customer
+  counter, item totals and Z-reading. Check the legacy catalog and settings.
+- On the store iPad, weigh a fractional quantity, add counted items, check centavos, issue and
+  share a receipt, then undo within 15 seconds. Repeat with a pre-order and verify the buying list.
+- Disconnect, check out, reload, reconnect and verify exactly one order and one stats increment.
+  Repeat with undo. Confirm all writes have synced before changing versions.
+- Test the installed PWA upgrade and a second device. Start a trip, mark and undo delivery,
+  end the trip, reopen the link and check that customer details and alerts stay hidden.
+  A fresh rider page needs connectivity. An already open offline device cannot receive revocation
+  until reconnect or local expiry. Treat active links as private.
+- Record the candidate commit, devices, results and any discrepancies. Stop for access failures,
+  mismatched totals, duplicate orders, pending writes or a failed rollback rehearsal.
+
+## Future owner cutover and rollback
+
+1. Confirm owner access, finish trips and carts, and drain pending writes outside operating hours.
+   Save a database export and identify the actual previous hosting release and matching rules.
+2. Compare the installed rules with the candidate. If the stop_ids contract is missing, coordinate
+   rules first and web build immediately afterward. Old clients cannot save rider progress under
+   the new rules and incompatible old rules may reject new trips. Avoid a hosting-only cutover.
+3. Reload installed PWAs, issue new rider links and verify sign-in, totals and delivery updates.
+   Monitor the first shift. Keep the previous release available.
+4. On failure pause transactions and reconcile queued writes. Restore a tested compatible pair of
+   hosting and rules, reviewing security implications before reverting protections. Refresh clients.
+   Preserve sales since cutover. A database restore is a separate last-resort recovery decision.

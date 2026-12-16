@@ -42,7 +42,8 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isLegacyStoreUser() {
-      return isAuthenticated() && request.auth.token.email == 'samuelordialesyt@gmail.com';
+      return isAuthenticated() && request.auth.token.email_verified == true
+        && request.auth.token.email == 'samuelordialesyt@gmail.com';
     }
     function isUser(userId) {
       return isAuthenticated() && request.auth.uid == userId;
@@ -166,10 +167,13 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Rider alert feed. Intentionally still readable until expiry (not only while active) so a
-      // rider's open page can show the "store closed this trip" notice.
+      // Events contain customer names. Revoke access together with the manifest.
       match /notifications/{eventId} {
-        allow read: if get(/databases/$(database)/documents/delivery_sessions/$(sessionId)).data.expires_at > request.time;
+        function hasActiveSession() {
+          let trip = get(/databases/$(database)/documents/delivery_sessions/$(sessionId)).data;
+          return trip.status == 'active' && trip.expires_at > request.time;
+        }
+        allow read: if hasActiveSession();
       }
     }
 
