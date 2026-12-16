@@ -19,6 +19,22 @@ Keep production locked. All agent work stays local. The owner controls any futur
   Finish all old drafts before upgrading. The former shared draft has no owner identifier,
   so v2 leaves it untouched and does not load it into any account.
 
+## Register behavior to rehearse
+
+- A sale, queue counter, daily stats and linked pre-order commit together. Undo reverses them
+  together. Reopen is a separate deliberate action. Use the matching candidate rules for
+  competing checkouts, stale undo protection and duplicate deletion checks.
+- A disconnect or ten seconds without acknowledgement puts the original write in Pending sync.
+  Keep the tab open and do not ring the sale twice. On a rejection, check the order ID in history
+  and reconcile the payment first. Restore cart is available for a failed sale in the same session
+  when the cart is empty. A failed undo can leave the original sale in history. Check before reselling.
+- Reloading the same tab retains a review reference when session storage is available. It cannot
+  recover the in-memory cart for a rejected write. Reviewed dismisses the notice without changing
+  the database. Confirm the result and totals before dismissing it.
+- Today includes all dated sales since the register opened that day, including earlier sales from
+  other registers. Recent Orders is a bounded view across dates. Use the date picker for older days.
+  Clear search and type filters before a full Z-reading. Confirm the register is online and synced.
+
 ## Device and data checks still required
 
 Use an isolated test environment with separate Auth, database, hosting and web configuration.
@@ -30,6 +46,9 @@ The checked-in hosting target is live. Never reuse it for tests. Use synthetic o
   share a receipt, then undo within 15 seconds. Repeat with a pre-order and verify the buying list.
 - Disconnect, check out, reload, reconnect and verify exactly one order and one stats increment.
   Repeat with undo. Confirm all writes have synced before changing versions.
+- Double-tap checkout, start a new cart and try the previous Undo. Test two iPads checking out
+  one pre-order. Confirm only one sale survives and check the rejected sale notice when offline.
+- Rehearse a day with more than 50 orders. Compare history, dashboard and closing totals.
 - Test the installed PWA upgrade and a second device. Start a trip, mark and undo delivery,
   end the trip, reopen the link and check that customer details and alerts stay hidden.
   A fresh rider page needs connectivity. An already open offline device cannot receive revocation

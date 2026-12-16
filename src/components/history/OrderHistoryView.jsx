@@ -346,7 +346,7 @@ export default function OrderHistoryView({
                 setVisibleCount(PAGE_SIZE);
               }}
             >
-              All Dates
+              Recent Orders
             </button>
 
             <div
@@ -686,7 +686,7 @@ export default function OrderHistoryView({
           historyDateMode === "today"
             ? `Today (${todayKey})`
             : historyDateMode === "all"
-              ? "All Dates"
+              ? "Recent Orders"
               : filterDate || "Selected Date",
           zReadingOpenedAt
         ) : null}

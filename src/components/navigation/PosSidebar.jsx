@@ -31,6 +31,9 @@ function getSyncPillConfig(syncStatus) {
     : "";
 
   switch (state) {
+    case "review":
+      return { cls: "sync-offline", label: "Review", Icon: Database, spin: false,
+        badge: 0, title: "Check transaction history before retrying" };
     case "demo":
       return {
         cls: "sync-demo",

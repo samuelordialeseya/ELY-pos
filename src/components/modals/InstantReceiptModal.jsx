@@ -46,6 +46,7 @@ export default function InstantReceiptModal({
   storeName = "My Store",
   receiptConfig,
   canUndo = false,
+  pendingSync = false,
   onUndo,
   showToast
 }) {
@@ -252,7 +253,7 @@ export default function InstantReceiptModal({
         <div className="receipt-modal-actions instant-receipt-actions no-print">
           <div className="receipt-success-badge">
             <CheckCircle size={18} weight="fill" />
-            <span>{canUndo ? "Sale Completed" : "Official Receipt"}</span>
+            <span>{pendingSync ? "Pending sync" : canUndo ? "Sale Completed" : "Official Receipt"}</span>
           </div>
 
           <div className="receipt-action-btns">

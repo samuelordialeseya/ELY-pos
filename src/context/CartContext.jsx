@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useAuth } from "./AuthContext";
+import { useRegisterWrites } from "../hooks/useRegisterWrites";
 import { useStore } from "./StoreContext";
 import { getLocalDateKey } from "../data/demoSeed";
 import { createOrderAtomic, undoOrderAtomic } from "../services/orderService";
@@ -57,6 +58,8 @@ export function CartProvider({ children, showToast }) {
   const [weighInProduct, setWeighInProduct] = useState(null);
   const [editingCartId, setEditingCartId] = useState(null);
   const [modalQtyStr, setModalQtyStr] = useState("");
+  const writeLock = useRef(false);
+  const { trackWrite, registerWrites, dismissWrite } = useRegisterWrites(user?.uid);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   // Post-checkout modals & rollback banner
@@ -327,7 +330,7 @@ export function CartProvider({ children, showToast }) {
 
   // --- Atomic Checkout & Rollback ---
   const completeOrder = useCallback(async () => {
-    if (isCheckingOut) return;
+    if (writeLock.current || isCheckingOut) return;
     if (cart.length === 0) {
       showToast("Cart is empty!");
       return;
@@ -339,12 +342,6 @@ export function CartProvider({ children, showToast }) {
     if (firstUnweighed) {
       showToast(`Weigh "${firstUnweighed.name}" on the scale first`);
       return;
-    }
-
-    setIsCheckingOut(true);
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
     }
 
     const now = new Date();
@@ -388,6 +385,9 @@ export function CartProvider({ children, showToast }) {
     const deliveryNotesSnapshot = deliveryNotes;
     const preOrderSnapshot = activePreOrder ? { ...activePreOrder } : null;
 
+    writeLock.current = true;
+    setIsCheckingOut(true);
+    let queued = false;
     try {
       let createdId = "";
       if (isDemoMode) {
@@ -402,7 +402,16 @@ export function CartProvider({ children, showToast }) {
         setActivePreOrder(null);
         setCompletedReceiptModal(demoOrd);
       } else {
-        createdId = await createOrderAtomic(user, isOwnerAccount, newOrder);
+        createdId = await createOrderAtomic(user, isOwnerAccount, newOrder, (commit, id) => {
+          queued = true;
+          trackWrite(commit, id, "Sale", newOrder.total, {
+            items: cartSnapshot, customer, address, deliveryNotes, preOrder: preOrderSnapshot
+          });
+          commit.catch(() => {
+            setCompletedReceiptModal((receipt) => receipt?.id === id ? null : receipt);
+            setUndoBanner((banner) => banner?.id === id ? null : banner);
+          });
+        });
         setCart([]);
         setCustomer("");
         setAddress("");
@@ -411,10 +420,11 @@ export function CartProvider({ children, showToast }) {
         setCompletedReceiptModal({ id: createdId, ...newOrder });
       }
 
-      if (preOrderSnapshot?.id) {
+      if (isDemoMode && preOrderSnapshot?.id) {
         await handleMarkPreOrderFulfilled(preOrderSnapshot.id, createdId);
       }
 
+      clearTimeout(undoTimerRef.current);
       setUndoBanner({
         id: createdId,
         customerName: newOrder.customer_name,
@@ -433,18 +443,20 @@ export function CartProvider({ children, showToast }) {
         undoTimerRef.current = null;
       }, 15000);
 
-      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
-        showToast("Saved offline · Will sync when online");
+      if (queued) {
+        showToast("Sale queued. Check sync before leaving.");
       } else {
         showToast("Transaction Saved!");
       }
     } catch (orderError) {
       showToast("Error: " + orderError.message);
     } finally {
+      writeLock.current = false;
       setIsCheckingOut(false);
     }
   }, [
     isCheckingOut,
+    trackWrite,
     cart,
     address,
     deliveryNotes,
@@ -460,20 +472,45 @@ export function CartProvider({ children, showToast }) {
     showToast
   ]);
 
+  const restoreFailedSale = useCallback((issue) => {
+    if (issue.status !== "failed" || !issue.draft || writeLock.current) return;
+    if (cart.length || customer || address || deliveryNotes || activePreOrder) {
+      showToast("Finish the current cart before restoring a failed sale.");
+      return;
+    }
+    setCart(issue.draft.items);
+    setCustomer(issue.draft.customer);
+    setAddress(issue.draft.address);
+    setDeliveryNotes(issue.draft.deliveryNotes);
+    setActivePreOrder(issue.draft.preOrder);
+    dismissWrite(issue.key);
+    showToast("Cart restored. Check order history before checking out again.");
+  }, [cart, customer, address, deliveryNotes, activePreOrder, dismissWrite, showToast]);
+
   const handleUndoOrder = useCallback(async (orderId) => {
     const snapshot = undoBanner;
-    dismissUndoBanner();
-    setCompletedReceiptModal(null);
-
+    if (!snapshot || snapshot.id !== orderId || writeLock.current) return;
+    if (cart.length || customer || address || deliveryNotes || activePreOrder) {
+      showToast("Clear the new cart before restoring the previous sale.");
+      return;
+    }
+    writeLock.current = true;
+    setIsCheckingOut(true);
+    let queued = false;
     try {
       if (isDemoMode) {
         setActiveOrders((prev) => prev.filter((o) => o.id !== orderId));
         setCustomerCount((prev) => Math.max(1, prev - 1));
       } else {
-        await undoOrderAtomic(user, isOwnerAccount, orderId, snapshot);
+        await undoOrderAtomic(user, isOwnerAccount, orderId, snapshot, (commit, id) => {
+          queued = true;
+          trackWrite(commit, id, "Undo", snapshot.total);
+        });
       }
 
-      if (snapshot?.preOrder?.id) {
+      dismissUndoBanner();
+      setCompletedReceiptModal(null);
+      if (isDemoMode && snapshot?.preOrder?.id) {
         await handleReopenPreOrder(snapshot.preOrder.id);
       }
 
@@ -484,15 +521,19 @@ export function CartProvider({ children, showToast }) {
         setDeliveryNotes(snapshot.deliveryNotes || "");
         setActivePreOrder(snapshot.preOrder || null);
       }
-      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
-        showToast("Undone locally · Will sync when online");
+      if (queued) {
+        showToast("Undo queued. Check sync before leaving.");
       } else {
         showToast("Order Undone · Cart Restored");
       }
     } catch (err) {
       showToast("Failed to undo order: " + err.message);
+    } finally {
+      writeLock.current = false;
+      setIsCheckingOut(false);
     }
   }, [
+    cart, customer, address, deliveryNotes, activePreOrder, trackWrite,
     undoBanner,
     dismissUndoBanner,
     isDemoMode,
@@ -518,6 +559,9 @@ export function CartProvider({ children, showToast }) {
     modalQtyStr,
     setModalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,
@@ -544,6 +588,9 @@ export function CartProvider({ children, showToast }) {
     editingCartId,
     modalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,

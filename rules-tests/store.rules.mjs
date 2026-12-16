@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { disableNetwork, enableNetwork, doc, getDoc, setDoc } from "firebase/firestore";
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ db: null }));
 vi.mock("../src/firebaseClient.js", () => ({ get db() { return state.db; } }));
-import { createOrderAtomic, undoOrderAtomic, fetchOrdersByDate, fetchOrdersByDateRange } from "../src/services/orderService.js";
+import { createOrderAtomic, undoOrderAtomic, fetchOrdersByDate, fetchOrdersByDateRange, listenToActiveOrders } from "../src/services/orderService.js";
+import { getLocalDateKey } from "../src/data/demoSeed.js";
+import { computeClosingSummary } from "../src/services/statsService.js";
 
 import { savePreOrderRecord, markPreOrderFulfilled, reopenPreOrderRecord, buildBuyingSummary } from "../src/services/preOrderService.js";
 
@@ -68,6 +70,95 @@ it("preserves existing totals through checkout and undo and isolates both histor
   expect((await getDoc(stats)).data()).toMatchObject(original);
   expect((await getDoc(settings)).data()).toEqual({ customer_count: 5, store_name: "Test" });
   expect((await getDoc(doc(owner, "orders", id))).exists()).toBe(false);
+  await expect(undoOrderAtomic(user, true, id, sale)).rejects.toMatchObject({ code: "permission-denied" });
+  expect((await getDoc(stats)).data()).toMatchObject(original);
+});
+
+it.each([true, false])("allows one competing checkout and rolls back all linked records (legacy %s)", async (root) => {
+  const account = root ? user : { uid: "second-store" };
+  const db = root ? owner : env.authenticatedContext(account.uid).firestore();
+  state.db = db;
+  const prefix = root ? "" : "users/second-store/";
+  const preId = await savePreOrderRecord(account, root, { customer_name: "Test" });
+  const ref = doc(db, root ? "app_settings/pre_orders/items" : prefix + "pre_orders", preId);
+  const sale = { pre_order_id: preId, raw_date: "2026-12-11", total: 60, items: [{ quantity: 1.5 }] };
+  const stats = doc(db, prefix + "daily_stats", sale.raw_date);
+  const settings = doc(db, prefix + "app_settings/global");
+  const before = (await getDoc(settings)).data()?.customer_count ?? 0;
+  const submit = () => createOrderAtomic(account, root, sale);
+  const results = await Promise.allSettled([submit(), submit()]);
+  expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+  const id = results.find((result) => result.status === "fulfilled").value;
+  await savePreOrderRecord(account, root, { customer_name: "Stale edit", status: "pending" }, preId);
+  expect((await getDoc(ref)).data()).toMatchObject({ status: "fulfilled", fulfilled_order_id: id });
+  expect((await getDoc(stats)).data()).toMatchObject({ orders_count: 1, revenue: 60 });
+  expect((await getDoc(settings)).data().customer_count).toBe(before + 1);
+  await undoOrderAtomic(account, root, id, { ...sale, pre_order_id: null, preOrder: { id: preId } });
+  expect((await getDoc(ref)).data()).toMatchObject({ status: "pending", fulfilled_order_id: null });
+  expect((await getDoc(stats)).data()).toMatchObject({ orders_count: 0, revenue: 0 });
+  expect((await getDoc(settings)).data().customer_count).toBe(before);
+  const next = await submit();
+  await reopenPreOrderRecord(account, root, preId);
+  const latest = await submit();
+  await expect(undoOrderAtomic(account, root, next, sale)).rejects.toMatchObject({ code: "permission-denied" });
+  expect((await getDoc(ref)).data().fulfilled_order_id).toBe(latest);
+  expect((await getDoc(stats)).data().orders_count).toBe(2);
+});
+
+it("reconnects once, rejects a missing pre-order and queues undo without a second sale", async () => {
+  state.db = owner;
+  const sale = { raw_date: "2026-12-12", total: 75, items: [{ quantity: 2 }] };
+  const stats = doc(owner, "daily_stats", sale.raw_date);
+  const queued = [];
+  const track = (commit) => queued.push(commit.then(() => "ok", () => "failed"));
+  async function offline(run) {
+    await disableNetwork(owner);
+    navigator.onLine = false;
+    try { return await run(); }
+    finally {
+      navigator.onLine = true;
+      await enableNetwork(owner);
+    }
+  }
+  const id = await offline(async () => {
+    const saved = await createOrderAtomic(user, true, sale, track);
+    await createOrderAtomic(user, true, { ...sale, pre_order_id: "missing" }, track);
+    return saved;
+  });
+  expect(await Promise.all(queued)).toEqual(["ok", "failed"]);
+  expect((await getDoc(stats)).data()).toMatchObject({ orders_count: 1, revenue: 75 });
+  await offline(() => undoOrderAtomic(user, true, id, sale, track));
+  expect(await queued[2]).toBe("ok");
+  expect((await getDoc(stats)).data()).toMatchObject({ orders_count: 0, revenue: 0 });
+  expect((await getDoc(doc(owner, "orders", id))).exists()).toBe(false);
+});
+
+it("reconciles a 60-sale day with the live register, history and Z-reading", async () => {
+  const account = { uid: "busy-day" };
+  const db = env.authenticatedContext(account.uid).firestore();
+  state.db = db;
+  const today = getLocalDateKey(new Date());
+  for (let i = 0; i < 60; i++) {
+    await createOrderAtomic(account, false, {
+      raw_date: today, created_at: new Date(Date.now() + i).toISOString(),
+      total: 12.25, order_type: i % 2 ? "delivery" : "pos",
+      items: [{ name: "Apples", quantity: 1.25, subtotal: 12.25, unit: "kg" }]
+    });
+  }
+  let stop;
+  try {
+    const live = await new Promise((resolve, reject) => {
+      stop = listenToActiveOrders(account, false, resolve, reject);
+    });
+    expect(new Set(live.map((row) => row.id)).size).toBe(60);
+    const report = computeClosingSummary(live);
+    expect(report).toMatchObject({ txCount: 60, revenue: 735, itemsSold: 75, deliveryCount: 30 });
+    expect(await fetchOrdersByDate(account, false, today)).toHaveLength(60);
+    const stats = await getDoc(doc(db, "users/busy-day/daily_stats", today));
+    expect(stats.data()).toMatchObject({ orders_count: 60, revenue: 735, items_sold: 75 });
+  } finally {
+    stop?.();
+  }
 });
 
 it("keeps requested weights and counts through pre-order editing, fulfillment and reopening", async () => {

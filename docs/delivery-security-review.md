@@ -80,8 +80,9 @@ A future UID or custom claim migration could remove the hard-coded email.
   within the 24 h window. Low impact, but worth a server-side limiter if finding 2 is fixed with a server.
 - **Any signed-in user can create sessions** (`owner_uid == auth.uid`). With open sign-up that allows storage abuse
   up to 1 MiB per document. Acceptable now; revisit if sign-up stays open.
-- **Lock-screen content:** push bodies include customer first/last names. This is deliberate and short-lived; mention
-  it to riders.
+- **Lock-screen content:** the local sender selects fixed text by event type, even for older event
+  records. New in-app delivery messages use stop numbers. Push navigation still carries a private
+  trip link. Keep device access restricted and push disabled outside the emulator.
 - **Rules tests** run locally and in CI with the Firestore emulator. They cover rider access,
   legacy store verification, account isolation, pre-orders and checkout accounting.
 

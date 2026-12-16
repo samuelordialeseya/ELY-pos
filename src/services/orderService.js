@@ -11,7 +11,9 @@ import {
   updateDoc, 
   increment 
 } from "firebase/firestore";
+import { getLocalDateKey } from "../data/demoSeed";
 import { db } from "../firebaseClient";
+import { waitForRegisterWrite } from "./registerWrite";
 import { getStorePaths } from "./dbPaths";
 import { prepareSaleStatsBatch, prepareRollbackStatsBatch } from "./statsService";
 
@@ -24,6 +26,17 @@ function invalidateDateCaches(ordersPath, dateKey) {
     historicalOrdersCache.delete(ordersPath + ":" + dateKey);
   }
   historicalRangeCache.clear();
+}
+
+async function commitRegisterBatch(batch, ordersPath, date, id, onQueued) {
+  const commit = batch.commit();
+  const invalidate = () => invalidateDateCaches(ordersPath, date);
+  await waitForRegisterWrite(commit, onQueued && ((pending) => {
+    // Offline history can contain optimistic records until Firestore accepts or rejects them.
+    pending.then(invalidate, invalidate);
+    onQueued(pending, id);
+  }));
+  invalidate();
 }
 
 /**
@@ -40,37 +53,38 @@ async function commitOfflineSafe(commitPromise) {
   await commitPromise;
 }
 
-/**
- * Real-time listener for active POS transactions.
- * Limits to the latest 50 transactions to optimize memory on iPad WebKit and prevent read quotas exhaustion.
- */
+// The whole business day feeds totals and delivery. Keep a separate, bounded
+// recent feed for prior dates and older orders that lack raw_date.
 export function listenToActiveOrders(user, isOwnerAccount, onData, onError, onMeta) {
   if (!user) return () => {};
   const { ordersPath } = getStorePaths(user, isOwnerAccount);
-
-  const qOrders = query(
-    collection(db, ordersPath), 
-    orderBy("created_at", "desc"), 
-    limit(50)
-  );
-
-  return onSnapshot(qOrders, { includeMetadataChanges: true }, (snapshot) => {
-    const list = [];
-    snapshot.forEach((d) => {
-      list.push({ id: d.id, ...d.data() });
-    });
-    onData(list);
-    if (onMeta) {
-      const pendingCount = snapshot.docs.filter((d) => d.metadata.hasPendingWrites).length;
-      onMeta({
-        fromCache: snapshot.metadata.fromCache,
-        pendingCount
+  const orders = collection(db, ordersPath);
+  const start = getLocalDateKey(new Date());
+  const feeds = [
+    query(orders, where("raw_date", ">=", start)),
+    query(orders, orderBy("created_at", "desc"), limit(50))
+  ];
+  const snapshots = [null, null];
+  const unsubscribe = feeds.map((feed, index) => onSnapshot(
+    feed, { includeMetadataChanges: true }, (snapshot) => {
+      snapshots[index] = snapshot;
+      if (snapshots.includes(null)) return;
+      const [current, recent] = snapshots;
+      // Use only the current feed for today's dated orders, including deletes.
+      const docs = [...current.docs, ...recent.docs.filter((item) => {
+        const day = item.get("raw_date");
+        return !day || day < start;
+      })];
+      const list = docs.map((item) => ({ id: item.id, ...item.data() }));
+      list.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      onData(list);
+      onMeta?.({
+        fromCache: snapshots.some((snap) => snap.metadata.fromCache),
+        pendingCount: docs.filter((item) => item.metadata.hasPendingWrites).length
       });
-    }
-  }, (err) => {
-    console.error("Orders listener error:", err);
-    if (onError) onError(err);
-  });
+    }, onError
+  ));
+  return () => unsubscribe.forEach((stop) => stop());
 }
 
 /**
@@ -145,13 +159,19 @@ export async function fetchOrdersByDateRange(user, isOwnerAccount, startDate, en
  * 2. Increments global customer queue count
  * 3. Updates pre-aggregated daily stats
  */
-export async function createOrderAtomic(user, isOwnerAccount, orderData) {
-  const { ordersPath, settingsDocRef, statsPath } = getStorePaths(user, isOwnerAccount);
+export async function createOrderAtomic(user, isOwnerAccount, orderData, onQueued) {
+  const { ordersPath, settingsDocRef, statsPath, preOrdersPath } = getStorePaths(user, isOwnerAccount);
   const newOrderRef = doc(collection(db, ordersPath));
   const batch = writeBatch(db);
 
   // 1. Write Order Doc
   batch.set(newOrderRef, orderData);
+  if (orderData.pre_order_id) {
+    const now = new Date().toISOString();
+    batch.update(doc(db, preOrdersPath, orderData.pre_order_id), {
+      status: "fulfilled", fulfilled_order_id: newOrderRef.id, fulfilled_at: now, updated_at: now
+    });
+  }
 
   // 2. Increment customer queue number
   batch.set(settingsDocRef, { customer_count: increment(1) }, { merge: true });
@@ -160,10 +180,7 @@ export async function createOrderAtomic(user, isOwnerAccount, orderData) {
   const itemsCount = (orderData.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 1), 0);
   prepareSaleStatsBatch(batch, statsPath, orderData.raw_date, orderData.total, itemsCount);
 
-  await commitOfflineSafe(batch.commit());
-
-  // Invalidate any cached entries for this date so fresh data is visible
-  invalidateDateCaches(ordersPath, orderData.raw_date);
+  await commitRegisterBatch(batch, ordersPath, orderData.raw_date, newOrderRef.id, onQueued);
 
   return newOrderRef.id;
 }
@@ -174,12 +191,19 @@ export async function createOrderAtomic(user, isOwnerAccount, orderData) {
  * 2. Decrements customer counter
  * 3. Reverses daily stats totals
  */
-export async function undoOrderAtomic(user, isOwnerAccount, orderId, orderData) {
-  const { ordersPath, settingsDocRef, statsPath } = getStorePaths(user, isOwnerAccount);
+export async function undoOrderAtomic(user, isOwnerAccount, orderId, orderData, onQueued) {
+  const { ordersPath, settingsDocRef, statsPath, preOrdersPath } = getStorePaths(user, isOwnerAccount);
   const batch = writeBatch(db);
 
   // 1. Delete order doc
   batch.delete(doc(db, ordersPath, orderId));
+  const preOrderId = orderData?.pre_order_id || orderData?.preOrder?.id;
+  if (preOrderId) {
+    batch.update(doc(db, preOrdersPath, preOrderId), {
+      status: "pending", fulfilled_order_id: null, fulfilled_at: null,
+      updated_at: new Date().toISOString(), last_undo_order_id: orderId
+    });
+  }
 
   // 2. Decrement customer count
   batch.set(settingsDocRef, { customer_count: increment(-1) }, { merge: true });
@@ -190,8 +214,7 @@ export async function undoOrderAtomic(user, isOwnerAccount, orderId, orderData) 
     prepareRollbackStatsBatch(batch, statsPath, orderData.raw_date, orderData.total, itemsCount);
   }
 
-  await commitOfflineSafe(batch.commit());
-  invalidateDateCaches(ordersPath, orderData?.raw_date);
+  await commitRegisterBatch(batch, ordersPath, orderData?.raw_date, orderId, onQueued);
 }
 
 /**

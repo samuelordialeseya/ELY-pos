@@ -88,19 +88,42 @@ service cloud.firestore {
     match /products/{document=**} {
       allow read, write: if isLegacyStoreUser();
     }
-    match /orders/{document=**} {
-      allow read, write: if isLegacyStoreUser();
+    // A second checkout must not replace a completed sale. An undo may only
+    // reopen the pre-order still linked to that sale, even after offline replay.
+    function validPreOrderUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      return (!changed.hasAny(['fulfilled_order_id']) || after.get('fulfilled_order_id', null) == null
+          || before.get('status', 'pending') == 'pending')
+        && (!changed.hasAny(['last_undo_order_id'])
+          || (before.get('status', '') == 'fulfilled'
+            && before.fulfilled_order_id == after.last_undo_order_id));
     }
-    match /app_settings/{document=**} {
+    match /orders/{document=**} {
+      allow read, create, update: if isLegacyStoreUser();
+      allow delete: if isLegacyStoreUser() && resource != null;
+    }
+    match /app_settings/{setting} {
       allow read, write: if isLegacyStoreUser();
+      match /{bucket}/{item}/{rest=**} {
+        allow read, create, delete: if isLegacyStoreUser();
+        allow update: if isLegacyStoreUser()
+          && (setting != 'pre_orders' || bucket != 'items' || validPreOrderUpdate());
+      }
     }
     match /daily_stats/{document=**} {
       allow read, write: if isLegacyStoreUser();
     }
 
     // Per-user subcollections: Isolated store data for any registered platform user
-    match /users/{userId}/{document=**} {
+    match /users/{userId} {
       allow read, write: if isUser(userId);
+      match /{bucket}/{item}/{rest=**} {
+        allow read, create: if isUser(userId);
+        allow delete: if isUser(userId) && (bucket != 'orders' || resource != null);
+        allow update: if isUser(userId) && (bucket != 'pre_orders' || validPreOrderUpdate());
+      }
     }
 
     // Top-level live delivery sessions:

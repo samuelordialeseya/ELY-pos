@@ -108,6 +108,9 @@ function PosTerminalShell({ toast, showToast }) {
     modalQtyStr,
     setModalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,
@@ -348,17 +351,38 @@ function PosTerminalShell({ toast, showToast }) {
     );
   }
 
+  const issue = registerWrites.find((row) => row.status !== "pending");
+  const waiting = registerWrites.filter((row) => row.status === "pending").length;
+  const receiptWrite = registerWrites.find((row) => row.id === completedReceiptModal?.id);
+  const undoFailed = registerWrites.some((row) => row.id === visibleUndo?.id && row.status === "failed");
   return (
-    <div className={`pos-layout${view !== "pos" ? " no-cart" : ""}`}>
+    <>
+    {isCheckingOut && <div className="register-busy" role="status">Saving transaction…</div>}
+    <div inert={isCheckingOut} className={`pos-layout${view !== "pos" ? " no-cart" : ""}`}>
       <PosSidebar
         storeName={storeName}
         view={view}
         setView={navigateView}
-        syncStatus={syncStatus}
+        syncStatus={issue ? { state: "review" } : waiting && syncStatus.isOnline
+          ? { ...syncStatus, state: "syncing", pendingCount: Math.max(waiting, syncStatus.pendingCount) }
+          : syncStatus}
         pendingPreOrderCount={pendingPreOrderCount}
       />
 
       <main className="main-viewport workspace-panels">
+        {issue ? (
+          <div role="alert" className="register-notice">
+            <span>{issue.action} {issue.status === "failed" ? "failed to sync" : "needs review"} · ₱{Number(issue.total).toFixed(2)} · {issue.id}
+              <br />Check order history before retrying.</span>
+            {issue.draft && <button type="button" onClick={() => {
+              restoreFailedSale(issue);
+              navigateView("pos");
+            }}>Restore cart</button>}
+            <button type="button" onClick={() => dismissWrite(issue.key)}>Reviewed</button>
+          </div>
+        ) : waiting > 0 && (
+          <div role="status" className="register-notice">{waiting} pending · Keep this tab open until synced.</div>
+        )}
         <PosHeader
           view={view}
           storeName={storeName}
@@ -531,12 +555,13 @@ function PosTerminalShell({ toast, showToast }) {
       />
 
       {/* Rollback Undo Banner */}
-      {visibleUndo && (
+      {visibleUndo && !undoFailed && (
         <div className="checkout-undo-banner" data-motion={undoMotion} inert={undoMotion === "closing"} role="status" aria-live="polite">
           <div className="undo-banner-left">
             <span className="undo-pulse-dot" aria-hidden="true" />
             <span className="undo-banner-text">
-              Order for <strong>{visibleUndo.customerName}</strong> completed{" "}
+              Order for <strong>{visibleUndo.customerName}</strong>{" "}
+              {registerWrites.find((row) => row.id === visibleUndo.id)?.status || "completed"}{" "}
               <span className="undo-banner-price">₱{visibleUndo.total?.toFixed(2)}</span>
             </span>
           </div>
@@ -564,7 +589,8 @@ function PosTerminalShell({ toast, showToast }) {
 
       {/* Completed Sale Receipt Modal */}
       <InstantReceiptModal
-        order={completedReceiptModal}
+        order={receiptWrite?.status === "failed" ? null : completedReceiptModal}
+        pendingSync={receiptWrite?.status === "pending"}
         onClose={() => setCompletedReceiptModal(null)}
         storeName={storeName}
         receiptConfig={receiptConfig}
@@ -628,6 +654,7 @@ function PosTerminalShell({ toast, showToast }) {
         </div>
       )}
     </div>
+    </>
   );
 }
 

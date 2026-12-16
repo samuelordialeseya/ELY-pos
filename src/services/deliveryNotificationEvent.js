@@ -37,21 +37,20 @@ export function changeDeliverySession(session, action, payload, now = Date.now()
 
   const stops = [...session.stops];
   stops[index] = next;
-  const name = next.customer_name?.trim();
-  const person = name && name !== "Customer" ? name.slice(0, 120) : `stop ${index + 1}`;
+  const stopLabel = `Stop ${index + 1}`;
   const delivered = stops.filter((stop) => stop.status === "Delivered").length;
   let body = `Stop ${index + 1} updated · ${fields.map((field) => fieldLabels[field]).join(", ")} changed`;
   let type = "edited";
   if (action === "rider-status") {
     if (next.status === "Pending") {
-      body = `Delivery for ${person} marked pending again`;
+      body = `${stopLabel} marked pending again`;
       type = "pending";
     } else if (delivered === stops.length) {
       const completion = stops.length === 1 ? "Trip complete" : `All ${stops.length} deliveries complete`;
-      body = `Delivered to ${person} · ${completion}`;
+      body = `${stopLabel} delivered · ${completion}`;
       type = "all-delivered";
     } else {
-      body = `Delivered to ${person} · ${delivered} of ${stops.length} complete`;
+      body = `${stopLabel} delivered · ${delivered} of ${stops.length} complete`;
       type = "delivered";
     }
   }
@@ -64,4 +63,14 @@ export function changeDeliverySession(session, action, payload, now = Date.now()
 export function deliveryAlertHash(sessionId, orderId, audience) {
   const route = audience === "pos" ? "delivery-progress" : "delivery";
   return `#${route}/${encodeURIComponent(sessionId)}${orderId ? `/${encodeURIComponent(orderId)}` : ""}`;
+}
+
+export function deliveryPushBody(type) {
+  switch (type) {
+    case "closed": return "The store closed this trip.";
+    case "all-delivered": return "All deliveries complete.";
+    case "pending": return "A stop was marked pending again.";
+    case "delivered": return "A stop was marked delivered.";
+    default: return "Delivery details changed. Open the trip to review.";
+  }
 }
