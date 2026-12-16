@@ -4052,7 +4052,7 @@ body {
 @media (max-width: 900px) and (min-width: 701px) {
   .pos-layout {
     grid-template-columns: 84px 1fr;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .pos-layout.no-cart {
@@ -4065,8 +4065,8 @@ body {
     grid-row: 1 / span 2;
     width: 84px;
     min-width: 84px;
-    height: 100vh;
-    height: 100dvh;
+    height: auto;
+    min-height: 0;
     padding: 18px 8px;
     display: flex;
     flex-direction: column;
@@ -4085,6 +4085,7 @@ body {
     grid-row: 2;
     width: 100%;
     height: auto;
+    min-height: min-content;
     max-height: 45vh;
     display: flex;
     flex-direction: column;
@@ -8113,6 +8114,10 @@ textarea,
 
   .bill-sidebar.mobile-cart-expanded {
     position: fixed;
+    grid-area: auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
     left: 0;
     right: 0;
     bottom: 0;
@@ -10260,4 +10265,26 @@ textarea,
   color: white;
   border: 0;
   border-radius: 10px;
+}
+
+/* Never let a transient notification intercept a receipt or drawer action. */
+.pos-layout .toast {
+  pointer-events: none;
+}
+body:has(.receipt-modal-overlay) .toast,
+.pos-layout:has(.checkout-undo-banner) .toast {
+  top: max(12px, env(safe-area-inset-top));
+  bottom: auto;
+}
+body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) .checkout-undo-banner {
+  display: none;
+}
+@media (max-width: 900px) {
+  .pos-layout .checkout-undo-banner {
+    bottom: calc(180px + env(safe-area-inset-bottom));
+  }
+  .pos-layout .toast {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+  }
 }

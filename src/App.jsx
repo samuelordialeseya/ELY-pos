@@ -555,7 +555,7 @@ function PosTerminalShell({ toast, showToast }) {
       />
 
       {/* Rollback Undo Banner */}
-      {visibleUndo && !undoFailed && (
+      {visibleUndo && !undoFailed && !completedReceiptModal && !weighInProduct && view === "pos" && (
         <div className="checkout-undo-banner" data-motion={undoMotion} inert={undoMotion === "closing"} role="status" aria-live="polite">
           <div className="undo-banner-left">
             <span className="undo-pulse-dot" aria-hidden="true" />

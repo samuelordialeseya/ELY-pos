@@ -387,7 +387,6 @@ export function CartProvider({ children, showToast }) {
 
     writeLock.current = true;
     setIsCheckingOut(true);
-    let queued = false;
     try {
       let createdId = "";
       if (isDemoMode) {
@@ -403,7 +402,6 @@ export function CartProvider({ children, showToast }) {
         setCompletedReceiptModal(demoOrd);
       } else {
         createdId = await createOrderAtomic(user, isOwnerAccount, newOrder, (commit, id) => {
-          queued = true;
           trackWrite(commit, id, "Sale", newOrder.total, {
             items: cartSnapshot, customer, address, deliveryNotes, preOrder: preOrderSnapshot
           });
@@ -443,11 +441,6 @@ export function CartProvider({ children, showToast }) {
         undoTimerRef.current = null;
       }, 15000);
 
-      if (queued) {
-        showToast("Sale queued. Check sync before leaving.");
-      } else {
-        showToast("Transaction Saved!");
-      }
     } catch (orderError) {
       showToast("Error: " + orderError.message);
     } finally {
