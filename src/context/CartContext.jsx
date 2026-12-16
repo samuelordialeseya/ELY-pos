@@ -143,7 +143,7 @@ export function CartProvider({ children, showToast }) {
   const addToCart = useCallback((product, rawQty) => {
     const roundedQty = roundWeight(rawQty);
     if (!roundedQty || roundedQty <= 0) {
-      showToast("Enter weight or quantity");
+      showToast("Enter weight or quantity", "warning");
       return;
     }
 
@@ -210,7 +210,7 @@ export function CartProvider({ children, showToast }) {
     if (!weighInProduct) return;
     const parsed = parseFloat(modalQtyStr);
     if (!parsed || parsed <= 0) {
-      showToast("Please enter a valid quantity or weight");
+      showToast("Please enter a valid quantity or weight", "warning");
       return;
     }
     addToCart(weighInProduct, parsed);
@@ -332,7 +332,7 @@ export function CartProvider({ children, showToast }) {
   const completeOrder = useCallback(async () => {
     if (writeLock.current || isCheckingOut) return;
     if (cart.length === 0) {
-      showToast("Cart is empty!");
+      showToast("Cart is empty!", "warning");
       return;
     }
 
@@ -340,7 +340,7 @@ export function CartProvider({ children, showToast }) {
       (item) => item.needs_weighing || !(Number(item.quantity) > 0)
     );
     if (firstUnweighed) {
-      showToast(`Weigh "${firstUnweighed.name}" on the scale first`);
+      showToast(`Weigh "${firstUnweighed.name}" on the scale first`, "warning");
       return;
     }
 
@@ -442,7 +442,7 @@ export function CartProvider({ children, showToast }) {
       }, 15000);
 
     } catch (orderError) {
-      showToast("Error: " + orderError.message);
+      showToast("Error: " + orderError.message, "error");
     } finally {
       writeLock.current = false;
       setIsCheckingOut(false);
@@ -468,7 +468,7 @@ export function CartProvider({ children, showToast }) {
   const restoreFailedSale = useCallback((issue) => {
     if (issue.status !== "failed" || !issue.draft || writeLock.current) return;
     if (cart.length || customer || address || deliveryNotes || activePreOrder) {
-      showToast("Finish the current cart before restoring a failed sale.");
+      showToast("Finish the current cart before restoring a failed sale.", "warning");
       return;
     }
     setCart(issue.draft.items);
@@ -477,14 +477,14 @@ export function CartProvider({ children, showToast }) {
     setDeliveryNotes(issue.draft.deliveryNotes);
     setActivePreOrder(issue.draft.preOrder);
     dismissWrite(issue.key);
-    showToast("Cart restored. Check order history before checking out again.");
+    showToast("Cart restored. Check order history before checking out again.", "warning");
   }, [cart, customer, address, deliveryNotes, activePreOrder, dismissWrite, showToast]);
 
   const handleUndoOrder = useCallback(async (orderId) => {
     const snapshot = undoBanner;
     if (!snapshot || snapshot.id !== orderId || writeLock.current) return;
     if (cart.length || customer || address || deliveryNotes || activePreOrder) {
-      showToast("Clear the new cart before restoring the previous sale.");
+      showToast("Clear the new cart before restoring the previous sale.", "warning");
       return;
     }
     writeLock.current = true;
@@ -515,12 +515,12 @@ export function CartProvider({ children, showToast }) {
         setActivePreOrder(snapshot.preOrder || null);
       }
       if (queued) {
-        showToast("Undo queued. Check sync before leaving.");
+        showToast("Undo queued. Check sync before leaving.", "warning");
       } else {
         showToast("Order Undone · Cart Restored");
       }
     } catch (err) {
-      showToast("Failed to undo order: " + err.message);
+      showToast("Failed to undo order: " + err.message, "error");
     } finally {
       writeLock.current = false;
       setIsCheckingOut(false);

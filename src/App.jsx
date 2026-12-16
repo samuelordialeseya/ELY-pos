@@ -1,7 +1,7 @@
 import "./App.css";
 import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
 import { setDoc } from "firebase/firestore";
-import { ArrowCounterClockwise, X, CheckCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, X, CheckCircle, WarningCircle, XCircle } from "@phosphor-icons/react";
 
 import { useAuth } from "./context/AuthContext";
 import { StoreProvider, useStore } from "./context/StoreContext";
@@ -287,7 +287,7 @@ function PosTerminalShell({ toast, showToast }) {
       `Delivery_List_${filterDate}.png`,
       {
         onSuccess: (msg) => showToast(msg || "Manifest Saved"),
-        onError: (err) => showToast("Save failed: " + err)
+        onError: (err) => showToast("Save failed: " + err, "error")
       }
     );
   }, [filterDate, showToast]);
@@ -367,6 +367,7 @@ function PosTerminalShell({ toast, showToast }) {
           ? { ...syncStatus, state: "syncing", pendingCount: Math.max(waiting, syncStatus.pendingCount) }
           : syncStatus}
         pendingPreOrderCount={pendingPreOrderCount}
+        showToast={showToast}
       />
 
       <main className="main-viewport workspace-panels">
@@ -646,11 +647,24 @@ function PosTerminalShell({ toast, showToast }) {
 
       {/* Global Toast */}
       {visibleToast && (
-        <div className="toast" data-motion={toastMotion} inert={toastMotion === "closing"} role="status" aria-live="polite">
-          <div className="toast-icon-wrap" aria-hidden="true">
-            <CheckCircle size={15} weight="fill" className="toast-icon" />
-          </div>
-          <span className="toast-text">{visibleToast}</span>
+        <div
+          key={visibleToast.id}
+          className={`toast toast-${visibleToast.tone}`}
+          data-motion={toastMotion}
+          inert={toastMotion === "closing"}
+          role={visibleToast.tone === "error" ? "alert" : "status"}
+          aria-live={visibleToast.tone === "error" ? "assertive" : "polite"}
+        >
+          <span className="toast-icon-wrap" aria-hidden="true">
+            {visibleToast.tone === "error" ? (
+              <XCircle size={18} weight="fill" className="toast-icon" />
+            ) : visibleToast.tone === "warning" ? (
+              <WarningCircle size={18} weight="fill" className="toast-icon" />
+            ) : (
+              <CheckCircle size={18} weight="fill" className="toast-icon" />
+            )}
+          </span>
+          <span className="toast-text">{visibleToast.message}</span>
         </div>
       )}
     </div>

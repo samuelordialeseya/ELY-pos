@@ -208,9 +208,18 @@ The form language is friendly, approachable, and ergonomic:
 - **Interaction:** The whole card is the tap target and presses down to `scale(.97)`. Checkout remains the loudest action.
 
 ### Navigation Items
-- **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`).
+- **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`) on desktop.
 - **Icon Box:** Distinct 38x38px gradient square with `11px` radius and inner glass highlight (`inset 0 1px 0 rgba(255, 255, 255, 0.4)`).
-- **Active State:** Text color switches to `#111827`, background takes subtle `#F3F4F6` tint, icon box springs slightly.
+- **Active State:** Text `#0369A1` (not pale cyan, which fails contrast), background `#E0F2FE`, icon box fills brand blue.
+- **iPad rail (701–1220px):** 72px items, icon above a sentence-case `11px` label: Dashboard, POS, Pre-orders, Catalog, History, Delivery. No uppercase abbreviations.
+- **Phone (≤700px):** A 64px top tab bar where all six sections and Settings fit without scrolling down to 320px wide. The logo is hidden there to make room.
+- **Sync status:** A button, never a hover-only tooltip. On the iPad rail it shows its word (Synced, Offline, Syncing, Sandbox, Review); tapping it explains the state in plain language. On a phone it appears only when something needs attention (Offline, Syncing, Review).
+
+### Notifications
+- **One at a time,** bottom-centre on landscape iPad and top-centre when the receipt, undo banner or phone layout needs the bottom.
+- **Tone sets the icon and how long it stays:** success (green check, 2.2s), warning (amber, 3.5s, for things the cashier must fix such as "Weigh it first"), error (red, dark red background, 6s, announced as an alert).
+- **Priority:** a lower-priority message never replaces a higher one; it waits its turn. A "Cart cleared" can't wipe out "Save failed".
+- **Call:** `showToast(message, "warning" | "error")`; success is the default.
 
 ### Digital Receipt Card
 - **Structure:** Clean thermal-style paper card (`#FFFFFF`) with dashed divider borders, dark brand header, itemized breakdown, and high-visibility total footer.

@@ -10513,3 +10513,258 @@ body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) 
     bottom: auto;
   }
 }
+
+/* =============================================
+   PHASE 5: NAVIGATION, NOTIFICATIONS, POLISH
+   ============================================= */
+
+/* Notifications: one at a time, coloured by how serious they are. */
+.toast,
+.toast-notification {
+  white-space: normal;
+  text-wrap: balance;
+  border-radius: 20px;
+  padding: 10px 18px 10px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+}
+
+.toast-icon-wrap {
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.toast-icon {
+  filter: none;
+}
+
+.toast-success .toast-icon { color: #34d399; }
+.toast-warning .toast-icon { color: #fbbf24; }
+.toast-error .toast-icon { color: #f87171; }
+
+.toast.toast-error {
+  background: rgba(69, 10, 10, 0.94);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.toast.toast-warning {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+/* Active page reads clearly: darker blue text instead of pale cyan. */
+.nav-item.active {
+  color: #0369a1;
+}
+
+/* Sync status is a real button so it can be tapped for an explanation. */
+.sidebar-status-pill {
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.sidebar-status-text {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* iPad rail (701–1220px): sentence-case labels, and the sync status keeps its word. */
+@media (max-width: 1220px) and (min-width: 701px) {
+  .nav-item {
+    width: 72px;
+  }
+
+  .nav-label-ipad {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #475569;
+    line-height: 1.1;
+  }
+
+  .nav-item.active {
+    background: #e0f2fe;
+  }
+
+  .nav-item.active .nav-label-ipad {
+    color: #0369a1;
+    font-weight: 700;
+  }
+
+  .sidebar-status-pill {
+    flex-direction: column;
+    gap: 2px;
+    width: 64px;
+    min-height: 44px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    position: relative;
+  }
+
+  .sidebar-status-text {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .sidebar-status-pill .sync-pending-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+}
+
+/* Phone (≤700px): a top tab bar where every section fits on screen. */
+@media (max-width: 700px) {
+  .pos-layout,
+  .pos-layout.no-cart {
+    grid-template-rows: 64px 1fr auto !important;
+  }
+
+  .pos-layout.no-cart {
+    grid-template-rows: 64px 1fr !important;
+  }
+
+  .sidebar {
+    padding: 0 6px;
+    gap: 2px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .nav-links {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .nav-item {
+    flex: 1 1 0;
+    min-width: 46px;
+    max-width: 72px;
+    width: auto;
+    height: 56px;
+    min-height: 0;
+    padding: 4px 1px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+
+  .nav-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .nav-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .nav-text {
+    display: none;
+  }
+
+  .nav-label-ipad {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    text-transform: none;
+    color: #475569;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-item.active {
+    background: #e0f2fe;
+  }
+
+  .nav-item.active .nav-label-ipad {
+    color: #0369a1;
+    font-weight: 700;
+  }
+
+  .nav-preorder-badge {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+    font-size: 10.5px;
+    margin-left: 0;
+  }
+
+  .sidebar-footer {
+    flex: none;
+    flex-direction: row;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+
+  /* Only problems earn space on a phone; the demo and synced states are
+     already clear from the header. */
+  .sidebar-status-pill:is(.sync-synced, .sync-demo, .sync-cached) {
+    display: none;
+  }
+
+  .sidebar-status-pill {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    position: relative;
+  }
+
+  .sidebar-status-text {
+    display: none;
+  }
+
+  .sidebar-settings-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Calmer header: hairline borders only, no stacked drop shadows. */
+.pos-layout :is(.btn-help-icon, .info-pill, .delivery-alert-trigger, .pos-catalog-count,
+  .cat-filter-btn, .pos-search-box, .demo-indicator-pill) {
+  box-shadow: none;
+}
+
+.pos-layout .cat-filter-btn.active {
+  box-shadow: 0 2px 8px -2px rgba(2, 132, 199, 0.45);
+}
+
+/* Smallest phones (≤360px): trim widths so the six tabs and Settings never overlap. */
+@media (max-width: 360px) {
+  .sidebar {
+    padding: 0 4px;
+  }
+
+  .nav-item {
+    min-width: 42px;
+  }
+
+  .sidebar-settings-btn {
+    width: 40px;
+  }
+}

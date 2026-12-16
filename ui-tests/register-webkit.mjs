@@ -58,6 +58,19 @@ try {
   assert.equal(await page.locator(".delivery-alert-trigger").getAttribute("aria-expanded"), "false");
   await resize(1024, 768);
   console.log("Delivery alerts and header spacing passed");
+  for (const width of [390, 320]) {
+    await resize(width, 844);
+    const nav = await page.evaluate(() => {
+      const bar = document.querySelector(".sidebar").getBoundingClientRect();
+      const boxes = [...document.querySelectorAll(".nav-item, .sidebar-settings-btn")].map(el => el.getBoundingClientRect());
+      const onScreen = boxes.every(b => b.left >= 0 && b.right <= innerWidth + 0.5 && b.top >= bar.top && b.bottom <= bar.bottom + 0.5);
+      const overlap = boxes.some((b, i) => boxes.slice(i + 1).some(c => b.left < c.right - 0.5 && c.left < b.right - 0.5));
+      return { count: boxes.length, onScreen, overlap };
+    });
+    assert.ok(nav.count === 7 && nav.onScreen && !nav.overlap, "Phone tabs at " + width + ": " + JSON.stringify(nav));
+  }
+  await resize(1024, 768);
+  console.log("Phone tab bar fits every section");
   async function checkTargets(selector) {
     const sizes = await page.locator(selector).evaluateAll(nodes =>
       nodes.filter(el => el.offsetWidth).map(el => [el.className, el.offsetWidth, el.offsetHeight])

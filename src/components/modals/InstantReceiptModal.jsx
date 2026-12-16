@@ -106,7 +106,7 @@ export default function InstantReceiptModal({
           if (showToast) showToast(msg || "Receipt Saved!");
         },
         onError: (err) => {
-          if (showToast) showToast("Save failed: " + err);
+          if (showToast) showToast("Save failed: " + err, "error");
         }
       });
     } finally {

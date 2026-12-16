@@ -86,7 +86,7 @@ export default function ClosingSummaryModal({
             if (showToast) showToast(msg || `${reportName} Saved!`);
           },
           onError: (err) => {
-            if (showToast) showToast("Save failed: " + err);
+            if (showToast) showToast("Save failed: " + err, "error");
           }
         }
       );

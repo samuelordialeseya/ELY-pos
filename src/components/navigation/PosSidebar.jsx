@@ -27,13 +27,13 @@ function getSyncPillConfig(syncStatus) {
   const state = syncStatus?.state || "synced";
   const pending = syncStatus?.pendingCount || 0;
   const lastSyncStr = syncStatus?.lastSyncedAt
-    ? `Last synced ${syncStatus.lastSyncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+    ? `Last update ${syncStatus.lastSyncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
     : "";
 
   switch (state) {
     case "review":
-      return { cls: "sync-offline", label: "Review", Icon: Database, spin: false,
-        badge: 0, title: "Check transaction history before retrying" };
+      return { cls: "sync-offline", label: "Review", Icon: Database, spin: false, tone: "warning",
+        badge: 0, title: "A sale needs checking. Open History before retrying." };
     case "demo":
       return {
         cls: "sync-demo",
@@ -41,7 +41,7 @@ function getSyncPillConfig(syncStatus) {
         Icon: Flask,
         spin: false,
         badge: 0,
-        title: "Demo Sandbox Mode (local sample data, no cloud writes)"
+        title: "Demo mode: sample data only. Nothing is saved to the cloud."
       };
     case "offline":
       return {
@@ -49,10 +49,11 @@ function getSyncPillConfig(syncStatus) {
         label: "Offline",
         Icon: WifiSlash,
         spin: false,
+        tone: "warning",
         badge: pending,
         title: pending > 0
-          ? `Offline · ${pending} pending ${pending === 1 ? "change" : "changes"} queued locally`
-          : "Offline · Orders save locally and sync automatically once online"
+          ? `Offline. ${pending} ${pending === 1 ? "change is" : "changes are"} saved on this device and will upload when the internet is back.`
+          : "Offline. Sales save on this device and upload when the internet is back."
       };
     case "syncing":
       return {
@@ -61,7 +62,7 @@ function getSyncPillConfig(syncStatus) {
         Icon: ArrowsClockwise,
         spin: true,
         badge: pending,
-        title: `Syncing ${pending} local ${pending === 1 ? "change" : "changes"} to cloud`
+        title: `Uploading ${pending} saved ${pending === 1 ? "change" : "changes"} to the cloud.`
       };
     case "cached":
       return {
@@ -71,8 +72,8 @@ function getSyncPillConfig(syncStatus) {
         spin: false,
         badge: 0,
         title: lastSyncStr
-          ? `Serving from local cache · ${lastSyncStr}`
-          : "Serving data from local IndexedDB cache"
+          ? `Showing data saved on this device. ${lastSyncStr}`
+          : "Showing data saved on this device."
       };
     case "synced":
     default:
@@ -82,7 +83,7 @@ function getSyncPillConfig(syncStatus) {
         Icon: CloudCheck,
         spin: false,
         badge: 0,
-        title: lastSyncStr ? `Cloud connected · ${lastSyncStr}` : "Cloud connected and up to date"
+        title: lastSyncStr ? `All sales are saved to the cloud. ${lastSyncStr}` : "All sales are saved to the cloud."
       };
   }
 }
@@ -92,7 +93,8 @@ export default function PosSidebar({
   view,
   setView,
   syncStatus,
-  pendingPreOrderCount = 0
+  pendingPreOrderCount = 0,
+  showToast
 }) {
   const pill = getSyncPillConfig(syncStatus);
   const SyncIcon = pill.Icon;
@@ -116,7 +118,7 @@ export default function PosSidebar({
         >
           <span className="nav-icon"><SquaresFour size={20} weight="bold" /></span>
           <span className="nav-text">Dashboard</span>
-          <span className="nav-label-ipad">Dash</span>
+          <span className="nav-label-ipad">Dashboard</span>
         </button>
         <button
           type="button"
@@ -140,7 +142,7 @@ export default function PosSidebar({
         >
           <span className="nav-icon"><CalendarCheck size={20} weight="bold" /></span>
           <span className="nav-text">Pre-Orders</span>
-          <span className="nav-label-ipad">Pre-Ord</span>
+          <span className="nav-label-ipad">Pre-orders</span>
           {pendingPreOrderCount > 0 && (
             <span className="nav-preorder-badge">{pendingPreOrderCount}</span>
           )}
@@ -183,13 +185,20 @@ export default function PosSidebar({
         </button>
       </nav>
       <div className="sidebar-footer">
-        <div className={`sidebar-status-pill ${pill.cls}`} title={pill.title}>
-          <SyncIcon size={14} weight="bold" className={pill.spin ? "sync-spin" : ""} />
+        {/* A button, not a hover tooltip: tapping it says what the status means. */}
+        <button
+          type="button"
+          className={`sidebar-status-pill ${pill.cls}`}
+          title={pill.title}
+          aria-label={`Sync status: ${pill.title}`}
+          onClick={() => showToast?.(pill.title, pill.tone)}
+        >
+          <SyncIcon size={16} weight="bold" className={pill.spin ? "sync-spin" : ""} />
           <span className="sidebar-status-text">{pill.label}</span>
           {pill.badge > 0 && (
             <span className="sync-pending-badge">{pill.badge}</span>
           )}
-        </div>
+        </button>
         <button
           type="button"
           className="sidebar-settings-btn"

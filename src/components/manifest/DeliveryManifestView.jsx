@@ -145,7 +145,7 @@ export default function DeliveryManifestView({
       }
     } catch (err) {
       if (showToast) {
-        showToast("Could not create rider link: " + err.message);
+        showToast("Could not create rider link: " + err.message, "error");
       }
     } finally {
       setIsCreatingSession(false);
@@ -160,7 +160,7 @@ export default function DeliveryManifestView({
       if (showToast) showToast("Rider link copied!");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      if (showToast) showToast("Copy failed — select link manually");
+      if (showToast) showToast("Copy failed — select link manually", "warning");
     }
   };
 
@@ -191,7 +191,7 @@ export default function DeliveryManifestView({
       await endDeliverySession(activeSession.id);
       if (showToast) showToast("Live rider session closed");
     } catch (err) {
-      if (showToast) showToast("Could not close session: " + err.message);
+      if (showToast) showToast("Could not close session: " + err.message, "error");
     } finally {
       setIsEndingSession(false);
     }

@@ -433,7 +433,7 @@ export function StoreProvider({ children, showToast }) {
       await addProductRecord(user, isOwnerAccount, productData);
       showToast("Added to Inventory");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -447,7 +447,7 @@ export function StoreProvider({ children, showToast }) {
       await updateProductRecord(user, isOwnerAccount, id, updates);
       showToast("Updated!");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -461,7 +461,7 @@ export function StoreProvider({ children, showToast }) {
       await deleteProductRecord(user, isOwnerAccount, id);
       showToast("Deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -477,7 +477,7 @@ export function StoreProvider({ children, showToast }) {
       setPastDateOrders((prev) => prev.filter((o) => o.id !== orderId));
       showToast("Order Deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -511,14 +511,14 @@ export function StoreProvider({ children, showToast }) {
       showToast("Status Updated");
     } catch (err) {
       pendingSessionMirrorRef.current.delete(orderId);
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
 
   const handleUpdateOrderDetails = useCallback(async (orderId, updates, rawDate) => {
     const trimmedName = String(updates?.customer_name || "").trim();
     if (!orderId || !trimmedName) {
-      showToast("Customer name is required");
+      showToast("Customer name is required", "warning");
       return null;
     }
 
@@ -564,7 +564,7 @@ export function StoreProvider({ children, showToast }) {
       showToast("Order details updated");
       return normalizedUpdates;
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
       return null;
     }
   }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
@@ -622,7 +622,7 @@ export function StoreProvider({ children, showToast }) {
       showToast(existingId ? "Pre-order updated" : "Pre-order saved");
       return savedId;
     } catch (err) {
-      showToast("Error saving pre-order: " + err.message);
+      showToast("Error saving pre-order: " + err.message, "error");
       return null;
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
@@ -638,7 +638,7 @@ export function StoreProvider({ children, showToast }) {
       await deletePreOrderRecord(user, isOwnerAccount, preOrderId);
       showToast("Pre-order deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 

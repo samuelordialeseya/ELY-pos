@@ -23,7 +23,7 @@ export function useSalesReport(showToast) {
       const provisional = !isDemoMode && (report.provisional || syncStatus.state !== "synced" || registerWrites.length > 0);
       setSummary({ ...report, provisional });
     } catch {
-      showToast("Could not load that day’s sales. Check your connection and try again.");
+      showToast("Could not load that day’s sales. Check your connection and try again.", "error");
     } finally {
       setLoading(false);
     }
