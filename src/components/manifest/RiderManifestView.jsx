@@ -16,6 +16,7 @@ import {
   formatDeliveryAddress,
   isDemoSessionId
 } from "../../services/deliverySessionService";
+import { deliveryAmounts } from "../../services/deliveryStopStatus";
 import { formatPeso } from "../../utils/themeUtils";
 import { localDeliveryEnabled } from "../../firebaseClient";
 import DeliveryAlerts, { DeliveryPushSetting } from "./DeliveryAlerts";
@@ -157,7 +158,7 @@ function RiderTrip({ sessionId, targetOrderId, closed, setClosed, demo }) {
   const totalStops = stops.length;
   const deliveredStops = stops.filter((s) => s.status === "Delivered").length;
   const progressPct = totalStops > 0 ? Math.round((deliveredStops / totalStops) * 100) : 0;
-  const totalCollectibles = stops.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const amounts = deliveryAmounts(stops);
 
   return (
     <>
@@ -184,7 +185,7 @@ function RiderTrip({ sessionId, targetOrderId, closed, setClosed, demo }) {
                 <strong>{deliveredStops}</strong> of <strong>{totalStops}</strong> stops delivered
               </span>
               <span className="rider-total-collectible">
-                Total: {formatPeso(totalCollectibles)}
+                Remaining: {formatPeso(amounts.remaining)}<br />Trip total: {formatPeso(amounts.total)}
               </span>
             </div>
             <div className="rider-progress-track" aria-hidden="true">

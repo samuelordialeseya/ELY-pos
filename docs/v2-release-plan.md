@@ -33,7 +33,23 @@ Keep production locked. All agent work stays local. The owner controls any futur
   the database. Confirm the result and totals before dismissing it.
 - Today includes all dated sales since the register opened that day, including earlier sales from
   other registers. Recent Orders is a bounded view across dates. Use the date picker for older days.
-  Clear search and type filters before a full Z-reading. Confirm the register is online and synced.
+  The Z-reading covers the entire selected day regardless of search or fulfillment filters.
+  Recent Orders offers today's Z-reading. Export Filtered Journal uses the visible filters.
+  Weekly and monthly results are sales summaries. Treat an unverified preview as incomplete
+  until the register is synced, pending sales are reconciled and the report is reopened.
+- Select All Pending excludes completed orders. Expand Delivered to undo a status. Remaining
+  is the value of undelivered stops on that trip. It does not confirm payments received.
+- Check the portrait cart drawer and the receipt footer on the store iPad. Done should leave
+  the sale intact. Only an explicit Undo should restore the cart.
+
+## Local WebKit regression check
+
+With Playwright and its WebKit browser installed, set DELIVERY_PLAYWRIGHT_PATH to the local
+Playwright package directory if it is outside the checkout. In a separate PowerShell terminal
+set $env:VITE_DELIVERY_LOCAL = "true" and run
+`npm run dev -- --host 127.0.0.1 --port 5279 --strictPort`. Run
+`node ui-tests/register-webkit.mjs` from the project root. The test uses a fresh demo context,
+blocks external HTTP requests and checks checkout, reports and delivery with synthetic records.
 
 ## Device and data checks still required
 

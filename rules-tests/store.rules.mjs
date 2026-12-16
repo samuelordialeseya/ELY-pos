@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({ db: null }));
 vi.mock("../src/firebaseClient.js", () => ({ get db() { return state.db; } }));
 import { createOrderAtomic, undoOrderAtomic, fetchOrdersByDate, fetchOrdersByDateRange, listenToActiveOrders } from "../src/services/orderService.js";
 import { getLocalDateKey } from "../src/data/demoSeed.js";
-import { computeClosingSummary } from "../src/services/statsService.js";
+import { computeDailyClosing, readPastClosing } from "../src/services/statsService.js";
 
 import { savePreOrderRecord, markPreOrderFulfilled, reopenPreOrderRecord, buildBuyingSummary } from "../src/services/preOrderService.js";
 
@@ -133,6 +133,29 @@ it("reconnects once, rejects a missing pre-order and queues undo without a secon
   expect((await getDoc(doc(owner, "orders", id))).exists()).toBe(false);
 });
 
+it("closes the selected day across fulfillment types and labels an offline result as provisional", async () => {
+  const account = { uid: "closing" };
+  const db = env.authenticatedContext(account.uid).firestore();
+  state.db = db;
+  const orders = [
+    { raw_date: day, total: 913, order_type: "pos" },
+    { raw_date: day, total: 982, order_type: "delivery" },
+    { raw_date: "2026-12-09", total: 100, order_type: "pos" }
+  ];
+  for (const [i, order] of orders.entries()) {
+    await setDoc(doc(db, "users/closing/orders", String(i)), order);
+  }
+  const expected = { revenue: 1895, txCount: 2, walkInRevenue: 913, deliveryRevenue: 982 };
+  expect(computeDailyClosing(orders, day)).toMatchObject(expected);
+  expect(await readPastClosing(account, false, day)).toMatchObject({ ...expected, provisional: false });
+  await disableNetwork(db);
+  try {
+    expect(await readPastClosing(account, false, day)).toMatchObject({ ...expected, provisional: true });
+  } finally {
+    await enableNetwork(db);
+  }
+});
+
 it("reconciles a 60-sale day with the live register, history and Z-reading", async () => {
   const account = { uid: "busy-day" };
   const db = env.authenticatedContext(account.uid).firestore();
@@ -151,7 +174,7 @@ it("reconciles a 60-sale day with the live register, history and Z-reading", asy
       stop = listenToActiveOrders(account, false, resolve, reject);
     });
     expect(new Set(live.map((row) => row.id)).size).toBe(60);
-    const report = computeClosingSummary(live);
+    const report = computeDailyClosing(live, today);
     expect(report).toMatchObject({ txCount: 60, revenue: 735, itemsSold: 75, deliveryCount: 30 });
     expect(await fetchOrdersByDate(account, false, today)).toHaveLength(60);
     const stats = await getDoc(doc(db, "users/busy-day/daily_stats", today));

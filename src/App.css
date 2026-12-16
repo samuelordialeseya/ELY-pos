@@ -1651,6 +1651,38 @@
   padding-right: 5px;
 }
 
+.completed-stops {
+  grid-column: 1 / -1;
+  color: #475569;
+  font-size: 13px;
+  border-top: 1px solid #e2e8f0;
+}
+.completed-stops summary {
+  padding: 14px 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.completed-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.completed-stop p {
+  margin: 3px 0 0;
+}
+.orders-report-scope {
+  margin: 0 0 10px;
+  color: #475569;
+  font-size: 13px;
+}
+.orders-screen .orders-export-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
 .order-sel-card {
   display: flex;
   flex-direction: column;
@@ -8252,6 +8284,8 @@ textarea,
 
 .rider-progress-meta {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
@@ -8259,6 +8293,7 @@ textarea,
 }
 
 .rider-total-collectible {
+  text-align: right;
   font-weight: 800;
   color: #0f172a;
 }

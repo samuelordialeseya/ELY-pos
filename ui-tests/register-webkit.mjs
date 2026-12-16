@@ -1,0 +1,99 @@
+// See docs/v2-release-plan.md. Only the local demo can be reached by this browser.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { webkit } = require(process.env.DELIVERY_PLAYWRIGHT_PATH || "playwright");
+const origin = "http://127.0.0.1:5279";
+const browser = await webkit.launch({ headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true,
+    serviceWorkers: "block", reducedMotion: "reduce"
+  });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    const local = url.origin === origin && !/^\/(google\.firestore|identitytoolkit|securetoken|v1\/projects|api\/)/.test(url.pathname);
+    return local ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => localStorage.setItem("elypos_is_demo", "true"));
+  const tap = selector => page.locator(selector).first().tap();
+  const text = label => page.getByText(label, { exact: true }).last().tap();
+  const navigate = name => tap('[aria-label^="' + name + '"]');
+  const resize = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
+  async function center(selector) {
+    const point = await page.locator(selector).last().evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      return el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+    });
+    assert.ok(point, selector + " obscured at " + JSON.stringify(page.viewportSize()));
+    return point;
+  }
+
+  await page.goto(origin + "/#app");
+  await navigate("Point of Sale");
+  await tap(".btn-card-add");
+  await tap(".weighin-preset-chip");
+  await tap(".weighin-confirm-btn");
+  for (const [w, h] of [[768, 1024], [820, 1180], [834, 1194], [390, 844]]) {
+    await resize(w, h);
+    await center(".mobile-cart-toggle-pill");
+    await center(".btn-checkout");
+    await tap(".mobile-cart-toggle-pill");
+    await tap(".btn-close-mobile-cart");
+  }
+  await resize(1024, 768);
+  await tap(".btn-checkout");
+  await page.locator(".receipt-footer-btn-group").waitFor();
+  // Check after the former success toast would have faded, inside the 15s undo window.
+  await page.waitForTimeout(3100);
+  for (const [w, h] of [[1180, 820], [1194, 834], [1366, 1024], [820, 1180], [390, 844], [1024, 768]]) {
+    await resize(w, h);
+    await center(".receipt-footer-btn-group button");
+  }
+  const done = await center(".receipt-footer-btn-group button");
+  await page.touchscreen.tap(done.x, done.y);
+  await page.locator(".cart-empty-state").waitFor();
+  await tap(".btn-undo-checkout");
+  await page.locator(".bill-sidebar").getByText("Avocado Davao").waitFor();
+  console.log("Cart, receipt and explicit undo passed");
+
+  await navigate("Transaction");
+  await text("For Delivery");
+  assert.match(await page.locator(".kpi-sales").innerText(), /982\.00/);
+  await page.locator(".orders-search-box input").fill("Maria");
+  await text("Z-Reading");
+  assert.match(await page.locator("#z-reading-sheet").innerText(), /1,895\.00/);
+  await page.keyboard.press("Escape");
+  await navigate("Dashboard");
+  await page.locator("#dashboard-timeframe").selectOption("week");
+  await text("Sales Summary");
+  assert.doesNotMatch(await page.locator("#z-reading-sheet").innerText(), /Z-READING|Shift Window/);
+  await page.keyboard.press("Escape");
+  console.log("Full-day and period reports passed");
+
+  await navigate("Delivery Manifests");
+  await text("Select All Pending");
+  assert.match(await page.locator(".manifest-total-line").innerText(), /649\.00/);
+  await tap(".completed-stops summary");
+  await tap(".completed-stop button");
+  await text("Select All Pending");
+  await tap(".btn-start-rider-link");
+  const url = new URL(await page.locator(".delivery-session-panel input").inputValue());
+  assert.equal(url.origin, origin);
+  assert.match(url.hash, /^#delivery\/demo-/);
+  await page.goto(url.href);
+  await resize(390, 844);
+  await tap(".rider-delivered-btn");
+  const amounts = await page.locator(".rider-total-collectible").innerText();
+  assert.match(amounts, /Remaining: .(333|649)\.00/);
+  assert.match(amounts, /Trip total: .982\.00/);
+  console.log("Pending selection, reopening and rider totals passed");
+} finally {
+  await browser.close();
+}
