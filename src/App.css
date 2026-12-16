@@ -2859,22 +2859,25 @@ body {
   touch-action: pan-y pinch-zoom;
 }
 
-/* Product card: name, price and one cart indicator. Large type for an older
-   cashier; the whole card is the tap target, so there is no separate Add bar. */
+/* Product card, Apple-style: white tile lifted by a hairline ring and a soft
+   shadow, tinted category pill, large name and price for an older cashier.
+   The whole card is the tap target. */
 .food-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 120px;
-  padding: 14px 12px 12px 14px;
+  gap: 8px;
+  min-height: 150px;
+  padding: 12px 12px 12px 14px;
   text-align: left;
   font: inherit;
   color: inherit;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 0;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 6px 16px -8px rgba(15, 23, 42, 0.12);
   position: relative;
   box-sizing: border-box;
   cursor: pointer;
@@ -2885,31 +2888,91 @@ body {
   touch-action: manipulation;
   contain: layout style paint;
   content-visibility: auto;
-  contain-intrinsic-size: auto 120px;
+  contain-intrinsic-size: auto 150px;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 /* Only fine pointer (desktop mouse/trackpad) triggers hover feedback.
-   Touch devices (iPad/tablets) skip hover transitions so scrolling stays smooth. */
+   Touch devices (iPad/tablets) skip hover so scrolling stays smooth. */
 @media (hover: hover) and (pointer: fine) {
-  .food-card {
-    transition: box-shadow 0.18s ease, border-color 0.18s ease;
-  }
-
   .food-card:hover {
-    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.12);
-    border-color: #cbd5e1;
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 2px 4px rgba(15, 23, 42, 0.05),
+      0 12px 24px -10px rgba(15, 23, 42, 0.18);
   }
 }
 
 .food-card:active {
-  transform: scale(0.98);
-  background: #f8fafc;
-  transition: transform 0.06s ease;
+  transform: scale(0.97);
+  transition: transform 0.08s ease;
+}
+
+.food-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.card-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.card-cat-pill.tone-fruits { background: #fff4e5; color: #c2410c; }
+.card-cat-pill.tone-vegetables { background: #e8f7ee; color: #15803d; }
+.card-cat-pill.tone-roots { background: #fbf3dd; color: #a16207; }
+.card-cat-pill.tone-general { background: #eef2f7; color: #475569; }
+
+.card-cat-pill > * {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Once in the cart, the category pill shrinks to its icon so both pills fit. */
+.food-card.is-in-cart .card-cat-label {
+  display: none;
+}
+
+.food-card.is-in-cart .card-cat-pill {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.card-cart-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px -1px rgba(2, 132, 199, 0.45);
+  isolation: isolate;
 }
 
 .food-name {
   font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.2px;
   color: #0f172a;
   line-height: 1.25;
   display: -webkit-box;
@@ -2924,7 +2987,7 @@ body {
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  min-height: 32px;
+  margin-top: auto;
 }
 
 .food-price {
@@ -2935,59 +2998,58 @@ body {
 }
 
 .price-amount {
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.2px;
-  line-height: 1.15;
   white-space: nowrap;
   isolation: isolate;
 }
 
+.price-currency {
+  font-size: 15px;
+  font-weight: 600;
+  margin-right: 1px;
+}
+
+.price-cents {
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .price-unit {
   font-size: 14px;
-  font-weight: 600;
-  color: #475569;
+  font-weight: 500;
+  color: #64748b;
 }
 
 .card-add-icon {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary-light);
-  color: #0369a1;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* In cart: tinted card, solid outline and a clear quantity badge. */
+/* In cart: soft blue wash, blue ring, and the add button fills in. */
 .food-card.is-in-cart {
-  background: #f0f9ff;
-  border-color: #0284c7;
-  box-shadow: inset 0 0 0 1px #0284c7;
+  background: #f3f9fe;
+  box-shadow:
+    0 0 0 2px #0284c7,
+    0 6px 16px -8px rgba(2, 132, 199, 0.35);
 }
 
-.card-cart-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: #0369a1;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  font-size: 14px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  text-align: center;
-  isolation: isolate;
+.food-card.is-in-cart .card-add-icon {
+  background: #0284c7;
+  color: #ffffff;
 }
 
 /* Cart quantity chip: tap to open the keypad. 44px hit area, 32px drawn. */

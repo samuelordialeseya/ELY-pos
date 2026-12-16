@@ -200,11 +200,12 @@ The form language is friendly, approachable, and ergonomic:
 - **Scale Stepper Inputs:** Integrated alongside produce cards with unit suffix placeholder (`kg`, `pc`, `pack`).
 
 ### Product Food Cards
-- **Structure:** White container (`#FFFFFF`), radius `16px`, border `1px solid #E2E8F0`, a very soft 1–2px shadow, about 120px tall. Three columns on a landscape iPad, two on a phone (`minmax(168px, 1fr)`).
-- **Content:** Product name (up to two lines), then price with the unit on a small line beneath (`₱150.00` / `per kg`) and a 32px light cyan `+` circle. No category tag: the category tabs above the grid already filter.
-- **Typography:** Sized for an older cashier: name `17px` Bold, price `19px` ExtraBold, unit `14px` SemiBold `#475569`.
-- **In cart:** Card tints `#F0F9FF` with a 2px `#0284C7` outline and a full-width `✓ In cart: 1 kg` strip (`#0369A1`, white text).
-- **Interaction:** The whole card is the tap target; there is no separate Add bar. Checkout remains the loudest action.
+- **Structure:** Apple-style white tile, radius `18px`, no hard border: a hairline ring (`rgba(15,23,42,.06)`) plus a soft drop shadow. About 150px tall; three columns on a landscape iPad, two on a phone (`minmax(168px, 1fr)`).
+- **Category pill:** Top-left capsule with a filled icon and label, tinted per category (Fruits orange `#C2410C` on `#FFF4E5`, Vegetables green `#15803D` on `#E8F7EE`, Roots amber `#A16207` on `#FBF3DD`, other slate).
+- **Typography:** Sized for an older cashier: name `17px` Bold; price `21px` with the `₱` and centavos at `15px`; unit `14px` (`per kg`) beneath.
+- **Add affordance:** 34px tinted blue `+` circle, bottom-right.
+- **In cart:** A solid blue `✓ 1 kg` pill appears top-right (the category pill shrinks to its icon so both fit), the card gets a `#F3F9FE` wash and 2px `#0284C7` ring, and the `+` fills solid blue.
+- **Interaction:** The whole card is the tap target and presses down to `scale(.97)`. Checkout remains the loudest action.
 
 ### Navigation Items
 - **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`).
