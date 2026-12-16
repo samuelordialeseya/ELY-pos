@@ -2928,12 +2928,32 @@ body {
   letter-spacing: -0.1px;
   white-space: nowrap;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-.card-cat-pill.tone-fruits { background: #fff4e5; color: #c2410c; }
-.card-cat-pill.tone-vegetables { background: #e8f7ee; color: #15803d; }
-.card-cat-pill.tone-roots { background: #fbf3dd; color: #a16207; }
-.card-cat-pill.tone-general { background: #eef2f7; color: #475569; }
+/* Tones for any owner-made category; see getCategoryStyle in themeUtils. */
+.card-cat-pill.tone-orange { background: #fff4e5; color: #c2410c; }
+.card-cat-pill.tone-green { background: #e8f7ee; color: #15803d; }
+.card-cat-pill.tone-amber { background: #fbf3dd; color: #a16207; }
+.card-cat-pill.tone-blue { background: #e8f1fd; color: #1d5fc4; }
+.card-cat-pill.tone-purple { background: #f3ecfd; color: #7c3aed; }
+.card-cat-pill.tone-pink { background: #fdecf5; color: #be185d; }
+.card-cat-pill.tone-teal { background: #e3f6f4; color: #0f766e; }
+.card-cat-pill.tone-indigo { background: #eceffd; color: #4338ca; }
+.card-cat-pill.tone-cyan { background: #e2f5fb; color: #0e7490; }
+.card-cat-pill.tone-rose { background: #fdeef0; color: #be123c; }
+
+.card-cat-pill svg {
+  flex-shrink: 0;
+}
+
+/* Long owner-typed names shorten instead of pushing the card wider. */
+.card-cat-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .card-cat-pill > * {
   color: inherit !important;
@@ -3009,15 +3029,19 @@ body {
   isolation: isolate;
 }
 
-.price-currency {
-  font-size: 15px;
-  font-weight: 600;
-  margin-right: 1px;
+.peso-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.price-cents {
-  font-size: 15px;
+.peso-sign,
+.peso-cents {
+  font-size: 0.7em;
   font-weight: 600;
+}
+
+.peso-sign {
+  margin-right: 1px;
 }
 
 .price-unit {
@@ -3687,8 +3711,8 @@ body {
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;
   transform: translateZ(0);
-  margin: 8px 0 16px 0;
-  padding-right: 4px;
+  margin: 4px -4px 12px;
+  padding: 4px 6px 8px 4px;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -3740,8 +3764,13 @@ body {
   gap: 2px;
   padding: 12px 12px 6px 14px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border: 0;
+  border-radius: 16px;
+  /* Same lift as the product cards: hairline ring plus a soft shadow. */
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.07),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 6px 16px -8px rgba(15, 23, 42, 0.12);
   box-sizing: border-box;
 }
 
@@ -3773,8 +3802,9 @@ body {
 .bill-item-price {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
   font-variant-numeric: tabular-nums;
@@ -8770,7 +8800,9 @@ textarea,
 
 .bill-row.is-needs-weighing {
   background: #fffbeb;
-  border-color: #fcd34d;
+  box-shadow:
+    0 0 0 2px #fbbf24,
+    0 6px 16px -8px rgba(217, 119, 6, 0.3);
 }
 
 .bill-rate-wrap {

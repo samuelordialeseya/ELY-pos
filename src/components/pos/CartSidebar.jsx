@@ -14,6 +14,7 @@ import {
 import { formatPeso } from "../../utils/themeUtils";
 import { computeCartTotal, isWeightUnit } from "../../utils/moneyUtils";
 import ConfirmModal from "../shared/ConfirmModal";
+import PesoAmount from "../common/PesoAmount";
 
 export default function CartSidebar({
   cart = [],
@@ -312,9 +313,7 @@ export default function CartSidebar({
                         </button>
                       )}
                     </div>
-                    <span className="bill-item-price">
-                      {formatPeso(item.subtotal)}
-                    </span>
+                    <PesoAmount amount={item.subtotal} className="bill-item-price" />
                   </div>
                 </div>
               );

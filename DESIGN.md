@@ -201,7 +201,7 @@ The form language is friendly, approachable, and ergonomic:
 
 ### Product Food Cards
 - **Structure:** Apple-style white tile, radius `18px`, no hard border: a hairline ring (`rgba(15,23,42,.06)`) plus a soft drop shadow. About 150px tall; three columns on a landscape iPad, two on a phone (`minmax(168px, 1fr)`).
-- **Category pill:** Top-left capsule with a filled icon and label, tinted per category (Fruits orange `#C2410C` on `#FFF4E5`, Vegetables green `#15803D` on `#E8F7EE`, Roots amber `#A16207` on `#FBF3DD`, other slate).
+- **Category pill:** Top-left capsule showing the product's own category name, exactly as typed in Inventory and shown on the POS filter tab (blank saves as `Produce`). Familiar names get a matching colour and icon (fruit orange, vegetable green, roots and spices amber, seafood blue, eggs amber, drinks cyan, snacks and bread rose). Any other name gets a tag icon and one of six tints picked from its text, so a category always looks the same. Long names shorten with an ellipsis. Logic: `getCategoryStyle` in `src/utils/themeUtils.js`.
 - **Typography:** Sized for an older cashier: name `17px` Bold; price `21px` with the `₱` and centavos at `15px`; unit `14px` (`per kg`) beneath.
 - **Add affordance:** 34px tinted blue `+` circle, bottom-right.
 - **In cart:** A solid blue `✓ 1 kg` pill appears top-right (the category pill shrinks to its icon so both fit), the card gets a `#F3F9FE` wash and 2px `#0284C7` ring, and the `+` fills solid blue.

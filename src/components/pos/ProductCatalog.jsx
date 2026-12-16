@@ -7,16 +7,25 @@ import {
   OrangeSlice,
   Leaf,
   Carrot,
-  Basket
+  Fish,
+  Egg,
+  Drop,
+  Cookie,
+  Tag
 } from "@phosphor-icons/react";
-import { getCategoryTheme } from "../../utils/themeUtils";
+import PesoAmount from "../common/PesoAmount";
+import { getCategoryStyle } from "../../utils/themeUtils";
 import { roundWeight } from "../../utils/moneyUtils";
 
-const CATEGORY_PILL = {
-  "cat-chip-fruits": { Icon: OrangeSlice, tone: "fruits", label: "Fruits" },
-  "cat-chip-vegetables": { Icon: Leaf, tone: "vegetables", label: "Vegetables" },
-  "cat-chip-roots": { Icon: Carrot, tone: "roots", label: "Roots" },
-  "cat-chip-general": { Icon: Basket, tone: "general", label: null }
+const CATEGORY_ICONS = {
+  fruit: OrangeSlice,
+  leaf: Leaf,
+  root: Carrot,
+  fish: Fish,
+  egg: Egg,
+  drop: Drop,
+  cookie: Cookie,
+  tag: Tag
 };
 
 /**
@@ -33,14 +42,9 @@ const ProductCard = memo(function ProductCard({
   cartQty,
   onSelectProduct
 }) {
-  const pill = useMemo(() => {
-    const theme = getCategoryTheme(fruit.category, fruit.name);
-    const base = CATEGORY_PILL[theme.chipClass] || CATEGORY_PILL["cat-chip-general"];
-    return { ...base, label: base.label || theme.label };
-  }, [fruit.category, fruit.name]);
-  const { Icon } = pill;
-
-  const [pesos, centavos] = Number(fruit.price || 0).toFixed(2).split(".");
+  const pill = useMemo(() => getCategoryStyle(fruit.category), [fruit.category]);
+  const Icon = CATEGORY_ICONS[pill.icon] || Tag;
+  const price = Number(fruit.price || 0).toFixed(2);
   const inCart = cartQty > 0;
 
   return (
@@ -48,11 +52,11 @@ const ProductCard = memo(function ProductCard({
       type="button"
       className={`food-card${inCart ? " is-in-cart" : ""}`}
       aria-haspopup="dialog"
-      aria-label={`Add ${fruit.name}, ₱${pesos}.${centavos} per ${fruit.unit}${inCart ? ", " + cartQty + " " + fruit.unit + " in cart" : ""}`}
+      aria-label={`Add ${fruit.name}, ₱${price} per ${fruit.unit}${inCart ? ", " + cartQty + " " + fruit.unit + " in cart" : ""}`}
       onClick={() => onSelectProduct(fruit)}
     >
       <span className="food-card-top" aria-hidden="true">
-        <span className={`card-cat-pill tone-${pill.tone}`}>
+        <span className={`card-cat-pill tone-${pill.tone}`} title={pill.label}>
           <Icon size={14} weight="fill" />
           <span className="card-cat-label">{pill.label}</span>
         </span>
@@ -66,11 +70,7 @@ const ProductCard = memo(function ProductCard({
       <span className="food-name">{fruit.name}</span>
       <span className="food-card-foot">
         <span className="food-price">
-          <span className="price-amount">
-            <span className="price-currency">₱</span>
-            {Number(pesos).toLocaleString("en-PH")}
-            <span className="price-cents">.{centavos}</span>
-          </span>
+          <PesoAmount amount={fruit.price} className="price-amount" />
           <span className="price-unit">per {fruit.unit}</span>
         </span>
         <span className="card-add-icon" aria-hidden="true">
