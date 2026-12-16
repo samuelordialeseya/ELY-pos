@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Receipt, CircleNotch } from "@phosphor-icons/react";
@@ -21,6 +22,7 @@ export default function ClosingSummaryModal({
   onClose
 }) {
   const [summary, motion] = useExitPresence(incomingSummary);
+  const dialogRef = useDialogFocus(Boolean(incomingSummary), ".receipt-btn-close");
   const isOpen = Boolean(incomingSummary);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -56,6 +58,8 @@ export default function ClosingSummaryModal({
     itemBreakdown = []
   } = summary;
 
+  const reportName = summary.provisional ? "Unverified Sales Preview" : summary.isPeriod ? "Sales Summary" : "Z-Reading";
+  const reportTitle = summary.provisional || summary.isPeriod ? reportName.toUpperCase() : "END-OF-DAY Z-READING";
   const shiftWindow =
     firstSaleTime && lastSaleTime
       ? firstSaleTime === lastSaleTime
@@ -76,13 +80,13 @@ export default function ClosingSummaryModal({
       const safeLabel = String(rangeLabel).replace(/[^a-zA-Z0-9_-]/g, "_");
       await captureElementToPng(
         Z_READING_ELEMENT_ID,
-        `ZReading_${safeLabel}_${new Date().toISOString().slice(0, 10)}.png`,
+        `${summary.provisional ? "UnverifiedPreview" : summary.isPeriod ? "SalesSummary" : "ZReading"}_${safeLabel}_${new Date().toISOString().slice(0, 10)}.png`,
         {
           onSuccess: (msg) => {
-            if (showToast) showToast(msg || "Z-Reading Saved!");
+            if (showToast) showToast(msg || `${reportName} Saved!`);
           },
           onError: (err) => {
-            if (showToast) showToast("Save failed: " + err);
+            if (showToast) showToast("Save failed: " + err, "error");
           }
         }
       );
@@ -105,7 +109,7 @@ export default function ClosingSummaryModal({
     return [
       `${storeName.toUpperCase()}`,
       isDemoMode ? "[DEMO SANDBOX REPORT]" : "",
-      "END-OF-DAY Z-READING",
+      reportTitle,
       `Period: ${rangeLabel}`,
       generatedAt ? `Generated: ${generatedAt}` : "",
       "================================",
@@ -113,7 +117,7 @@ export default function ClosingSummaryModal({
       `Transactions: ${txCount}`,
       `Avg Ticket: ${formatPeso(avg)}`,
       `Units Sold: ${itemsSold}`,
-      `Shift Window: ${shiftWindow}`,
+      summary.isPeriod ? "" : `Shift Window: ${shiftWindow}`,
       "--------------------------------",
       "FULFILLMENT SUMMARY",
       `Walk-In (${walkInCount}): ${formatPeso(walkInRevenue)}`,
@@ -136,7 +140,7 @@ export default function ClosingSummaryModal({
     try {
       await navigator.clipboard.writeText(buildSummaryText());
       setCopied(true);
-      if (showToast) showToast("Z-Reading copied!");
+      if (showToast) showToast(`${reportName} copied!`);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error("Failed to copy Z-Reading:", err);
@@ -148,10 +152,10 @@ export default function ClosingSummaryModal({
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
-          title: `${storeName} Z-Reading (${rangeLabel})`,
+          title: `${storeName} ${reportName} (${rangeLabel})`,
           text
         });
-        if (showToast) showToast("Z-Reading shared!");
+        if (showToast) showToast(`${reportName} shared!`);
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error("Share error:", err);
@@ -175,7 +179,7 @@ export default function ClosingSummaryModal({
   };
 
   const handleSendEmail = () => {
-    const subject = `${storeName} Z-Reading — ${rangeLabel}`;
+    const subject = `${storeName} ${reportName} — ${rangeLabel}`;
     const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildSummaryText())}`;
     if (showToast) showToast("Opening Mail app...");
     window.location.href = mailto;
@@ -187,9 +191,11 @@ export default function ClosingSummaryModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="End-of-Day Z-Reading Closing Summary"
+      aria-label={reportTitle}
     >
       <div
         className="receipt-modal-card"
@@ -198,13 +204,13 @@ export default function ClosingSummaryModal({
         <div className="receipt-modal-actions closing-summary-actions no-print">
           <div className="receipt-success-badge">
             <Receipt size={18} weight="fill" />
-            <span>Closing Summary</span>
+            <span>{summary.isPeriod || summary.provisional ? reportName : "Closing Summary"}</span>
           </div>
           <button
             type="button"
             className="receipt-btn-close"
             onClick={onClose}
-            aria-label="Close Z-Reading"
+            aria-label={`Close ${reportName}`}
             title="Close (Esc)"
           >
             <ButtonIcon name="x" size={14} color="#71717a" />
@@ -215,7 +221,7 @@ export default function ClosingSummaryModal({
               type="button"
               className="receipt-btn-action"
               onClick={handlePrint}
-              title="Print Z-Reading or Save as PDF"
+              title={`Print ${reportName} or Save as PDF`}
             >
               <ButtonIcon name="printer" size={14} color="#27272a" />
               <span>Print / PDF</span>
@@ -225,7 +231,7 @@ export default function ClosingSummaryModal({
               className="receipt-btn-action"
               onClick={handleDownload}
               disabled={isSaving}
-              title="Save Z-Reading as PNG image"
+              title={`Save ${reportName} as PNG image`}
             >
               {isSaving ? (
                 <CircleNotch size={14} weight="bold" className="receipt-spin" />
@@ -238,7 +244,7 @@ export default function ClosingSummaryModal({
               type="button"
               className={`receipt-btn-action ${copied ? "receipt-btn-copied" : ""}`}
               onClick={handleCopyText}
-              title="Copy Z-Reading summary to clipboard"
+              title={`Copy ${reportName} summary to clipboard`}
             >
               <ButtonIcon
                 name={copied ? "check" : "copy"}
@@ -252,7 +258,7 @@ export default function ClosingSummaryModal({
                 type="button"
                 className="receipt-btn-action"
                 onClick={handleNativeShare}
-                title="Share Z-Reading"
+                title={`Share ${reportName}`}
               >
                 <ButtonIcon name="share" size={14} color="#00A3E0" />
                 <span>Share</span>
@@ -269,7 +275,8 @@ export default function ClosingSummaryModal({
                 <p className="receipt-store-meta">DEMO SANDBOX REPORT</p>
               )}
               <div className="receipt-divider-dash" />
-              <div className="receipt-doc-title">END-OF-DAY Z-READING</div>
+              <div className="receipt-doc-title">{reportTitle}</div>
+              {summary.provisional && <p>Sync and review pending sales before closing.</p>}
             </div>
 
             <div className="receipt-meta-grid">
@@ -283,10 +290,12 @@ export default function ClosingSummaryModal({
                   <span>{generatedAt}</span>
                 </div>
               )}
-              <div className="meta-line">
-                <span>Shift Window:</span>
-                <span>{shiftWindow}</span>
-              </div>
+              {!summary.isPeriod && (
+                <div className="meta-line">
+                  <span>Shift Window:</span>
+                  <span>{shiftWindow}</span>
+                </div>
+              )}
             </div>
 
             <div className="receipt-divider-solid" />
@@ -375,7 +384,7 @@ export default function ClosingSummaryModal({
             </div>
 
             <div className="receipt-foot-center">
-              <p className="foot-small">ELY.pos v2 · End-of-Shift Report</p>
+              <p className="foot-small">ELY.pos v2 · {summary.isPeriod || summary.provisional ? reportName : "End-of-Shift Report"}</p>
             </div>
           </div>
         </div>
@@ -384,7 +393,7 @@ export default function ClosingSummaryModal({
           <div className="receipt-send-header">
             <div className="receipt-send-title">
               <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
-              <span>Share Closing Summary:</span>
+              <span>Share {reportName}:</span>
             </div>
           </div>
           <div className="receipt-send-channels">
@@ -392,7 +401,7 @@ export default function ClosingSummaryModal({
               type="button"
               className="receipt-channel-btn btn-viber"
               onClick={handleSendViber}
-              title="Share Z-Reading via Viber"
+              title={`Share ${reportName} via Viber`}
             >
               <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
               <span>Viber</span>
@@ -401,7 +410,7 @@ export default function ClosingSummaryModal({
               type="button"
               className="receipt-channel-btn btn-whatsapp"
               onClick={handleSendWhatsApp}
-              title="Share Z-Reading via WhatsApp"
+              title={`Share ${reportName} via WhatsApp`}
             >
               <ButtonIcon name="whatsapp" size={13} color="#16a34a" />
               <span>WhatsApp</span>
@@ -410,7 +419,7 @@ export default function ClosingSummaryModal({
               type="button"
               className="receipt-channel-btn btn-email"
               onClick={handleSendEmail}
-              title="Share Z-Reading via Email"
+              title={`Share ${reportName} via Email`}
             >
               <ButtonIcon name="envelope" size={13} color="#475569" />
               <span>Email</span>

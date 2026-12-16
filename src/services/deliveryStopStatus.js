@@ -1,3 +1,5 @@
+import { roundCentavos } from "../utils/moneyUtils";
+
 /**
  * Riders (and the POS) record delivery progress in delivery_sessions/{id}/stop_status/{orderId}
  * instead of rewriting the session document, so a rider link can never change amounts, names,
@@ -20,4 +22,16 @@ export function mergeStopStatuses(session, statusById = {}) {
     return { ...stop, status, delivered_at: deliveredAt };
   });
   return changed ? { ...session, stops } : session;
+}
+
+// Delivery status is the only progress signal. This is not a payment ledger.
+export function deliveryAmounts(stops) {
+  let total = 0;
+  let remaining = 0;
+  for (const stop of stops) {
+    const amount = roundCentavos(Number(stop.total) || 0);
+    total += amount;
+    if (stop.status !== "Delivered") remaining += amount;
+  }
+  return { total: roundCentavos(total), remaining: roundCentavos(remaining) };
 }

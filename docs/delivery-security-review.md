@@ -11,7 +11,7 @@ test). **Update 2026-12-10:** at the owner's explicit request, findings 2 and pa
 
 A store owner creates a `delivery_sessions/{autoId}` document (24 h expiry, client-chosen) holding the day's stops
 (customer name, address, notes, COD total, items). The rider opens `/#delivery/{autoId}` without signing in. The link
-is a bearer secret: anyone holding the ID can read the session and, in production, write to it.
+is a bearer secret: anyone holding the ID can read the session and submit delivery progress while active. The installed production rules have not been checked.
 
 ## Findings
 
@@ -36,7 +36,7 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
      happy. The untracked `_archive/` folder on the laptop also holds copies; it is gitignored and was never pushed.
 
 ### 2. High (production path): a rider link allows rewriting every stop (FIXED in code 2026-12-10, not yet deployed)
-- Rules allow an unauthenticated update when the session is active and unexpired, if only `stops` and `updated_at`
+- The earlier rules allowed an unauthenticated update when the session is active and unexpired, if only `stops` and `updated_at`
   change and `stops.size()` is unchanged. **Nothing constrains what changes inside the stops.** Anyone with the link
   can call Firestore directly (the web config is public) and change `total`, `address`, `customer_name`, `items`, or
   mark stops Delivered. The app UI only toggles `status`, but the rules do not enforce that.
@@ -58,27 +58,18 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   copied back into an order. Sessions created before the rules change have no `stop_ids`, so riders on them cannot
   mark deliveries until the owner issues a new link.
 
-### 3. Medium: session and notification feeds are readable by anyone with the ID
-- `get` on a session is open to anyone while it is active and unexpired. It exposes names, addresses, delivery notes,
-  totals and line items. IDs are 20-character random Firestore IDs, so guessing is not realistic; link forwarding
-  (Messenger/Viber previews, browser history, screenshots) is.
-- `delivery_sessions/{id}/notifications` allows `read` (including list) to anyone for the whole `expires_at` window,
-  **even after the session is completed**, because it checks only `expires_at`, not `status`. Event bodies contain
-  customer names ("Delivered to Maria Santos"). **Left as is on purpose:** the rider page learns "the store closed this
-  trip" from this feed after the session turns completed, so gating on `status == 'active'` would break that notice.
-  Only the emulator-only local server writes these events (production has no writer, so the feed is empty there), and
-  clients cannot write to it.
-- ~~Nothing caps `expires_at`~~ **Fixed in code:** create now requires `expires_at <= request.time + 48 h`, and
-  owners can no longer change `expires_at` or `stop_ids` on update.
+### 3. Rider privacy (updated locally 2026-12-16)
 
-### 4. Medium: the "legacy store user" check is an email match (NOT changed: decision needed)
-- `isLegacyStoreUser()` grants full read/write on `products`, `orders`, `app_settings`, `daily_stats` to the
-  token whose `email` equals a hard-coded personal address, without checking `email_verified`. Add
-  `&& request.auth.token.email_verified == true`. **Deliberately not applied yet:** the app also offers email and
-  password sign-up, and if the store owner signs in that way with an unverified address, this change would lock them
-  out of the live store. Confirm how the owner signs in (Google sign-in is always verified) before adding it.
-- The personal address is also published in the public repo's rules file; consider moving the legacy store under a
-  `users/{uid}` path or a custom claim.
+Anyone holding an active link can see its customer information. Share only with the assigned rider.
+The candidate restricts notification reads to active, unexpired trips, waits for a server-confirmed
+manifest on open and hides details at expiry or loss of access. An offline rider who already opened
+a valid link can retain details until reconnect or local expiry. This does not erase stored copies.
+
+### 4. Legacy store identity (updated locally 2026-12-16)
+
+The candidate requires the configured email and a verified token for root collections. The register
+offers verification and sign-out before loading store data. Confirm owner access before rollout.
+A future UID or custom claim migration could remove the hard-coded email.
 
 ### 5. Low / hygiene
 - **No data retention:** expired sessions and notification events stay in Firestore forever. Configure a Firestore TTL
@@ -89,15 +80,11 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
   within the 24 h window. Low impact, but worth a server-side limiter if finding 2 is fixed with a server.
 - **Any signed-in user can create sessions** (`owner_uid == auth.uid`). With open sign-up that allows storage abuse
   up to 1 MiB per document. Acceptable now; revisit if sign-up stays open.
-- **Lock-screen content:** push bodies include customer first/last names. This is deliberate and short-lived; mention
-  it to riders.
-- **Rules tests (added 2026-12-10):** `npm run test:rules` runs 26 tests against the Firestore emulator under the
-  `demo-ely-rules` project (never production): rider read/write limits, owner paths, `stop_status` validation,
-  expiry cap, notifications. Six more tests run the real service code (create trip, rider listener, rider marks
-  delivered, POS listener sees it with no stale status, POS undo reaches the rider, ended trip locks the rider out)
-  against the real rules. It is not part of CI (needs the emulator and Java). On the owner's Windows machine the
-  emulator can be left running after a run; if the next run says "port 8185 taken", stop the leftover `java.exe`
-  that has `--project_id demo-ely-rules` in its command line.
+- **Lock-screen content:** the local sender selects fixed text by event type, even for older event
+  records. New in-app delivery messages use stop numbers. Push navigation still carries a private
+  trip link. Keep device access restricted and push disabled outside the emulator.
+- **Rules tests** run locally and in CI with the Firestore emulator. They cover rider access,
+  legacy store verification, account isolation, pre-orders and checkout accounting.
 
 ## What looks solid
 - `local/delivery-notifications.mjs`: strict ID and action-ID patterns, 16 KB body cap, 4000-char field cap, push
@@ -107,12 +94,7 @@ is a bearer secret: anyone holding the ID can read the session and, in productio
 - `.env` and the Admin SDK key are gitignored.
 - Rider write attempts after the trip is closed are rejected in both rules and server.
 
-## Deploying the rules fix (owner action; nothing here was deployed)
-1. Create a separate staging Firebase project, deploy the new rules and the v2 build there, and run a full delivery
-   trip: create a trip, open the rider link on a phone, mark and unmark a stop, end the trip.
-2. Deploy to production outside delivery hours. Open trips created before the deploy lose rider updates until a new
-   link is issued (trips last 24 h).
-3. Order matters: deploy the rules first, then the web build, back to back. A new build on the old rules cannot create
-   trips (the old rules reject `stop_ids`); an old build (including one cached by the PWA service worker) on the new
-   rules cannot save rider progress, so riders should refresh the link after the deploy.
-4. Rollback is redeploying the previous `firestore.rules`.
+## Release dependency
+
+Follow the [v2 release checklist](v2-release-plan.md) for verification, compatible rules and
+hosting versions, open trips and rollback. No production changes were made in this review.

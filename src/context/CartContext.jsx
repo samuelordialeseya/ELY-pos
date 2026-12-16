@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useAuth } from "./AuthContext";
+import { useRegisterWrites } from "../hooks/useRegisterWrites";
 import { useStore } from "./StoreContext";
 import { getLocalDateKey } from "../data/demoSeed";
 import { createOrderAtomic, undoOrderAtomic } from "../services/orderService";
@@ -8,16 +9,16 @@ import { roundWeight, computeItemSubtotal, computeCartTotal, isWeightUnit } from
 
 const CartContext = createContext(null);
 
-const CART_STORAGE_KEY = "elypos_active_cart_v2";
+const CART_PREFIX = "elypos_active_cart_v2:";
 
 const generateId = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return Math.random().toString(36).substring(2, 15);
 };
 
-function loadPersistedCart() {
+function loadPersistedCart(storageKey) {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = storageKey && localStorage.getItem(storageKey);
     if (!raw) return { cart: [], customer: "", address: "", deliveryNotes: "", activePreOrder: null };
     const parsed = JSON.parse(raw);
     return {
@@ -44,17 +45,21 @@ export function CartProvider({ children, showToast }) {
   } = useStore();
 
   // Initialize from localStorage so accidental iPad reloads never lose an active customer order
-  const initialDraft = useRef(loadPersistedCart());
-  const [cart, setCart] = useState(initialDraft.current.cart);
-  const [customer, setCustomer] = useState(initialDraft.current.customer);
-  const [address, setAddress] = useState(initialDraft.current.address);
-  const [deliveryNotes, setDeliveryNotes] = useState(initialDraft.current.deliveryNotes);
-  const [activePreOrder, setActivePreOrder] = useState(initialDraft.current.activePreOrder);
+  // App remounts the store on identity changes. Never claim an unscoped legacy draft.
+  const storageKey = isDemoMode ? CART_PREFIX + "demo" : user ? CART_PREFIX + "user:" + user.uid : null;
+  const [initialDraft] = useState(() => loadPersistedCart(storageKey));
+  const [cart, setCart] = useState(initialDraft.cart);
+  const [customer, setCustomer] = useState(initialDraft.customer);
+  const [address, setAddress] = useState(initialDraft.address);
+  const [deliveryNotes, setDeliveryNotes] = useState(initialDraft.deliveryNotes);
+  const [activePreOrder, setActivePreOrder] = useState(initialDraft.activePreOrder);
 
   // Weigh-in / quantity keypad modal state
   const [weighInProduct, setWeighInProduct] = useState(null);
   const [editingCartId, setEditingCartId] = useState(null);
   const [modalQtyStr, setModalQtyStr] = useState("");
+  const writeLock = useRef(false);
+  const { trackWrite, registerWrites, dismissWrite } = useRegisterWrites(user?.uid);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   // Post-checkout modals & rollback banner
@@ -64,19 +69,20 @@ export function CartProvider({ children, showToast }) {
 
   // Persist active cart draft to localStorage
   useEffect(() => {
+    if (!storageKey) return;
     try {
       if (cart.length === 0 && !customer && !address && !deliveryNotes && !activePreOrder) {
-        localStorage.removeItem(CART_STORAGE_KEY);
+        localStorage.removeItem(storageKey);
       } else {
         localStorage.setItem(
-          CART_STORAGE_KEY,
+          storageKey,
           JSON.stringify({ cart, customer, address, deliveryNotes, activePreOrder })
         );
       }
     } catch {
       // Ignore storage quota errors
     }
-  }, [cart, customer, address, deliveryNotes, activePreOrder]);
+  }, [storageKey, cart, customer, address, deliveryNotes, activePreOrder]);
 
   const resetCartOnLogout = useCallback(() => {
     if (undoTimerRef.current) {
@@ -94,24 +100,11 @@ export function CartProvider({ children, showToast }) {
     setUndoBanner(null);
     setCompletedReceiptModal(null);
     try {
-      localStorage.removeItem(CART_STORAGE_KEY);
+      if (storageKey) localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage errors
     }
-  }, []);
-
-  // Clear active cart if switching between Demo mode and a real account, or between different users
-  const activeIdentity = isDemoMode ? "demo" : (user?.uid || null);
-  const prevIdentityRef = useRef(activeIdentity);
-  useEffect(() => {
-    const prev = prevIdentityRef.current;
-    if (activeIdentity && prev && prev !== activeIdentity) {
-      resetCartOnLogout();
-    }
-    if (activeIdentity) {
-      prevIdentityRef.current = activeIdentity;
-    }
-  }, [activeIdentity, resetCartOnLogout]);
+  }, [storageKey]);
 
   // Clean up undo timer on unmount
   useEffect(() => {
@@ -150,7 +143,7 @@ export function CartProvider({ children, showToast }) {
   const addToCart = useCallback((product, rawQty) => {
     const roundedQty = roundWeight(rawQty);
     if (!roundedQty || roundedQty <= 0) {
-      showToast("Enter weight or quantity");
+      showToast("Enter weight or quantity", "warning");
       return;
     }
 
@@ -217,7 +210,7 @@ export function CartProvider({ children, showToast }) {
     if (!weighInProduct) return;
     const parsed = parseFloat(modalQtyStr);
     if (!parsed || parsed <= 0) {
-      showToast("Please enter a valid quantity or weight");
+      showToast("Please enter a valid quantity or weight", "warning");
       return;
     }
     addToCart(weighInProduct, parsed);
@@ -337,9 +330,9 @@ export function CartProvider({ children, showToast }) {
 
   // --- Atomic Checkout & Rollback ---
   const completeOrder = useCallback(async () => {
-    if (isCheckingOut) return;
+    if (writeLock.current || isCheckingOut) return;
     if (cart.length === 0) {
-      showToast("Cart is empty!");
+      showToast("Cart is empty!", "warning");
       return;
     }
 
@@ -347,14 +340,8 @@ export function CartProvider({ children, showToast }) {
       (item) => item.needs_weighing || !(Number(item.quantity) > 0)
     );
     if (firstUnweighed) {
-      showToast(`Weigh "${firstUnweighed.name}" on the scale first`);
+      showToast(`Weigh "${firstUnweighed.name}" on the scale first`, "warning");
       return;
-    }
-
-    setIsCheckingOut(true);
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
     }
 
     const now = new Date();
@@ -398,6 +385,8 @@ export function CartProvider({ children, showToast }) {
     const deliveryNotesSnapshot = deliveryNotes;
     const preOrderSnapshot = activePreOrder ? { ...activePreOrder } : null;
 
+    writeLock.current = true;
+    setIsCheckingOut(true);
     try {
       let createdId = "";
       if (isDemoMode) {
@@ -412,7 +401,15 @@ export function CartProvider({ children, showToast }) {
         setActivePreOrder(null);
         setCompletedReceiptModal(demoOrd);
       } else {
-        createdId = await createOrderAtomic(user, isOwnerAccount, newOrder);
+        createdId = await createOrderAtomic(user, isOwnerAccount, newOrder, (commit, id) => {
+          trackWrite(commit, id, "Sale", newOrder.total, {
+            items: cartSnapshot, customer, address, deliveryNotes, preOrder: preOrderSnapshot
+          });
+          commit.catch(() => {
+            setCompletedReceiptModal((receipt) => receipt?.id === id ? null : receipt);
+            setUndoBanner((banner) => banner?.id === id ? null : banner);
+          });
+        });
         setCart([]);
         setCustomer("");
         setAddress("");
@@ -421,10 +418,11 @@ export function CartProvider({ children, showToast }) {
         setCompletedReceiptModal({ id: createdId, ...newOrder });
       }
 
-      if (preOrderSnapshot?.id) {
+      if (isDemoMode && preOrderSnapshot?.id) {
         await handleMarkPreOrderFulfilled(preOrderSnapshot.id, createdId);
       }
 
+      clearTimeout(undoTimerRef.current);
       setUndoBanner({
         id: createdId,
         customerName: newOrder.customer_name,
@@ -443,18 +441,15 @@ export function CartProvider({ children, showToast }) {
         undoTimerRef.current = null;
       }, 15000);
 
-      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
-        showToast("Saved offline · Will sync when online");
-      } else {
-        showToast("Transaction Saved!");
-      }
     } catch (orderError) {
-      showToast("Error: " + orderError.message);
+      showToast("Error: " + orderError.message, "error");
     } finally {
+      writeLock.current = false;
       setIsCheckingOut(false);
     }
   }, [
     isCheckingOut,
+    trackWrite,
     cart,
     address,
     deliveryNotes,
@@ -470,20 +465,45 @@ export function CartProvider({ children, showToast }) {
     showToast
   ]);
 
+  const restoreFailedSale = useCallback((issue) => {
+    if (issue.status !== "failed" || !issue.draft || writeLock.current) return;
+    if (cart.length || customer || address || deliveryNotes || activePreOrder) {
+      showToast("Finish the current cart before restoring a failed sale.", "warning");
+      return;
+    }
+    setCart(issue.draft.items);
+    setCustomer(issue.draft.customer);
+    setAddress(issue.draft.address);
+    setDeliveryNotes(issue.draft.deliveryNotes);
+    setActivePreOrder(issue.draft.preOrder);
+    dismissWrite(issue.key);
+    showToast("Cart restored. Check order history before checking out again.", "warning");
+  }, [cart, customer, address, deliveryNotes, activePreOrder, dismissWrite, showToast]);
+
   const handleUndoOrder = useCallback(async (orderId) => {
     const snapshot = undoBanner;
-    dismissUndoBanner();
-    setCompletedReceiptModal(null);
-
+    if (!snapshot || snapshot.id !== orderId || writeLock.current) return;
+    if (cart.length || customer || address || deliveryNotes || activePreOrder) {
+      showToast("Clear the new cart before restoring the previous sale.", "warning");
+      return;
+    }
+    writeLock.current = true;
+    setIsCheckingOut(true);
+    let queued = false;
     try {
       if (isDemoMode) {
         setActiveOrders((prev) => prev.filter((o) => o.id !== orderId));
         setCustomerCount((prev) => Math.max(1, prev - 1));
       } else {
-        await undoOrderAtomic(user, isOwnerAccount, orderId, snapshot);
+        await undoOrderAtomic(user, isOwnerAccount, orderId, snapshot, (commit, id) => {
+          queued = true;
+          trackWrite(commit, id, "Undo", snapshot.total);
+        });
       }
 
-      if (snapshot?.preOrder?.id) {
+      dismissUndoBanner();
+      setCompletedReceiptModal(null);
+      if (isDemoMode && snapshot?.preOrder?.id) {
         await handleReopenPreOrder(snapshot.preOrder.id);
       }
 
@@ -494,15 +514,19 @@ export function CartProvider({ children, showToast }) {
         setDeliveryNotes(snapshot.deliveryNotes || "");
         setActivePreOrder(snapshot.preOrder || null);
       }
-      if (!isDemoMode && typeof navigator !== "undefined" && !navigator.onLine) {
-        showToast("Undone locally · Will sync when online");
+      if (queued) {
+        showToast("Undo queued. Check sync before leaving.", "warning");
       } else {
         showToast("Order Undone · Cart Restored");
       }
     } catch (err) {
-      showToast("Failed to undo order: " + err.message);
+      showToast("Failed to undo order: " + err.message, "error");
+    } finally {
+      writeLock.current = false;
+      setIsCheckingOut(false);
     }
   }, [
+    cart, customer, address, deliveryNotes, activePreOrder, trackWrite,
     undoBanner,
     dismissUndoBanner,
     isDemoMode,
@@ -528,6 +552,9 @@ export function CartProvider({ children, showToast }) {
     modalQtyStr,
     setModalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,
@@ -554,6 +581,9 @@ export function CartProvider({ children, showToast }) {
     editingCartId,
     modalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,

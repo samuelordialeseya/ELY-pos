@@ -255,7 +255,7 @@ export async function createDeliverySession({
 /**
  * Subscribes a mobile rider (unauthenticated or authenticated) to a single delivery session doc.
  */
-export function listenToDeliverySession(sessionId, onData, onError) {
+export function listenToDeliverySession(sessionId, onData, onError, { rider = false } = {}) {
   if (!sessionId) {
     onData(null);
     return () => {};
@@ -281,13 +281,21 @@ export function listenToDeliverySession(sessionId, onData, onError) {
 
   const unsubSession = onSnapshot(
     sessionRef,
+    { includeMetadataChanges: rider },
     (snap) => {
+      // A saved link may have been revoked since the previous visit.
+      if (rider && snap.metadata.fromCache) return;
       if (!snap.exists()) {
         sessionData = null;
         onData(null);
         return;
       }
       sessionData = { id: snap.id, ...snap.data() };
+      if (rider && (sessionData.status !== "active" || sessionData.expires_at.toMillis() <= Date.now())) {
+        sessionData = null;
+        onData(null);
+        return;
+      }
       emit();
     },
     (err) => {

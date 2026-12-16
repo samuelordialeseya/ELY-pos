@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle, Check, Minus } from "@phosphor-icons/react";
+import { Check, Minus } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
+import { deliveryAmounts } from "../../services/deliveryStopStatus";
+import { getOrderDateKey } from "../../utils/dateUtils";
 import { formatPeso } from "../../utils/themeUtils";
 import { roundCentavos, isDeliveryOrder } from "../../utils/moneyUtils";
 import {
@@ -13,7 +15,7 @@ import {
 import { localDeliveryEnabled } from "../../firebaseClient";
 import { DeliveryPushSetting } from "./DeliveryAlerts";
 
-export default function DeliveryManifestView({
+function DeliveryManifestView({
   orders = [],
   filterDate,
   setFilterDate,
@@ -47,19 +49,16 @@ export default function DeliveryManifestView({
     );
   }, [targetSessionId, isDemoMode, user?.uid]);
 
-  // Filter by date, optionally by delivery type, sort delivered to bottom
+  // Only currently pending stops can enter a new manifest or rider link.
   const deliveryList = [...orders].filter(o => {
-    const oDate = o.raw_date || (o.created_at ? o.created_at.slice(0, 10) : "");
+    const oDate = o.raw_date || getOrderDateKey(o);
     const dateMatch = !filterDate || oDate === filterDate;
     const typeMatch = !deliveryOnly || isDeliveryOrder(o);
     return dateMatch && typeMatch;
-  }).sort((a, b) => {
-    if (a.status === "Delivered" && b.status !== "Delivered") return 1;
-    if (a.status !== "Delivered" && b.status === "Delivered") return -1;
-    return 0;
   });
-
-  const selectedOrders = orders
+  const pending = deliveryList.filter(o => o.status !== "Delivered");
+  const delivered = deliveryList.filter(o => o.status === "Delivered");
+  const selectedOrders = pending
     .filter(o => selectedOrderIds.includes(o.id))
     .sort((a, b) => getAddressPriority(a.address) - getAddressPriority(b.address));
 
@@ -84,8 +83,8 @@ export default function DeliveryManifestView({
   });
   const flagEntries = Object.entries(flagCounts);
 
-  const allSelected = deliveryList.length > 0 && deliveryList.every(o => selectedOrderIds.includes(o.id));
-  const someSelected = selectedOrderIds.length > 0 && !allSelected;
+  const allSelected = pending.length > 0 && selectedOrders.length === pending.length;
+  const someSelected = selectedOrders.length > 0 && !allSelected;
 
   const focusedTrip = targetTrip && targetTrip.id === targetSessionId ? targetTrip.trip : null;
   const activeSession = targetSessionId
@@ -94,6 +93,7 @@ export default function DeliveryManifestView({
 
   const activeSessionUrl = activeSession ? getRiderSessionUrl(activeSession.id) : "";
   const activeStops = Array.isArray(activeSession?.stops) ? activeSession.stops : [];
+  const amounts = deliveryAmounts(activeStops);
   const activeDeliveredCount = activeStops.filter(s => s.status === "Delivered").length;
   const focusedStop = activeStops.find((stop) => stop.orderId === targetOrderId);
 
@@ -101,19 +101,14 @@ export default function DeliveryManifestView({
     if (allSelected) {
       setSelectedOrderIds([]);
     } else {
-      setSelectedOrderIds(deliveryList.map(o => o.id));
+      setSelectedOrderIds(pending.map(o => o.id));
     }
   };
 
   const handleDeliveryOnlyToggle = (newDeliveryOnly) => {
     setDeliveryOnly(newDeliveryOnly);
     if (newDeliveryOnly) {
-      // When switching back to delivery-only, remove any walk-in orders from selection
-      const newList = [...orders].filter(o => {
-        const oDate = o.raw_date || (o.created_at ? o.created_at.slice(0, 10) : "");
-        return (!filterDate || oDate === filterDate) && isDeliveryOrder(o);
-      });
-      const validIds = new Set(newList.map(o => o.id));
+      const validIds = new Set(pending.filter(isDeliveryOrder).map(o => o.id));
       setSelectedOrderIds(prev => prev.filter(id => validIds.has(id)));
     }
   };
@@ -150,7 +145,7 @@ export default function DeliveryManifestView({
       }
     } catch (err) {
       if (showToast) {
-        showToast("Could not create rider link: " + err.message);
+        showToast("Could not create rider link: " + err.message, "error");
       }
     } finally {
       setIsCreatingSession(false);
@@ -165,7 +160,7 @@ export default function DeliveryManifestView({
       if (showToast) showToast("Rider link copied!");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      if (showToast) showToast("Copy failed — select link manually");
+      if (showToast) showToast("Copy failed — select link manually", "warning");
     }
   };
 
@@ -196,7 +191,7 @@ export default function DeliveryManifestView({
       await endDeliverySession(activeSession.id);
       if (showToast) showToast("Live rider session closed");
     } catch (err) {
-      if (showToast) showToast("Could not close session: " + err.message);
+      if (showToast) showToast("Could not close session: " + err.message, "error");
     } finally {
       setIsEndingSession(false);
     }
@@ -206,11 +201,11 @@ export default function DeliveryManifestView({
     <div className="delivery-grid">
       <div className="delivery-step-select">
         <div className="pane-header">
-          <h4>1. Selection (Delivered at Bottom)</h4>
+          <h4>1. Pending orders</h4>
           <input 
             type="date" 
             value={filterDate} 
-            onChange={e => setFilterDate(e.target.value)} 
+            onChange={e => { setSelectedOrderIds([]); setFilterDate(e.target.value); }}
             className="date-input" 
           />
         </div>
@@ -220,6 +215,7 @@ export default function DeliveryManifestView({
           <button
             type="button"
             className={`delivery-filter-tab ${deliveryOnly ? "active" : ""}`}
+            aria-pressed={deliveryOnly}
             onClick={() => handleDeliveryOnlyToggle(true)}
           >
             Delivery Only
@@ -227,6 +223,7 @@ export default function DeliveryManifestView({
           <button
             type="button"
             className={`delivery-filter-tab ${!deliveryOnly ? "active" : ""}`}
+            aria-pressed={!deliveryOnly}
             onClick={() => handleDeliveryOnlyToggle(false)}
           >
             All Orders
@@ -244,36 +241,35 @@ export default function DeliveryManifestView({
           />
         </div>
 
-        {deliveryList.length > 0 && (
+        {pending.length > 0 && (
           <div className="delivery-selection-toolbar">
             <button 
               type="button" 
               className="btn-select-all"
               onClick={handleToggleSelectAll}
-              title={allSelected ? "Deselect all orders" : "Select all orders"}
+              aria-pressed={allSelected}
             >
               <span className={`custom-checklist-box ${allSelected ? "checked" : someSelected ? "indeterminate" : ""}`}>
                 {allSelected && <Check size={12} weight="bold" className="custom-check-icon" />}
                 {someSelected && <Minus size={12} weight="bold" className="custom-check-icon" />}
               </span>
-              <span>{allSelected ? "Deselect All" : "Select All"}</span>
+              <span>{allSelected ? "Deselect All" : "Select All Pending"}</span>
             </button>
             <span className="selection-count-badge">
-              {selectedOrderIds.length} of {deliveryList.length} selected
+              {selectedOrders.length} of {pending.length} selected
             </span>
           </div>
         )}
 
         <div className="order-selection-list">
-          {deliveryList.length === 0 ? (
+          {pending.length === 0 ? (
             <div className="history-empty">
               {deliveryOnly
-                ? `No delivery orders on ${filterDate}.`
-                : `No orders recorded on ${filterDate}.`}
+                ? `No pending deliveries on ${filterDate}.`
+                : `No pending orders on ${filterDate}.`}
             </div>
           ) : (
-            deliveryList.map(o => {
-              const isDelivered = o.status === 'Delivered';
+            pending.map(o => {
               const isSelected = selectedOrderIds.includes(o.id);
               const noteValue =
                 noteOverrides[o.id] !== undefined
@@ -283,7 +279,7 @@ export default function DeliveryManifestView({
               return (
                 <div 
                   key={o.id} 
-                  className={`order-sel-card ${isDelivered ? 'is-delivered' : ''} ${isSelected ? 'active' : ''}`}
+                  className={`order-sel-card ${isSelected ? 'active' : ''}`}
                 >
                   <div className="order-sel-main-row">
                     <div 
@@ -309,11 +305,6 @@ export default function DeliveryManifestView({
                         <div className="o-info-top">
                           <strong className="o-customer-name">
                             {o.customer_name || "Customer"} 
-                            {isDelivered && (
-                              <span className="delivered-tag" title="Delivered">
-                                <CheckCircle size={13} weight="fill" /> Delivered
-                              </span>
-                            )}
                           </strong>
                           {o.total ? (
                             <span className="o-amount-tag">{formatPeso(o.total)}</span>
@@ -328,10 +319,13 @@ export default function DeliveryManifestView({
                     <button 
                       type="button" 
                       className="btn-status-toggle" 
-                      onClick={() => onToggleStatus(o.id, o.status, o.raw_date)}
-                      title={isDelivered ? "Mark as Pending Delivery" : "Mark as Delivered"}
+                      onClick={() => {
+                        setSelectedOrderIds(ids => ids.filter(id => id !== o.id));
+                        onToggleStatus(o.id, o.status, o.raw_date);
+                      }}
+                      title="Mark as Delivered"
                     >
-                      {isDelivered ? "Undo" : "Done"}
+                      Done
                     </button>
                   </div>
 
@@ -350,13 +344,30 @@ export default function DeliveryManifestView({
               );
             })
           )}
+          {delivered.length > 0 && (
+            <details className="completed-stops">
+              <summary>Delivered ({delivered.length})</summary>
+              {delivered.map(o => (
+                <div key={o.id} className="completed-stop">
+                  <div><strong>{o.customer_name || "Customer"}</strong><p>{o.address}</p></div>
+                  <span>{formatPeso(o.total || 0)}</span>
+                  <button type="button" className="btn-status-toggle"
+                    aria-label={`Mark ${o.customer_name || "customer"} pending`}
+                    onClick={() => {
+                      setSelectedOrderIds(ids => ids.filter(id => id !== o.id));
+                      onToggleStatus(o.id, o.status, o.raw_date);
+                    }}>Undo</button>
+                </div>
+              ))}
+            </details>
+          )}
         </div>
       </div>
 
       <div className="delivery-step-preview">
         <div className="preview-top-bar">
           <h4>2. Manifest Preview</h4>
-          {selectedOrderIds.length > 0 && (
+          {selectedOrders.length > 0 && (
             <div className="preview-action-group">
               <button
                 type="button"
@@ -393,6 +404,9 @@ export default function DeliveryManifestView({
                 </strong>
                 <span className="delivery-session-progress">
                   {activeDeliveredCount} of {activeStops.length} stops delivered
+                </span>
+                <span className="delivery-session-progress">
+                  Remaining {formatPeso(amounts.remaining)} · Trip total {formatPeso(amounts.total)}
                 </span>
               </div>
               <button
@@ -506,7 +520,7 @@ export default function DeliveryManifestView({
               {selectedOrders.length === 0 ? (
                 <tr>
                   <td colSpan="3" style={{ textAlign: "center", padding: "24px", color: "var(--text-subtle)" }}>
-                    Select one or more orders from the left list to populate the rider manifest.
+                    Select pending orders to build the rider manifest.
                   </td>
                 </tr>
               ) : (
@@ -522,9 +536,6 @@ export default function DeliveryManifestView({
                         <div className="manifest-customer-cell">
                           <strong>
                             {o.customer_name ? o.customer_name.toUpperCase() : "CUSTOMER"}
-                            {o.status === "Delivered" && (
-                              <span className="manifest-row-delivered">✓ Delivered</span>
-                            )}
                           </strong>
                           {(o.items || []).filter(it => it.special_flag).map((it, i) => {
                             const emoji = 
@@ -559,10 +570,14 @@ export default function DeliveryManifestView({
             </tbody>
           </table>
           <div className="manifest-total-line">
-            TOTAL: {formatPeso(totalManifestAmount)}
+            MANIFEST TOTAL: {formatPeso(totalManifestAmount)}
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(DeliveryManifestView);

@@ -1,13 +1,14 @@
 import "./App.css";
-import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
+import React, { useState, useEffect, Suspense, lazy, useCallback, startTransition, Activity } from "react";
 import { setDoc } from "firebase/firestore";
-import { ArrowCounterClockwise, X, CheckCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, X, CheckCircle, WarningCircle, XCircle } from "@phosphor-icons/react";
 
 import { useAuth } from "./context/AuthContext";
 import { StoreProvider, useStore } from "./context/StoreContext";
 import { CartProvider, useCart } from "./context/CartContext";
 import { useToast } from "./hooks/useToast";
 import { auth } from "./firebaseClient";
+import { sendEmailVerification } from "firebase/auth";
 import { getStorePaths } from "./services/dbPaths";
 import { captureElementToPng } from "./utils/exportImage";
 import { runSectionTour, runFullSiteTour } from "./services/tourService";
@@ -27,12 +28,23 @@ import DeliveryAlerts from "./components/manifest/DeliveryAlerts";
 const LandingPage = lazy(() => import("./components/LandingPage"));
 const AuthPage = lazy(() => import("./components/AuthPage"));
 const SetupWizard = lazy(() => import("./components/SetupWizard"));
-const SettingsPage = lazy(() => import("./components/SettingsPage"));
-const AnalyticsDashboard = lazy(() => import("./components/dashboard/AnalyticsDashboard"));
-const InventoryManagement = lazy(() => import("./components/inventory/InventoryManagement"));
-const OrderHistoryView = lazy(() => import("./components/history/OrderHistoryView"));
-const DeliveryManifestView = lazy(() => import("./components/manifest/DeliveryManifestView"));
-const PreOrdersView = lazy(() => import("./components/preorders/PreOrdersView"));
+// Register tabs: loaded on demand, then preloaded in the background once the
+// app is idle so the first visit to each tab doesn't wait on a download.
+const TAB_LOADERS = [
+  () => import("./components/SettingsPage"),
+  () => import("./components/dashboard/AnalyticsDashboard"),
+  () => import("./components/inventory/InventoryManagement"),
+  () => import("./components/history/OrderHistoryView"),
+  () => import("./components/manifest/DeliveryManifestView"),
+  () => import("./components/preorders/PreOrdersView")
+];
+const [SettingsPage, AnalyticsDashboard, InventoryManagement, OrderHistoryView, DeliveryManifestView, PreOrdersView] =
+  TAB_LOADERS.map((load) => lazy(load));
+function preloadTabs() {
+  const run = () => TAB_LOADERS.forEach((load) => load().catch(() => {}));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
+  else window.setTimeout(run, 1500);
+}
 const RiderManifestView = lazy(() => import("./components/manifest/RiderManifestView"));
 
 function parseDeliverySessionHash(hash = "") {
@@ -50,6 +62,19 @@ function ViewFallback() {
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, minHeight: "240px", color: "var(--text-subtle, #64748b)", fontSize: "14px" }}>
       Loading view…
     </div>
+  );
+}
+
+/**
+ * Keeps a tab built while it's hidden, so switching back only reveals it instead of
+ * rebuilding it (the delay the cashier felt on iPad). React renders hidden tabs at
+ * low priority and pauses their effects until they're shown again.
+ */
+function TabPanel({ active, children }) {
+  return (
+    <Activity mode={active ? "visible" : "hidden"}>
+      <Suspense fallback={<ViewFallback />}>{children}</Suspense>
+    </Activity>
   );
 }
 
@@ -107,6 +132,9 @@ function PosTerminalShell({ toast, showToast }) {
     modalQtyStr,
     setModalQtyStr,
     isCheckingOut,
+    registerWrites,
+    dismissWrite,
+    restoreFailedSale,
     undoBanner,
     dismissUndoBanner,
     completedReceiptModal,
@@ -142,8 +170,12 @@ function PosTerminalShell({ toast, showToast }) {
   const navigateView = useCallback((nextView) => {
     if (parseDeliveryProgressHash(window.location.hash)) window.history.replaceState(null, "", "#app");
     setDeliveryTarget(null);
-    setView(nextView);
+    // A transition keeps the current tab on screen until the next one is
+    // ready, instead of flashing "Loading view…", and keeps taps responsive.
+    startTransition(() => setView(nextView));
   }, []);
+
+  useEffect(preloadTabs, []);
 
   // POS Register local search/category filter
   const [posSearchTerm, setPosSearchTerm] = useState("");
@@ -283,10 +315,24 @@ function PosTerminalShell({ toast, showToast }) {
       `Delivery_List_${filterDate}.png`,
       {
         onSuccess: (msg) => showToast(msg || "Manifest Saved"),
-        onError: (err) => showToast("Save failed: " + err)
+        onError: (err) => showToast("Save failed: " + err, "error")
       }
     );
   }, [filterDate, showToast]);
+
+  // Stable handlers for the memoized tabs (inline arrows would re-render them).
+  const handleDashboardCustomDate = useCallback((val) => {
+    setDashboardCustomDate(val);
+    setFilterDate(val);
+  }, [setDashboardCustomDate, setFilterDate]);
+  const goToPos = useCallback(() => setView("pos"), []);
+  const goToOrders = useCallback(() => setView("orders"), []);
+  const handleRerunWizard = useCallback(() => setShowSetupWizard(true), [setShowSetupWizard]);
+  const handleReloadApp = useCallback(() => {
+    if (window.confirm("Reload the POS? Active cart items are saved and will be restored.")) {
+      window.location.reload();
+    }
+  }, []);
 
   if (authLoading) {
     return (
@@ -347,17 +393,39 @@ function PosTerminalShell({ toast, showToast }) {
     );
   }
 
+  const issue = registerWrites.find((row) => row.status !== "pending");
+  const waiting = registerWrites.filter((row) => row.status === "pending").length;
+  const receiptWrite = registerWrites.find((row) => row.id === completedReceiptModal?.id);
+  const undoFailed = registerWrites.some((row) => row.id === visibleUndo?.id && row.status === "failed");
   return (
-    <div className={`pos-layout${view !== "pos" ? " no-cart" : ""}`}>
+    <>
+    {isCheckingOut && <div className="register-busy" role="status">Saving transaction…</div>}
+    <div inert={isCheckingOut} className={`pos-layout${view !== "pos" ? " no-cart" : ""}`}>
       <PosSidebar
         storeName={storeName}
         view={view}
         setView={navigateView}
-        syncStatus={syncStatus}
+        syncStatus={issue ? { state: "review" } : waiting && syncStatus.isOnline
+          ? { ...syncStatus, state: "syncing", pendingCount: Math.max(waiting, syncStatus.pendingCount) }
+          : syncStatus}
         pendingPreOrderCount={pendingPreOrderCount}
+        showToast={showToast}
       />
 
       <main className="main-viewport workspace-panels">
+        {issue ? (
+          <div role="alert" className="register-notice">
+            <span>{issue.action} {issue.status === "failed" ? "failed to sync" : "needs review"} · ₱{Number(issue.total).toFixed(2)} · {issue.id}
+              <br />Check order history before retrying.</span>
+            {issue.draft && <button type="button" onClick={() => {
+              restoreFailedSale(issue);
+              navigateView("pos");
+            }}>Restore cart</button>}
+            <button type="button" onClick={() => dismissWrite(issue.key)}>Reviewed</button>
+          </div>
+        ) : waiting > 0 && (
+          <div role="status" className="register-notice">{waiting} pending · Keep this tab open until synced.</div>
+        )}
         <PosHeader
           view={view}
           storeName={storeName}
@@ -372,7 +440,7 @@ function PosTerminalShell({ toast, showToast }) {
           setPosSelectedCategory={setPosSelectedCategory}
         />
 
-        {view === "pos" && (
+        <TabPanel active={view === "pos"}>
           <ProductCatalog
             fruits={fruits}
             cart={cart}
@@ -382,103 +450,94 @@ function PosTerminalShell({ toast, showToast }) {
             onNavigateToInventory={handleNavigateToInventory}
             onClearFilters={handleClearPosFilters}
           />
-        )}
+        </TabPanel>
 
-        <Suspense fallback={<ViewFallback />}>
-          {view === "dashboard" && (
-            <AnalyticsDashboard
-              dashboardRange={dashboardRange}
-              setDashboardRange={setDashboardRange}
-              dashboardCustomDate={dashboardCustomDate}
-              setDashboardCustomDate={(val) => {
-                setDashboardCustomDate(val);
-                setFilterDate(val);
-              }}
-              aggregates={dashAggregates}
-              storeName={storeName}
-              isDemoMode={isDemoMode}
-              showToast={showToast}
-              onNavigateToPos={() => setView("pos")}
-              onNavigateToOrders={() => setView("orders")}
-            />
-          )}
+        <TabPanel active={view === "dashboard"}>
+          <AnalyticsDashboard
+            dashboardRange={dashboardRange}
+            setDashboardRange={setDashboardRange}
+            dashboardCustomDate={dashboardCustomDate}
+            setDashboardCustomDate={handleDashboardCustomDate}
+            aggregates={dashAggregates}
+            storeName={storeName}
+            isDemoMode={isDemoMode}
+            showToast={showToast}
+            onNavigateToPos={goToPos}
+            onNavigateToOrders={goToOrders}
+          />
+        </TabPanel>
 
-          {view === "preorders" && (
-            <PreOrdersView
-              preOrders={preOrders}
-              fruits={fruits}
-              onSavePreOrder={handleSavePreOrder}
-              onDeletePreOrder={handleDeletePreOrder}
-              onReopenPreOrder={handleReopenPreOrder}
-              onOpenInPos={handleRequestOpenPreOrderInPos}
-              showToast={showToast}
-            />
-          )}
+        <TabPanel active={view === "preorders"}>
+          <PreOrdersView
+            preOrders={preOrders}
+            fruits={fruits}
+            onSavePreOrder={handleSavePreOrder}
+            onDeletePreOrder={handleDeletePreOrder}
+            onReopenPreOrder={handleReopenPreOrder}
+            onOpenInPos={handleRequestOpenPreOrderInPos}
+            showToast={showToast}
+          />
+        </TabPanel>
 
-          {view === "inventory" && (
-            <InventoryManagement
-              fruits={fruits}
-              onAddProduct={handleAddProduct}
-              onUpdateProduct={handleUpdateProduct}
-              onDeleteProduct={handleDeleteProduct}
-            />
-          )}
+        <TabPanel active={view === "inventory"}>
+          <InventoryManagement
+            fruits={fruits}
+            onAddProduct={handleAddProduct}
+            onUpdateProduct={handleUpdateProduct}
+            onDeleteProduct={handleDeleteProduct}
+          />
+        </TabPanel>
 
-          {view === "orders" && (
-            <OrderHistoryView
-              orders={historyOrders}
-              allOrders={activeOrders}
-              filterDate={filterDate}
-              setFilterDate={setFilterDate}
-              storeName={storeName}
-              isDemoMode={isDemoMode}
-              onSelectOrder={setCompletedReceiptModal}
-              onUpdateOrder={handleUpdateOrder}
-              onDeleteOrder={handleDeleteOrder}
-              showToast={showToast}
-            />
-          )}
+        <TabPanel active={view === "orders"}>
+          <OrderHistoryView
+            orders={historyOrders}
+            allOrders={activeOrders}
+            filterDate={filterDate}
+            setFilterDate={setFilterDate}
+            storeName={storeName}
+            isDemoMode={isDemoMode}
+            onSelectOrder={setCompletedReceiptModal}
+            onUpdateOrder={handleUpdateOrder}
+            onDeleteOrder={handleDeleteOrder}
+            showToast={showToast}
+          />
+        </TabPanel>
 
-          {view === "delivery" && (
-            <DeliveryManifestView
-              orders={historyOrders}
-              filterDate={filterDate}
-              setFilterDate={setFilterDate}
-              storeName={storeName}
-              user={user}
-              isDemoMode={isDemoMode}
-              activeDeliverySessions={activeDeliverySessions}
-              deliveryTarget={deliveryTarget}
-              showToast={showToast}
-              onToggleStatus={handleToggleDeliveryStatus}
-              onCaptureManifest={captureManifest}
-            />
-          )}
+        <TabPanel active={view === "delivery"}>
+          <DeliveryManifestView
+            orders={historyOrders}
+            filterDate={filterDate}
+            setFilterDate={setFilterDate}
+            storeName={storeName}
+            user={user}
+            isDemoMode={isDemoMode}
+            activeDeliverySessions={activeDeliverySessions}
+            deliveryTarget={deliveryTarget}
+            showToast={showToast}
+            onToggleStatus={handleToggleDeliveryStatus}
+            onCaptureManifest={captureManifest}
+          />
+        </TabPanel>
 
-          {view === "settings" && (
-            <SettingsPage
-              storeName={storeName}
-              storeType={storeType}
-              onUpdateStoreIdentity={updateStoreIdentity}
-              receiptConfig={receiptConfig}
-              onUpdateReceiptConfig={updateReceiptConfig}
-              isDemoMode={isDemoMode}
-              user={user}
-              onRerunWizard={() => setShowSetupWizard(true)}
-              onStartFullTour={handleStartFullTour}
-              onReload={() => {
-                if (window.confirm("Reload the POS? Active cart items are saved and will be restored.")) {
-                  window.location.reload();
-                }
-              }}
-              onSignOut={handleSignOut}
-            />
-          )}
-        </Suspense>
+        <TabPanel active={view === "settings"}>
+          <SettingsPage
+            storeName={storeName}
+            storeType={storeType}
+            onUpdateStoreIdentity={updateStoreIdentity}
+            receiptConfig={receiptConfig}
+            onUpdateReceiptConfig={updateReceiptConfig}
+            isDemoMode={isDemoMode}
+            user={user}
+            onRerunWizard={handleRerunWizard}
+            onStartFullTour={handleStartFullTour}
+            onReload={handleReloadApp}
+            onSignOut={handleSignOut}
+          />
+        </TabPanel>
       </main>
 
       {/* POS Cart Sidebar */}
-      {view === "pos" && (
+      <TabPanel active={view === "pos"}>
         <CartSidebar
           cart={cart}
           customer={customer}
@@ -497,7 +556,7 @@ function PosTerminalShell({ toast, showToast }) {
           onCheckout={completeOrder}
           isCheckingOut={isCheckingOut}
         />
-      )}
+      </TabPanel>
 
       {/* Pre-Order Cart Overwrite Guard */}
       <ConfirmModal
@@ -530,12 +589,13 @@ function PosTerminalShell({ toast, showToast }) {
       />
 
       {/* Rollback Undo Banner */}
-      {visibleUndo && (
+      {visibleUndo && !undoFailed && !completedReceiptModal && !weighInProduct && view === "pos" && (
         <div className="checkout-undo-banner" data-motion={undoMotion} inert={undoMotion === "closing"} role="status" aria-live="polite">
           <div className="undo-banner-left">
             <span className="undo-pulse-dot" aria-hidden="true" />
             <span className="undo-banner-text">
-              Order for <strong>{visibleUndo.customerName}</strong> completed{" "}
+              Order for <strong>{visibleUndo.customerName}</strong>{" "}
+              {registerWrites.find((row) => row.id === visibleUndo.id)?.status || "completed"}{" "}
               <span className="undo-banner-price">₱{visibleUndo.total?.toFixed(2)}</span>
             </span>
           </div>
@@ -563,7 +623,8 @@ function PosTerminalShell({ toast, showToast }) {
 
       {/* Completed Sale Receipt Modal */}
       <InstantReceiptModal
-        order={completedReceiptModal}
+        order={receiptWrite?.status === "failed" ? null : completedReceiptModal}
+        pendingSync={receiptWrite?.status === "pending"}
         onClose={() => setCompletedReceiptModal(null)}
         storeName={storeName}
         receiptConfig={receiptConfig}
@@ -619,18 +680,73 @@ function PosTerminalShell({ toast, showToast }) {
 
       {/* Global Toast */}
       {visibleToast && (
-        <div className="toast" data-motion={toastMotion} inert={toastMotion === "closing"} role="status" aria-live="polite">
-          <div className="toast-icon-wrap" aria-hidden="true">
-            <CheckCircle size={15} weight="fill" className="toast-icon" />
-          </div>
-          <span className="toast-text">{visibleToast}</span>
+        <div
+          key={visibleToast.id}
+          className={`toast toast-${visibleToast.tone}`}
+          data-motion={toastMotion}
+          inert={toastMotion === "closing"}
+          role={visibleToast.tone === "error" ? "alert" : "status"}
+          aria-live={visibleToast.tone === "error" ? "assertive" : "polite"}
+        >
+          <span className="toast-icon-wrap" aria-hidden="true">
+            {visibleToast.tone === "error" ? (
+              <XCircle size={18} weight="fill" className="toast-icon" />
+            ) : visibleToast.tone === "warning" ? (
+              <WarningCircle size={18} weight="fill" className="toast-icon" />
+            ) : (
+              <CheckCircle size={18} weight="fill" className="toast-icon" />
+            )}
+          </span>
+          <span className="toast-text">{visibleToast.message}</span>
         </div>
       )}
     </div>
+    </>
+  );
+}
+
+function OwnerVerification({ user, logoutUser }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function verify(send) {
+    setBusy(true);
+    try {
+      if (send) {
+        await sendEmailVerification(user);
+        setMessage("Check your inbox and spam folder, then return here after opening the link.");
+      } else {
+        await user.reload();
+        if (user.emailVerified) {
+          await user.getIdToken(true);
+          window.location.reload();
+          return;
+        }
+        setMessage("This address is still unverified. Open the link in your email first.");
+      }
+    } catch (error) {
+      setMessage(error.code === "auth/too-many-requests"
+        ? "Please wait a few minutes before trying again."
+        : "Could not verify your account. Check your connection or sign in again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main style={{ margin: "10vh auto", maxWidth: 460, padding: 24, lineHeight: 1.6 }}>
+      <h1>Verify your store email</h1>
+      <p>Confirm {user.email} to open the register. Your store data will stay in place.</p>
+      <div className="verification-actions">
+        <button disabled={busy} onClick={() => verify(true)}>Send verification email</button>
+        <button disabled={busy} onClick={() => verify(false)}>I verified my email</button>
+        <button disabled={busy} onClick={logoutUser}>Sign out</button>
+      </div>
+      <p role="status">{message}</p>
+    </main>
   );
 }
 
 export default function App() {
+  const { user, isOwnerAccount, isDemoMode, logoutUser } = useAuth();
   const { toast, showToast } = useToast();
   const [rider, setRider] = useState(() =>
     parseDeliverySessionHash(window.location.hash)
@@ -652,8 +768,13 @@ export default function App() {
     );
   }
 
+  // Keep both data providers unmounted until the owner has verified their email.
+  if (isOwnerAccount && !user.emailVerified) {
+    return <OwnerVerification user={user} logoutUser={logoutUser} />;
+  }
+
   return (
-    <StoreProvider showToast={showToast}>
+    <StoreProvider key={isDemoMode ? "demo" : user ? "user:" + user.uid : "guest"} showToast={showToast}>
       <CartProvider showToast={showToast}>
         <PosTerminalShell toast={toast} showToast={showToast} />
       </CartProvider>

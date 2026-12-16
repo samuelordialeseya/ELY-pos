@@ -200,15 +200,26 @@ The form language is friendly, approachable, and ergonomic:
 - **Scale Stepper Inputs:** Integrated alongside produce cards with unit suffix placeholder (`kg`, `pc`, `pack`).
 
 ### Product Food Cards
-- **Structure:** White container (`#FFFFFF`), radius `18px`, border `1px solid #EDF0F3`, a very soft 1–2px shadow.
-- **Top Badge:** Category tag in upper corner (e.g. `Fruits`, `Vegetables`).
-- **Typography:** Product title in `16px` Bold, unit price in `14px` Medium (`₱150.00 / kg`).
-- **Interaction:** The whole card is the tap target. The "+ Add" button is a light cyan tint (`#E0F7FF` background, `#0369A1` text), not solid blue, so the grid stays calm and Checkout remains the loudest action.
+- **Structure:** Apple-style white tile, radius `18px`, no hard border: a hairline ring (`rgba(15,23,42,.06)`) plus a soft drop shadow. About 150px tall; three columns on a landscape iPad, two on a phone (`minmax(168px, 1fr)`).
+- **Category pill:** Top-left capsule showing the product's own category name, exactly as typed in Inventory and shown on the POS filter tab (blank saves as `Produce`). Familiar names get a matching colour and icon (fruit orange, vegetable green, roots and spices amber, seafood blue, eggs amber, drinks cyan, snacks and bread rose). Any other name gets a tag icon and one of six tints picked from its text, so a category always looks the same. Long names shorten with an ellipsis. Logic: `getCategoryStyle` in `src/utils/themeUtils.js`.
+- **Typography:** Sized for an older cashier: name `17px` Bold; price `21px` with the `₱` and centavos at `15px`; unit `14px` (`per kg`) beneath.
+- **Add affordance:** 34px tinted blue `+` circle, bottom-right.
+- **In cart:** A solid blue `✓ 1 kg` pill appears top-right (the category pill shrinks to its icon so both fit), the card gets a `#F3F9FE` wash and 2px `#0284C7` ring, and the `+` fills solid blue.
+- **Interaction:** The whole card is the tap target and presses down to `scale(.97)`. Checkout remains the loudest action.
 
 ### Navigation Items
-- **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`).
+- **Structure:** Horizontal pill container (`padding: 10px 16px`, radius `14px`) on desktop.
 - **Icon Box:** Distinct 38x38px gradient square with `11px` radius and inner glass highlight (`inset 0 1px 0 rgba(255, 255, 255, 0.4)`).
-- **Active State:** Text color switches to `#111827`, background takes subtle `#F3F4F6` tint, icon box springs slightly.
+- **Active State:** Text `#0369A1` (not pale cyan, which fails contrast), background `#E0F2FE`, icon box fills brand blue.
+- **iPad rail (701–1220px):** 72px items, icon above a sentence-case `11px` label: Dashboard, POS, Pre-orders, Catalog, History, Delivery. No uppercase abbreviations.
+- **Phone (≤700px):** A 64px top tab bar where all six sections and Settings fit without scrolling down to 320px wide. The logo is hidden there to make room.
+- **Sync status:** A button, never a hover-only tooltip. On the iPad rail it shows its word (Synced, Offline, Syncing, Sandbox, Review); tapping it explains the state in plain language. On a phone it appears only when something needs attention (Offline, Syncing, Review).
+
+### Notifications
+- **One at a time,** bottom-centre on landscape iPad and top-centre when the receipt, undo banner or phone layout needs the bottom.
+- **Tone sets the icon and how long it stays:** success (green check, 2.2s), warning (amber, 3.5s, for things the cashier must fix such as "Weigh it first"), error (red, dark red background, 6s, announced as an alert).
+- **Priority:** a lower-priority message never replaces a higher one; it waits its turn. A "Cart cleared" can't wipe out "Save failed".
+- **Call:** `showToast(message, "warning" | "error")`; success is the default.
 
 ### Digital Receipt Card
 - **Structure:** Clean thermal-style paper card (`#FFFFFF`) with dashed divider borders, dark brand header, itemized breakdown, and high-visibility total footer.

@@ -3,7 +3,7 @@ import ButtonIcon from "./common/ButtonIcon";
 import ReceiptTemplateEditor from "./ReceiptTemplateEditor";
 import "./SettingsPage.css";
 
-export default function SettingsPage({
+function SettingsPage({
   storeName,
   storeType,
   onUpdateStoreIdentity,
@@ -183,3 +183,7 @@ export default function SettingsPage({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(SettingsPage);

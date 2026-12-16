@@ -11,7 +11,7 @@ import {
 import ButtonIcon from "../common/ButtonIcon";
 import ConfirmModal from "../shared/ConfirmModal";
 
-export default function InventoryManagement({
+function InventoryManagement({
   fruits = [],
   onAddProduct,
   onUpdateProduct,
@@ -176,10 +176,9 @@ export default function InventoryManagement({
               </div>
             </div>
             <div className="form-field-group">
-              <div className="field-label-row">
-                <label htmlFor="inv-prod-unit">
-                  Pricing Unit <span className="required-star">*</span>
-                </label>
+              {/* Presets come first in the markup but show on the right (row-reverse),
+                  so iPad Safari draws them before the red star and can't tint them red. */}
+              <div className="field-label-row field-label-row--picks-first">
                 <div className="unit-quick-picks">
                   {['kg', 'pc', 'pack', 'tali'].map(u => (
                     <button
@@ -193,6 +192,9 @@ export default function InventoryManagement({
                     </button>
                   ))}
                 </div>
+                <label htmlFor="inv-prod-unit">
+                  Pricing Unit <span className="required-star">*</span>
+                </label>
               </div>
               <input
                 id="inv-prod-unit"
@@ -462,3 +464,7 @@ export default function InventoryManagement({
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(InventoryManagement);

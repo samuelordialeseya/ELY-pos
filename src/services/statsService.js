@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebaseClient";
 import { getStorePaths } from "./dbPaths";
+import { getOrderDateKey } from "../utils/dateUtils";
 import { roundCentavos, roundWeight, isDeliveryOrder } from "../utils/moneyUtils";
 
 /**
@@ -169,6 +170,20 @@ export function computeAggregatesFromOrders(orders) {
 /**
  * Builds an End-of-Day Z-Reading closing summary object from a list of orders.
  */
+export function computeDailyClosing(orders, day) {
+  const fullDay = orders.filter((order) => (order.raw_date || getOrderDateKey(order)) === day);
+  return computeClosingSummary(fullDay, day);
+}
+
+// The history list may still show a previous date while the new query loads.
+// Never use that list (or a cached error converted to []) for a closing report.
+export async function readPastClosing(user, isOwnerAccount, day) {
+  const { ordersPath } = getStorePaths(user, isOwnerAccount);
+  const snap = await getDocs(query(collection(db, ordersPath), where("raw_date", "==", day)));
+  const report = computeDailyClosing(snap.docs.map((item) => item.data()), day);
+  return { ...report, provisional: snap.metadata.fromCache || snap.metadata.hasPendingWrites };
+}
+
 export function computeClosingSummary(orders, rangeLabel = "Today", generatedAt = null) {
   const agg = computeAggregatesFromOrders(orders);
   return {

@@ -1,8 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { onSnapshot, onSnapshotsInSync, setDoc } from "firebase/firestore";
+import { onSnapshot, setDoc } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
-import { db } from "../firebaseClient";
 import { DEMO_PRODUCTS, getDemoOrders, getDemoPreOrders, getLocalDateKey } from "../data/demoSeed";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
 import { getStorePaths } from "../services/dbPaths";
@@ -82,8 +81,9 @@ export function StoreProvider({ children, showToast }) {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
-  const [productsMeta, setProductsMeta] = useState({ fromCache: false, pendingCount: 0 });
-  const [ordersMeta, setOrdersMeta] = useState({ fromCache: false, pendingCount: 0 });
+  const [productsMeta, setProductsMeta] = useState({ fromCache: true, pendingCount: 0 });
+  const [preOrdersMeta, setPreOrdersMeta] = useState({ fromCache: true, pendingCount: 0 });
+  const [ordersMeta, setOrdersMeta] = useState({ fromCache: true, pendingCount: 0 });
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [activeDeliverySessions, setActiveDeliverySessions] = useState([]);
   const syncingStopOrderIdsRef = useRef(new Set());
@@ -155,12 +155,16 @@ export function StoreProvider({ children, showToast }) {
 
     const { settingsDocRef } = getStorePaths(user, isOwnerAccount);
 
+    const recordMeta = (setMeta) => (meta) => {
+      setMeta(meta);
+      if (!meta.fromCache && !meta.pendingCount) setLastSyncedAt(new Date());
+    };
     const unsubProducts = listenToProducts(
       user,
       isOwnerAccount,
       (list) => setCloudFruits(list),
       (err) => console.error("Products error:", err),
-      (meta) => setProductsMeta(meta)
+      recordMeta(setProductsMeta)
     );
 
     const unsubOrders = listenToActiveOrders(
@@ -168,21 +172,16 @@ export function StoreProvider({ children, showToast }) {
       isOwnerAccount,
       (list) => setCloudOrders(list),
       (err) => console.error("Active orders error:", err),
-      (meta) => setOrdersMeta(meta)
+      recordMeta(setOrdersMeta)
     );
 
     const unsubPreOrders = listenToPreOrders(
       user,
       isOwnerAccount,
       (list) => setCloudPreOrders(list),
-      (err) => console.warn("Pre-orders error:", err?.message)
+      (err) => console.warn("Pre-orders error:", err?.message),
+      recordMeta(setPreOrdersMeta)
     );
-
-    const unsubSync = onSnapshotsInSync(db, () => {
-      if (typeof navigator === "undefined" || navigator.onLine) {
-        setLastSyncedAt(new Date());
-      }
-    });
 
     const unsubSettings = onSnapshot(
       settingsDocRef,
@@ -223,7 +222,6 @@ export function StoreProvider({ children, showToast }) {
       unsubProducts();
       unsubOrders();
       unsubPreOrders();
-      unsubSync();
       unsubSettings();
     };
   }, [isDemoMode, user, isOwnerAccount]);
@@ -435,7 +433,7 @@ export function StoreProvider({ children, showToast }) {
       await addProductRecord(user, isOwnerAccount, productData);
       showToast("Added to Inventory");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -449,7 +447,7 @@ export function StoreProvider({ children, showToast }) {
       await updateProductRecord(user, isOwnerAccount, id, updates);
       showToast("Updated!");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -463,7 +461,7 @@ export function StoreProvider({ children, showToast }) {
       await deleteProductRecord(user, isOwnerAccount, id);
       showToast("Deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -479,7 +477,7 @@ export function StoreProvider({ children, showToast }) {
       setPastDateOrders((prev) => prev.filter((o) => o.id !== orderId));
       showToast("Order Deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -513,14 +511,14 @@ export function StoreProvider({ children, showToast }) {
       showToast("Status Updated");
     } catch (err) {
       pendingSessionMirrorRef.current.delete(orderId);
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
 
   const handleUpdateOrderDetails = useCallback(async (orderId, updates, rawDate) => {
     const trimmedName = String(updates?.customer_name || "").trim();
     if (!orderId || !trimmedName) {
-      showToast("Customer name is required");
+      showToast("Customer name is required", "warning");
       return null;
     }
 
@@ -566,7 +564,7 @@ export function StoreProvider({ children, showToast }) {
       showToast("Order details updated");
       return normalizedUpdates;
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
       return null;
     }
   }, [isDemoMode, user, isOwnerAccount, showToast, visibleDeliverySessions]);
@@ -624,7 +622,7 @@ export function StoreProvider({ children, showToast }) {
       showToast(existingId ? "Pre-order updated" : "Pre-order saved");
       return savedId;
     } catch (err) {
-      showToast("Error saving pre-order: " + err.message);
+      showToast("Error saving pre-order: " + err.message, "error");
       return null;
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
@@ -640,7 +638,7 @@ export function StoreProvider({ children, showToast }) {
       await deletePreOrderRecord(user, isOwnerAccount, preOrderId);
       showToast("Pre-order deleted");
     } catch (err) {
-      showToast("Error: " + err.message);
+      showToast("Error: " + err.message, "error");
     }
   }, [isDemoMode, user, isOwnerAccount, showToast]);
 
@@ -721,7 +719,7 @@ export function StoreProvider({ children, showToast }) {
     localStorage.removeItem("elypos_receipt_config");
   }, []);
 
-  const pendingCount = (productsMeta.pendingCount || 0) + (ordersMeta.pendingCount || 0);
+  const pendingCount = (productsMeta.pendingCount || 0) + (ordersMeta.pendingCount || 0) + preOrdersMeta.pendingCount;
 
   const syncStatus = useMemo(() => {
     if (isDemoMode) {
@@ -733,7 +731,7 @@ export function StoreProvider({ children, showToast }) {
     if (pendingCount > 0) {
       return { state: "syncing", isOnline: true, pendingCount, lastSyncedAt };
     }
-    if (productsMeta.fromCache || ordersMeta.fromCache) {
+    if (productsMeta.fromCache || ordersMeta.fromCache || preOrdersMeta.fromCache) {
       return { state: "cached", isOnline: true, pendingCount: 0, lastSyncedAt };
     }
     return { state: "synced", isOnline: true, pendingCount: 0, lastSyncedAt };
@@ -741,6 +739,7 @@ export function StoreProvider({ children, showToast }) {
     isDemoMode,
     isOnline,
     pendingCount,
+    preOrdersMeta.fromCache,
     productsMeta.fromCache,
     ordersMeta.fromCache,
     lastSyncedAt

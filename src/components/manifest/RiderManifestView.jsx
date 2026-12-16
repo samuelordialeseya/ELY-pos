@@ -16,6 +16,7 @@ import {
   formatDeliveryAddress,
   isDemoSessionId
 } from "../../services/deliverySessionService";
+import { deliveryAmounts } from "../../services/deliveryStopStatus";
 import { formatPeso } from "../../utils/themeUtils";
 import { localDeliveryEnabled } from "../../firebaseClient";
 import DeliveryAlerts, { DeliveryPushSetting } from "./DeliveryAlerts";
@@ -46,16 +47,13 @@ export default function RiderManifestView({ sessionId, targetOrderId }) {
   return (
     <div className="rider-page">
       <div className="rider-container">
-        <div className="rider-alert-anchor">
-          <DeliveryAlerts sessionId={sessionId} demo={demo} onClosed={setClosed} />
-        </div>
-        <RiderTrip sessionId={sessionId} targetOrderId={targetOrderId} closed={closed} demo={demo} />
+        <RiderTrip sessionId={sessionId} targetOrderId={targetOrderId} closed={closed} setClosed={setClosed} demo={demo} />
       </div>
     </div>
   );
 }
 
-function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
+function RiderTrip({ sessionId, targetOrderId, closed, setClosed, demo }) {
   const [session, setSession] = useState(undefined);
   const [errorMsg, setErrorMsg] = useState("");
   const [expandedOrderIds, setExpandedOrderIds] = useState({});
@@ -82,23 +80,31 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
   }, []);
 
   useEffect(() => {
+    let expiryTimer;
     const unsub = listenToDeliverySession(
       sessionId,
       (data) => {
+        clearTimeout(expiryTimer);
+        if (data) {
+          const expiry = data.expires_at?.toMillis() ?? data.expires_at_ms;
+          expiryTimer = setTimeout(() => setClosed(true), Math.max(0, expiry - Date.now()));
+        }
         setSession(data);
         setErrorMsg("");
       },
       (err) => {
+        clearTimeout(expiryTimer);
         setSession(null);
         setErrorMsg(
           err?.code === "permission-denied"
             ? "This delivery link has expired or is no longer active."
             : "Unable to load delivery manifest. Please check your connection."
         );
-      }
+      },
+      { rider: true }
     );
-    return () => unsub();
-  }, [sessionId]);
+    return () => { clearTimeout(expiryTimer); unsub(); };
+  }, [sessionId, setClosed]);
 
   const toggleExpanded = (orderId) => {
     setExpandedOrderIds((prev) => ({
@@ -130,16 +136,16 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
       <div className="rider-state-card">
         <Truck size={36} weight="duotone" className="rider-state-icon" />
         <h2>Loading Delivery Trip…</h2>
-        <p>Fetching your live stop list and notes.</p>
+        <p>{isOnline ? "Fetching your live stop list and notes." : "Reconnect to check this delivery link."}</p>
       </div>
     );
   }
 
-  if (!session) {
+  if (closed || !session || session.status !== "active") {
     return (
       <div className="rider-state-card">
         <Clock size={36} weight="duotone" className="rider-state-icon" />
-        <h2>{closed ? "Trip closed by the store" : "Delivery Link Unavailable"}</h2>
+        <h2>{closed ? "Trip ended" : "Delivery Link Unavailable"}</h2>
         <p>
           {closed ? "This delivery trip is complete." : errorMsg ||
             "This delivery link was not found or has already expired."}
@@ -152,11 +158,13 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
   const totalStops = stops.length;
   const deliveredStops = stops.filter((s) => s.status === "Delivered").length;
   const progressPct = totalStops > 0 ? Math.round((deliveredStops / totalStops) * 100) : 0;
-  const totalCollectibles = stops.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-  const isCompletedSession = closed || session.status !== "active";
+  const amounts = deliveryAmounts(stops);
 
   return (
     <>
+        <div className="rider-alert-anchor">
+          <DeliveryAlerts sessionId={sessionId} demo={demo} onClosed={setClosed} />
+        </div>
         <header className="rider-header-card">
           <div className="rider-header-top">
             <div className="rider-store-badge">
@@ -169,7 +177,7 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
           <h1 className="rider-title">
             {session.rider_name ? `Rider: ${session.rider_name}` : "Live Delivery Manifest"}
           </h1>
-          {localDeliveryEnabled && !demo && !isCompletedSession && <DeliveryPushSetting sessionId={sessionId} />}
+          {localDeliveryEnabled && !demo && <DeliveryPushSetting sessionId={sessionId} />}
 
           <div className="rider-progress-block">
             <div className="rider-progress-meta">
@@ -177,7 +185,7 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
                 <strong>{deliveredStops}</strong> of <strong>{totalStops}</strong> stops delivered
               </span>
               <span className="rider-total-collectible">
-                Total: {formatPeso(totalCollectibles)}
+                Remaining: {formatPeso(amounts.remaining)}<br />Trip total: {formatPeso(amounts.total)}
               </span>
             </div>
             <div className="rider-progress-track" aria-hidden="true">
@@ -187,13 +195,6 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
               />
             </div>
           </div>
-
-          {isCompletedSession && (
-            <div className="rider-banner-closed">
-              <CheckCircle size={16} weight="fill" />
-              <span>Trip ended by store · Read-only view</span>
-            </div>
-          )}
 
           {!isOnline && (
             <div className="rider-banner-offline">
@@ -280,7 +281,7 @@ function RiderTrip({ sessionId, targetOrderId, closed, demo }) {
 
                     <button
                       type="button"
-                      disabled={isCompletedSession || isUpdating}
+                      disabled={isUpdating}
                       className={`rider-delivered-btn ${isDelivered ? "checked" : ""}`}
                       onClick={() => handleToggleDelivered(stop)}
                       aria-pressed={isDelivered}

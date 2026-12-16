@@ -1,78 +1,83 @@
 import React, { useMemo, memo } from "react";
-import ButtonIcon from "../common/ButtonIcon";
-import { Package, MagnifyingGlass } from "@phosphor-icons/react";
-import { getCategoryTheme } from "../../utils/themeUtils";
+import {
+  Package,
+  MagnifyingGlass,
+  Plus,
+  Check,
+  OrangeSlice,
+  Leaf,
+  Carrot,
+  Fish,
+  Egg,
+  Drop,
+  Cookie,
+  Tag
+} from "@phosphor-icons/react";
+import PesoAmount from "../common/PesoAmount";
+import { getCategoryStyle } from "../../utils/themeUtils";
 import { roundWeight } from "../../utils/moneyUtils";
+
+const CATEGORY_ICONS = {
+  fruit: OrangeSlice,
+  leaf: Leaf,
+  root: Carrot,
+  fish: Fish,
+  egg: Egg,
+  drop: Drop,
+  cookie: Cookie,
+  tag: Tag
+};
 
 /**
  * Memoized single product card.
  * Prevents iPad Air 2 from re-rendering all 100+ cards when only 1 item's cart quantity changes
  * or when the cashier types customer details in the CartSidebar.
+ *
+ * Top row: category pill, and an In-cart pill once the item is in the cart (the category
+ * pill then shrinks to its icon so both always fit). Then a large name and price for an
+ * older cashier. The whole card is the tap target.
  */
 const ProductCard = memo(function ProductCard({
   fruit,
   cartQty,
   onSelectProduct
 }) {
-  const catTheme = useMemo(
-    () => getCategoryTheme(fruit.category, fruit.name),
-    [fruit.category, fruit.name]
-  );
-
-  const formattedPrice = Number(fruit.price || 0).toFixed(2);
+  const pill = useMemo(() => getCategoryStyle(fruit.category), [fruit.category]);
+  const Icon = CATEGORY_ICONS[pill.icon] || Tag;
+  const price = Number(fruit.price || 0).toFixed(2);
+  const inCart = cartQty > 0;
 
   return (
-    <div
-      className="food-card"
+    <button
+      type="button"
+      className={`food-card${inCart ? " is-in-cart" : ""}`}
+      aria-haspopup="dialog"
+      aria-label={`Add ${fruit.name}, ₱${price} per ${fruit.unit}${inCart ? ", " + cartQty + " " + fruit.unit + " in cart" : ""}`}
       onClick={() => onSelectProduct(fruit)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelectProduct(fruit);
-        }
-      }}
-      aria-label={`${fruit.name}, ₱${formattedPrice} per ${fruit.unit}. Tap to add.`}
     >
-      <div className="card-top-row">
-        <span className={`card-cat ${catTheme.chipClass}`}>
-          {catTheme.label}
+      <span className="food-card-top" aria-hidden="true">
+        <span className={`card-cat-pill tone-${pill.tone}`} title={pill.label}>
+          <Icon size={14} weight="fill" />
+          <span className="card-cat-label">{pill.label}</span>
         </span>
-        {cartQty > 0 && (
-          <span
-            className="card-cart-badge"
-            title={`${cartQty} ${fruit.unit} in current cart`}
-          >
-            <ButtonIcon name="shoppingCart" size={11} color="#ffffff" />
-            <span>
-              {cartQty} {fruit.unit}
-            </span>
+        {inCart && (
+          <span className="card-cart-pill">
+            <Check size={13} weight="bold" />
+            {cartQty} {fruit.unit}
           </span>
         )}
-      </div>
-
-      <div className="card-body">
-        <h4 className="food-name" title={fruit.name}>
-          {fruit.name}
-        </h4>
-        <p className="food-price">
-          <span className="price-amount">₱{formattedPrice}</span>
-          <span className="price-unit"> / {fruit.unit}</span>
-        </p>
-      </div>
-
-      <div className="card-action" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          className="btn-card-add"
-          onClick={() => onSelectProduct(fruit)}
-          title={`Add ${fruit.name} to cart`}
-        >
-          {cartQty > 0 ? "+ Add More" : "+ Add"}
-        </button>
-      </div>
-    </div>
+      </span>
+      <span className="food-name">{fruit.name}</span>
+      <span className="food-card-foot">
+        <span className="food-price">
+          <PesoAmount amount={fruit.price} className="price-amount" />
+          <span className="price-unit">per {fruit.unit}</span>
+        </span>
+        <span className="card-add-icon" aria-hidden="true">
+          <Plus size={18} weight="bold" />
+        </span>
+      </span>
+    </button>
   );
 });
 

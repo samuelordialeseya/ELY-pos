@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useMemo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -121,6 +122,7 @@ export default function PreOrderFormModal({
   }, [items]);
 
   const [visible, motion] = useExitPresence(isOpen ? true : null);
+  const dialogRef = useDialogFocus(isOpen, "[data-initial-focus]");
   if (!visible) return null;
 
   const isDelivery = Boolean(
@@ -245,6 +247,8 @@ export default function PreOrderFormModal({
         data-motion={motion}
         inert={motion === "closing"}
         onClick={() => !isSaving && onClose?.()}
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="preorder-form-title"
@@ -283,7 +287,7 @@ export default function PreOrderFormModal({
                       placeholder="e.g. Aling Nena"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      autoFocus
+                      data-initial-focus=""
                       required
                     />
                   </div>

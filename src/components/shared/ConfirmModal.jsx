@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
+import useDialogFocus from "../../hooks/useDialogFocus";
+import React, { useEffect, useId, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { WarningCircle, X } from "@phosphor-icons/react";
 import useExitPresence from "../../hooks/useExitPresence";
@@ -11,32 +12,24 @@ export default function ConfirmModal({
   cancelLabel = "Cancel",
   variant = "danger",
   iconVariant = variant,
-  autoFocusCancel = false,
   onConfirm,
   onCancel
 }) {
   const content = useMemo(() => isOpen ? { title, message } : null, [isOpen, title, message]);
   const [visible, motion] = useExitPresence(content);
-  const cancelRef = useRef(null);
+  const dialogRef = useDialogFocus(isOpen, ".btn-confirm-cancel");
   const titleId = useId();
-
-  useLayoutEffect(() => {
-    if (isOpen && autoFocusCancel) cancelRef.current?.focus({ preventScroll: true });
-  }, [isOpen, autoFocusCancel]);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         onCancel?.();
-      } else if (e.key === "Enter" && !e.target.closest?.(".confirm-modal-card button")) {
-        e.preventDefault();
-        onConfirm?.();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onCancel, onConfirm]);
+  }, [isOpen, onCancel]);
 
   if (!visible) return null;
 
@@ -46,6 +39,8 @@ export default function ConfirmModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={onCancel}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -80,7 +75,6 @@ export default function ConfirmModal({
             type="button"
             className="btn-confirm-cancel"
             onClick={onCancel}
-            ref={cancelRef}
           >
             {cancelLabel}
           </button>

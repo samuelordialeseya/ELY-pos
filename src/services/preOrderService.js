@@ -45,7 +45,7 @@ export function normalizePreOrderItems(items = []) {
 /**
  * Real-time listener for store pre-orders.
  */
-export function listenToPreOrders(user, isOwnerAccount, onData, onError) {
+export function listenToPreOrders(user, isOwnerAccount, onData, onError, onMeta) {
   if (!user) return () => {};
   const { preOrdersPath } = getStorePaths(user, isOwnerAccount);
 
@@ -56,12 +56,17 @@ export function listenToPreOrders(user, isOwnerAccount, onData, onError) {
 
   return onSnapshot(
     qPreOrders,
+    { includeMetadataChanges: true },
     (snapshot) => {
       const list = [];
       snapshot.forEach((d) => {
         list.push({ id: d.id, ...d.data() });
       });
       onData(list);
+      onMeta?.({
+        fromCache: snapshot.metadata.fromCache,
+        pendingCount: snapshot.docs.filter((item) => item.metadata.hasPendingWrites).length
+      });
     },
     (err) => {
       console.error("Pre-orders listener error:", err);
@@ -86,13 +91,13 @@ export async function savePreOrderRecord(user, isOwnerAccount, preOrderData, exi
     order_type: isDelivery ? "delivery" : "pos",
     target_date: preOrderData.target_date || "",
     items: normalizePreOrderItems(preOrderData.items),
-    status: preOrderData.status === "fulfilled" ? "fulfilled" : "pending",
     updated_at: nowIso
   };
 
   if (existingId) {
     const docRef = doc(db, preOrdersPath, existingId);
-    await commitOfflineSafe(setDoc(docRef, payload, { merge: true }));
+    // A stale edit must neither recreate a deleted request nor reopen a paid one.
+    await commitOfflineSafe(updateDoc(docRef, payload));
     return existingId;
   }
 
@@ -100,6 +105,7 @@ export async function savePreOrderRecord(user, isOwnerAccount, preOrderData, exi
   await commitOfflineSafe(
     setDoc(newRef, {
       ...payload,
+      status: "pending",
       fulfilled_order_id: null,
       fulfilled_at: null,
       created_at: nowIso

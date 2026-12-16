@@ -107,7 +107,7 @@
   font-family: inherit;
   font-weight: 600;
   color: #556c82;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -151,7 +151,7 @@
   background: #f0f6fa;
   color: #5d748b;
   box-shadow: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 
@@ -275,7 +275,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -336,7 +336,7 @@
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   font-family: inherit;
 }
 
@@ -355,9 +355,11 @@
 
 /* 3. Main Viewport & Header */
 .header-top-row {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .pos-search-wrapper {
@@ -424,7 +426,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .cat-filter-btn {
-    transition: all 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   }
   .cat-filter-btn:hover {
     background: #f8fafc;
@@ -448,6 +450,7 @@
 
 .header-right-info {
   display: flex;
+  align-items: center;
   gap: 12px;
 }
 
@@ -461,7 +464,7 @@
   color: var(--text-muted);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: flex;
   align-items: center;
   height: 100%;
@@ -482,7 +485,7 @@
   border-radius: 12px;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -765,6 +768,10 @@
   min-height: 20px;
 }
 
+.field-label-row--picks-first {
+  flex-direction: row-reverse;
+}
+
 /* Unit Quick Picks (In Label Row) */
 .unit-quick-picks {
   display: inline-flex;
@@ -775,25 +782,28 @@
 .unit-pick-btn {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   padding: 2px 6px;
   border-radius: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   line-height: 1.2;
 }
 
 .unit-pick-btn:hover {
   background: #e2e8f0;
-  color: #0f172a;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
   border-color: #cbd5e1;
 }
 
 .unit-pick-btn.selected {
   background: #e0f2fe;
-  color: #0284c7;
+  color: #0284c7 !important;
+  -webkit-text-fill-color: #0284c7 !important;
   border-color: #38bdf8;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(2, 132, 199, 0.12);
@@ -810,7 +820,7 @@
   font-size: 14px;
   color: var(--text-main, #0f172a);
   background: #f8fafc;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   width: 100%;
   box-sizing: border-box;
 }
@@ -913,7 +923,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
   user-select: none;
   min-height: 40px;
@@ -1008,7 +1018,7 @@
   justify-content: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(0, 163, 224, 0.35);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-text-fill-color: #ffffff !important;
   white-space: nowrap;
 }
@@ -1155,7 +1165,7 @@
   font-family: inherit;
   font-weight: 600;
   font-size: 13px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-edit-row:hover {
@@ -1173,7 +1183,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-delete-row:hover {
@@ -1223,7 +1233,7 @@
   align-items: center;
   gap: 6px;
   box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-save-row span,
@@ -1255,7 +1265,7 @@
   align-items: center;
   gap: 6px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-cancel-row span,
@@ -1317,7 +1327,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-filters:hover {
@@ -1457,7 +1467,7 @@
   border-radius: 9px;
   padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1478,7 +1488,7 @@
   border-radius: 9px;
   padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1541,7 +1551,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .delivery-filter-tab.active {
@@ -1575,7 +1585,7 @@
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 8px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -1606,7 +1616,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color 0.18s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1), transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -1651,6 +1661,29 @@
   padding-right: 5px;
 }
 
+.completed-stops {
+  grid-column: 1 / -1;
+  color: #475569;
+  font-size: 13px;
+  border-top: 1px solid #e2e8f0;
+}
+.completed-stops summary {
+  padding: 14px 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.completed-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.completed-stop p {
+  margin: 3px 0 0;
+}
+
 .order-sel-card {
   display: flex;
   flex-direction: column;
@@ -1659,7 +1692,7 @@
   margin-bottom: 8px;
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
-  transition: all 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, transform 0.18s ease;
   gap: 8px;
 }
 
@@ -1821,7 +1854,7 @@
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -2251,16 +2284,9 @@
   display: flex;
 }
 
-/* --- IPAD AIR 2 LANDSCAPE FINAL (Global Scroll + Vertical Inventory) --- */
-@media (max-width: 1180px) {
-
-  .main-viewport {
-    padding: 15px;
-    overflow-y: auto;
-    /* Enable Vertical Scrolling */
-    -webkit-overflow-scrolling: touch;
-  }
-
+/* Phones only (≤700px): the inventory table becomes one labelled card per product.
+   On an iPad the table fits, and cards made each product ~290px tall. */
+@media (max-width: 700px) {
   /* 2. INVENTORY TABLE TRANSFORMATION (Cards with Labels) */
   .inv-table-wrapper {
     background: transparent;
@@ -2447,6 +2473,21 @@
   .inv-table td.inv-empty-cell::before {
     display: none !important;
   }
+
+}
+
+/* --- IPAD AIR 2 LANDSCAPE FINAL (Global Scroll + Vertical Inventory) --- */
+@media (max-width: 1180px) {
+
+  .main-viewport {
+    padding: 15px;
+    overflow-y: auto;
+    /* Enable Vertical Scrolling */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Inventory card transformation moved to the phone-only block below:
+     iPads have room for the real table. */
 
   .form-grid {
     grid-template-columns: 1fr 1fr;
@@ -2642,6 +2683,7 @@ body {
 
 /* Header Areas */
 .top-header {
+  container: register-header / inline-size;
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -2705,7 +2747,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .cat-filter-btn {
-    transition: all 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   }
   .cat-filter-btn:hover {
     background: #f8fafc;
@@ -2826,21 +2868,32 @@ body {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+  gap: 12px;
   padding-bottom: 30px;
   touch-action: pan-y;
 }
 
+/* Product card, Apple-style: white tile lifted by a hairline ring and a soft
+   shadow, tinted category pill, large name and price for an older cashier.
+   The whole card is the tap target. */
 .food-card {
-  background: #ffffff;
-  border: 1px solid #edf0f3;
-  border-radius: 18px;
-  padding: 16px 14px 14px 14px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 8px;
+  min-height: 150px;
+  padding: 12px 12px 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+  border: 0;
+  border-radius: 18px;
+  /* A sharp 1px ring is cheap; only one blurred shadow, so scrolling 100+ cards
+     stays light on older iPads. */
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.07),
+    0 4px 12px -6px rgba(15, 23, 42, 0.14);
   position: relative;
   box-sizing: border-box;
   cursor: pointer;
@@ -2851,209 +2904,240 @@ body {
   touch-action: manipulation;
   contain: layout style paint;
   content-visibility: auto;
-  contain-intrinsic-size: auto 175px;
+  contain-intrinsic-size: auto 150px;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-/* Only fine pointer (desktop mouse/trackpad) triggers hover lift & shadow.
-   Touch devices (iPad/tablets) bypass hover transitions completely so scrolling remains 60fps smooth. */
-@media (hover: hover) and (pointer: fine) {
-  .food-card {
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
-  }
+/* iPad Safari drew the first card's text grey on first paint (a repaint fixed it).
+   Its own compositing layer gives it a fresh text paint state, like the other cards. */
+.food-card:first-child {
+  will-change: transform;
+}
 
+/* Only fine pointer (desktop mouse/trackpad) triggers hover feedback.
+   Touch devices (iPad/tablets) skip hover so scrolling stays smooth. */
+@media (hover: hover) and (pointer: fine) {
   .food-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
-    border-color: #cbd5e1;
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 2px 4px rgba(15, 23, 42, 0.05),
+      0 12px 24px -10px rgba(15, 23, 42, 0.18);
   }
 }
 
 .food-card:active {
-  transform: scale(0.985);
-  transition: transform 0.06s ease;
+  transform: scale(0.97);
+  transition: transform 0.08s ease;
 }
 
-.card-top-row {
+.food-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
-  margin-bottom: 12px;
-  isolation: isolate;
+  gap: 6px;
+  min-height: 26px;
 }
 
-.card-cat {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  line-height: 1.2;
+.card-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-/* Distinct High-Visibility Produce Category Color Chips */
-.cat-chip-fruits {
-  color: #9a3412;
-  background: #fff7ed;
-  border: 1px solid #ffedd5;
+/* Tones for any owner-made category; see getCategoryStyle in themeUtils. */
+.card-cat-pill.tone-orange { background: #fff4e5; color: #c2410c; }
+.card-cat-pill.tone-green { background: #e8f7ee; color: #15803d; }
+.card-cat-pill.tone-amber { background: #fbf3dd; color: #a16207; }
+.card-cat-pill.tone-blue { background: #e8f1fd; color: #1d5fc4; }
+.card-cat-pill.tone-purple { background: #f3ecfd; color: #7c3aed; }
+.card-cat-pill.tone-pink { background: #fdecf5; color: #be185d; }
+.card-cat-pill.tone-teal { background: #e3f6f4; color: #0f766e; }
+.card-cat-pill.tone-indigo { background: #eceffd; color: #4338ca; }
+.card-cat-pill.tone-cyan { background: #e2f5fb; color: #0e7490; }
+.card-cat-pill.tone-rose { background: #fdeef0; color: #be123c; }
+
+.card-cat-pill svg {
+  flex-shrink: 0;
 }
 
-.cat-chip-vegetables {
-  color: #166534;
-  background: #f0fdf4;
-  border: 1px solid #dcfce7;
+/* Long owner-typed names shorten instead of pushing the card wider. */
+.card-cat-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.cat-chip-roots {
-  color: #854d0e;
-  background: #fefce8;
-  border: 1px solid #fef08a;
+.card-cat-pill > * {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
-.cat-chip-general {
-  color: #475569;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+/* Once in the cart, the category pill shrinks to its icon so both pills fit. */
+.food-card.is-in-cart .card-cat-label {
+  display: none;
 }
 
-/* Subtle In-Cart Pill Badge */
-.card-cart-badge {
+.food-card.is-in-cart .card-cat-pill {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.card-cart-pill {
+  /* Pinned to the card's top-right corner, like the plus at bottom-right, so
+     older iPad Safari can't centre it. */
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
-  font-weight: 800;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: #0284c7;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
-  background: #0284c7;
-  border: 1px solid #0369a1;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  line-height: 1.2;
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px -1px rgba(2, 132, 199, 0.45);
   isolation: isolate;
 }
 
-.card-cart-badge span {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
-.card-body {
-  margin-bottom: 14px;
-  flex: 1;
-  text-align: left;
-}
-
 .food-name {
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.2px;
   color: #0f172a;
-  margin: 0 0 6px 0;
-  line-height: 1.3;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 40px;
-  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.food-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-right: 42px;
 }
 
 .food-price {
-  margin: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 4px;
-  text-align: left;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .price-amount {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
-  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   isolation: isolate;
-  display: inline-block;
+}
+
+.peso-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.peso-sign,
+.peso-cents {
+  font-size: 0.7em;
+  font-weight: 600;
+}
+
+.peso-sign {
+  margin-right: 1px;
 }
 
 .price-unit {
-  font-size: 13px;
-  color: #475569;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
 }
 
-.card-action {
-  margin-top: auto;
-  width: 100%;
-}
-
-.btn-card-add {
-  display: flex;
+.card-add-icon {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 42px;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  cursor: pointer;
-  /* Light tint: the whole card is the tap target, so the button stays quiet and Checkout stays the one loud action. */
-  background: var(--primary-light);
-  color: #0369a1;
-  border: none;
-  box-shadow: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  box-sizing: border-box;
-  touch-action: manipulation;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .btn-card-add {
-    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
-  }
-
-  .btn-card-add:hover {
-    background: #ccf0fd;
-  }
+/* In cart: soft blue wash, blue ring, and the add button fills in. */
+.food-card.is-in-cart {
+  background: #f3f9fe;
+  box-shadow:
+    0 0 0 2px #0284c7,
+    0 6px 16px -8px rgba(2, 132, 199, 0.35);
 }
 
-.btn-card-add:active {
-  transform: scale(0.98);
-  background: #b5e8fb;
-  transition: transform 0.06s ease;
+.food-card.is-in-cart .card-add-icon {
+  background: #0284c7;
+  color: #ffffff;
 }
 
-/* Cart Item Touch Steppers */
-/* Cart Item Quantity Badge (No Stepper / Zero Misclick) */
+/* Cart quantity chip: tap to open the keypad. 44px hit area, 32px drawn. */
 .bill-item-qty-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 12px;
+  gap: 5px;
+  height: 44px;
+  padding: 0 10px;
+  border: 6px solid transparent;
+  border-radius: 14px;
+  background: #f1f5f9;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+  font: inherit;
+  font-size: 16px;
   font-weight: 700;
   color: #0f172a;
-  letter-spacing: 0.2px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease;
+}
+
+.bill-item-qty-badge:active {
+  background-color: #e2e8f0;
 }
 
 .bill-item-qty-badge .qty-unit {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  color: #64748b;
-  text-transform: lowercase;
+  color: #475569;
 }
 
 /* Weigh-In & Touch Numpad Modal */
@@ -3144,7 +3228,7 @@ body {
   justify-content: center;
   color: #64748b;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .weighin-close-btn:hover {
@@ -3253,7 +3337,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -3289,7 +3373,7 @@ body {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-  transition: all 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -3330,7 +3414,7 @@ body {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .weighin-clear-btn:hover {
@@ -3355,7 +3439,7 @@ body {
   gap: 8px;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.32);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 @media (min-width: 700px) and (max-height: 760px) {
@@ -3460,7 +3544,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(0, 163, 224, 0.25);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-empty-add span, .btn-empty-add svg,
@@ -3642,7 +3726,7 @@ body {
   color: var(--text-main);
   background: #f8fafc;
   box-sizing: border-box;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .customer-input:focus {
@@ -3658,12 +3742,12 @@ body {
   overscroll-behavior-y: contain;
   touch-action: pan-y;
   transform: translateZ(0);
-  margin: 8px 0 16px 0;
-  padding-right: 4px;
+  margin: 4px -4px 12px;
+  padding: 4px 6px 8px 4px;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cart-empty-state {
@@ -3700,93 +3784,102 @@ body {
   max-width: 220px;
 }
 
+/* Cart item card: name and remove, unit rate, then [qty] ... subtotal. Large, high-contrast
+   text for older eyes. Buttons keep a 44px hit area; a transparent border
+   shrinks what is drawn. */
 .bill-row {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border-radius: 12px;
-  border: 1px solid #f1f5f9;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 12px 12px 6px 14px;
+  background: #ffffff;
+  border: 0;
+  border-radius: 16px;
+  /* Same lift as the product cards: hairline ring plus a soft shadow. */
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.07),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 6px 16px -8px rgba(15, 23, 42, 0.12);
   box-sizing: border-box;
-}
-
-.bill-row:hover {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
 }
 
 .bill-row-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
+  min-width: 0;
 }
 
 .bill-item-title {
-  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
   font-weight: 700;
   color: #0f172a;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  padding-top: 1px;
 }
 
 .bill-row-top-right {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
 }
 
 .bill-item-price {
-  font-size: 15px;
-  font-weight: 800;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
   font-variant-numeric: tabular-nums;
   isolation: isolate;
-  display: inline-block;
 }
 
-.btn-remove-item {
+.bill-row .btn-remove-item {
+  width: 44px;
+  height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0;
+  border: 10px solid transparent;
   background: transparent;
-  color: #94a3b8;
-  border: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  background-clip: padding-box;
+  border-radius: 999px;
+  color: #64748b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
-  padding: 0;
+  transform: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-remove-item:hover {
-  background: #fee2e2;
-  color: #ef4444;
+.bill-row .btn-remove-item:is(:hover, :active) {
+  background-color: #fee2e2;
+  color: #dc2626;
+  transform: none;
 }
 
 .bill-row-bottom {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding-top: 6px;
-  border-top: 1px dashed #e2e8f0;
+  min-width: 0;
 }
 
 .bill-item-rate {
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 600;
-  color: #334155;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .bill-footer {
@@ -3833,7 +3926,7 @@ body {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-cart:hover:not(:disabled) {
@@ -3868,7 +3961,7 @@ body {
   justify-content: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-appearance: none;
   appearance: none;
   user-select: none;
@@ -4052,7 +4145,7 @@ body {
 @media (max-width: 900px) and (min-width: 701px) {
   .pos-layout {
     grid-template-columns: 84px 1fr;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .pos-layout.no-cart {
@@ -4065,8 +4158,8 @@ body {
     grid-row: 1 / span 2;
     width: 84px;
     min-width: 84px;
-    height: 100vh;
-    height: 100dvh;
+    height: auto;
+    min-height: 0;
     padding: 18px 8px;
     display: flex;
     flex-direction: column;
@@ -4085,6 +4178,7 @@ body {
     grid-row: 2;
     width: 100%;
     height: auto;
+    min-height: min-content;
     max-height: 45vh;
     display: flex;
     flex-direction: column;
@@ -4329,7 +4423,7 @@ body {
   box-shadow: 0 3px 10px rgba(0, 163, 224, 0.28);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dash-quick-sale-btn span,
@@ -4371,7 +4465,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-zreading-btn span {
@@ -4586,7 +4680,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-panel-action-btn span {
@@ -4653,7 +4747,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-empty-btn span {
@@ -4680,7 +4774,7 @@ body {
   background: #f8fafc;
   border: 1px solid #f1f5f9;
   border-radius: 12px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-seller-row:hover {
@@ -4800,7 +4894,7 @@ body {
   border: 1px solid #f1f5f9;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .dash-recent-row:hover {
@@ -5400,7 +5494,7 @@ body {
   box-shadow: var(--shadow-sm);
   width: 240px;
   outline: none;
-  transition: all 0.2s;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .history-search-input:focus {
@@ -5512,7 +5606,7 @@ body {
   padding: 8px 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   text-shadow: none;
 }
 .driverjs-theme .driver-popover-footer button:hover {
@@ -5564,7 +5658,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   margin-left: 2px;
 }
 
@@ -5617,7 +5711,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-popup-close:hover {
@@ -5665,7 +5759,7 @@ body {
   font-size: 14px;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.32);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-download-instant-receipt:hover {
@@ -5687,7 +5781,7 @@ body {
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-new-sale:hover {
@@ -5708,7 +5802,7 @@ body {
   font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-undo-instant-receipt:hover {
@@ -5733,17 +5827,14 @@ body {
   width: auto;
   max-width: min(540px, calc(100vw - 28px));
   /* Ultra-refined Apple-grade Frosted Glass Material */
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* Solid fill: a live backdrop blur stalls older iPad GPUs on every frame. */
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
   padding: 7px 8px 7px 16px;
-  box-shadow: 
-    0 20px 48px -10px rgba(0, 0, 0, 0.52),
-    0 8px 18px -4px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5791,7 +5882,7 @@ body {
   inset: -4px;
   border-radius: 50%;
   border: 1.5px solid rgba(52, 211, 153, 0.65);
-  animation: undoBeaconPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: undoBeaconPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 3;
   pointer-events: none;
 }
 
@@ -5851,7 +5942,7 @@ body {
   letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.48);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
   position: relative;
   user-select: none;
@@ -5887,7 +5978,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
 }
 
@@ -5916,15 +6007,12 @@ body {
   gap: 10px;
   padding: 8px 18px 8px 12px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* Solid fill: a live backdrop blur stalls older iPad GPUs on every frame. */
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 
-    0 20px 48px -10px rgba(0, 0, 0, 0.52),
-    0 8px 18px -4px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   color: rgba(255, 255, 255, 0.95);
   font-size: 13.5px;
   font-weight: 500;
@@ -6144,12 +6232,6 @@ textarea,
   -webkit-backdrop-filter: none !important;
 }
 
-.food-card {
-  contain: layout style paint;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 175px;
-}
-
 /* Define missing scaleIn / modalEnter keyframes for smooth 160ms modal entrance */
 @keyframes scaleIn {
   from {
@@ -6345,7 +6427,7 @@ textarea,
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 260px;
+  min-width: min(260px, 100%);
   flex: 1;
   max-width: 520px;
 }
@@ -6359,6 +6441,7 @@ textarea,
 
 .orders-search-input {
   width: 100%;
+  min-width: 0;
   height: 42px;
   padding: 0 38px 0 40px;
   border: 1px solid #e2e8f0;
@@ -6369,6 +6452,10 @@ textarea,
   color: #1e293b;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.orders-search-input:placeholder-shown {
+  padding-right: 10px;
 }
 
 .orders-search-input:focus {
@@ -6414,7 +6501,7 @@ textarea,
   background: #ffffff;
   color: #475569;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6422,6 +6509,11 @@ textarea,
   border-color: #bae6fd;
   background: #f0f9ff;
   color: var(--primary, #00A3E0);
+}
+
+.orders-controls-bar button:focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
 }
 
 .orders-chip-btn.active {
@@ -6442,7 +6534,7 @@ textarea,
   padding: 0 10px 0 12px;
   height: 38px;
   gap: 8px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .orders-date-picker-wrap.custom-active {
@@ -6451,12 +6543,14 @@ textarea,
   background: #f0f9ff;
 }
 
-.orders-calendar-icon {
-  color: #64748b;
-  flex-shrink: 0;
+.orders-date-picker-wrap:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .orders-date-input {
+  width: 124px;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
@@ -6502,7 +6596,7 @@ textarea,
   background: #ffffff;
   color: #475569;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6523,8 +6617,80 @@ textarea,
 .orders-export-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 8px;
   align-items: center;
+}
+
+.orders-report-scope {
+  margin: 0;
+  color: #475569;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+@container order-history (max-width: 900px) {
+  .orders-controls-bar {
+    padding: 14px;
+  }
+  .orders-search-filter-row,
+  .orders-payment-filter-row {
+    gap: 10px;
+  }
+  .orders-controls-bar :is(.orders-chip-btn, .orders-pay-chip, .btn-export-orders-csv, .btn-reset-order-filters) {
+    padding-inline: 9px;
+  }
+}
+
+@container order-history (max-width: 775px) {
+  .orders-filter-label {
+    display: none;
+  }
+}
+
+@container order-history (max-width: 670px) {
+  .orders-search-filter-row,
+  .orders-payment-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .orders-search-box {
+    min-width: 0;
+    max-width: none;
+  }
+  .orders-date-filters,
+  .orders-payment-chips,
+  .orders-export-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin: 0;
+  }
+  .orders-date-input {
+    width: 100%;
+  }
+  .orders-export-actions button {
+    justify-content: center;
+  }
+}
+
+@container order-history (max-width: 510px) {
+  .orders-date-filters,
+  .orders-export-actions {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .orders-date-picker-wrap,
+  .btn-reset-order-filters {
+    grid-column: 1 / -1;
+  }
+  .orders-controls-bar :is(.orders-pay-chip, .btn-export-orders-csv) {
+    padding-inline: 4px;
+    min-height: 38px;
+    height: auto;
+    white-space: normal;
+  }
 }
 
 .btn-export-orders-csv {
@@ -6543,7 +6709,7 @@ textarea,
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -6575,7 +6741,7 @@ textarea,
   border: 1px dashed #cbd5e1;
   border-radius: 7px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-reset-order-filters:hover {
@@ -6890,7 +7056,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -6924,7 +7090,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -6938,22 +7104,23 @@ textarea,
   width: 32px;
   height: 32px;
   padding: 0;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #94a3b8;
+  /* Red at rest so the cashier can spot delete at a glance. */
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
 }
 
 .btn-delete-order:hover {
   background: #fee2e2;
-  color: #dc2626;
-  border-color: #fecaca;
+  color: #b91c1c;
+  border-color: #fca5a5;
 }
 
 /* Empty Orders State */
@@ -7003,7 +7170,7 @@ textarea,
   background: #ffffff;
   color: #0f172a;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .btn-clear-order-filters:hover {
@@ -7024,29 +7191,6 @@ textarea,
   }
   .orders-kpi-sub {
     display: none !important;
-  }
-  .orders-search-box {
-    min-width: 0 !important;
-    max-width: 100% !important;
-  }
-  .orders-search-filter-row {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-  }
-  .orders-date-filters {
-    width: 100% !important;
-    justify-content: space-between !important;
-  }
-  .orders-payment-filter-row {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 8px !important;
-  }
-  .orders-export-actions {
-    margin-left: 0 !important;
-    width: 100%;
-    justify-content: space-between;
   }
   .history-cards-grid {
     grid-template-columns: 1fr !important;
@@ -7155,7 +7299,7 @@ textarea,
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -7199,7 +7343,7 @@ textarea,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   flex-shrink: 0;
   margin-left: 2px;
 }
@@ -7507,7 +7651,7 @@ textarea,
   padding: 2px 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-use-detected-btn:hover {
@@ -7538,7 +7682,7 @@ textarea,
   color: #0f172a;
   background: #f8fafc;
   outline: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   box-sizing: border-box;
 }
 
@@ -7571,9 +7715,15 @@ textarea,
 
 .receipt-send-channels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
+}
+
+@media (max-width: 490px) {
+  .receipt-send-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .receipt-channel-btn {
@@ -7589,7 +7739,7 @@ textarea,
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   box-sizing: border-box;
 }
@@ -7728,7 +7878,7 @@ textarea,
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .receipt-undo-sale-btn span {
@@ -7754,7 +7904,7 @@ textarea,
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -8077,15 +8227,22 @@ textarea,
 .bill-qty-controls {
   display: flex;
   align-items: center;
-  gap: 5px;
+  margin-left: -6px;
+}
+
+.bill-qty-controls > * + * {
+  margin-left: -4px;
 }
 
 .qty-step-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  border: 6px solid transparent;
+  background: #f1f5f9;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
   color: #0f172a;
   display: inline-flex;
   align-items: center;
@@ -8099,7 +8256,7 @@ textarea,
 }
 
 .qty-edit-icon {
-  opacity: 0.65;
+  color: #64748b;
 }
 
 @media (max-width: 900px) {
@@ -8113,6 +8270,10 @@ textarea,
 
   .bill-sidebar.mobile-cart-expanded {
     position: fixed;
+    grid-area: auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
     left: 0;
     right: 0;
     bottom: 0;
@@ -8247,6 +8408,8 @@ textarea,
 
 .rider-progress-meta {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
@@ -8254,6 +8417,7 @@ textarea,
 }
 
 .rider-total-collectible {
+  text-align: right;
   font-weight: 800;
   color: #0f172a;
 }
@@ -8662,7 +8826,9 @@ textarea,
 
 .bill-row.is-needs-weighing {
   background: #fffbeb;
-  border-color: #fcd34d;
+  box-shadow:
+    0 0 0 2px #fbbf24,
+    0 6px 16px -8px rgba(217, 119, 6, 0.3);
 }
 
 .bill-rate-wrap {
@@ -8678,14 +8844,14 @@ textarea,
 }
 
 .bill-item-qty-badge.badge-needs-weigh {
-  background: #f59e0b;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border-color: #d97706;
+  background-color: #fef3c7;
+  box-shadow: inset 0 0 0 1px #f59e0b;
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
 }
 
 .bill-item-qty-badge.badge-needs-weigh .qty-edit-icon {
-  color: #ffffff;
+  color: #b45309;
 }
 
 .weighin-requested-hint {
@@ -8810,7 +8976,7 @@ textarea,
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .preorders-subtab-btn.active {
@@ -9239,7 +9405,7 @@ textarea,
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
@@ -9568,7 +9734,7 @@ textarea,
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .preorder-prod-card:hover {
@@ -9876,7 +10042,7 @@ textarea,
 }
 
 .pos-layout :is(.nav-item, .sidebar-settings-btn, .preorders-subtab-btn, .btn-checkout,
-  .btn-clear-cart, .btn-card-add, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
+  .btn-clear-cart, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
   .btn-open-in-pos, .settings-identity-save, .btn-undo-checkout, .btn-save-inv,
   .btn-download-manifest, .btn-start-rider-link, .delivery-filter-tab, .cat-filter-btn),
 .confirm-modal-actions > button,
@@ -9888,7 +10054,7 @@ textarea,
 }
 
 .pos-layout :is(.nav-item, .sidebar-settings-btn, .preorders-subtab-btn, .btn-checkout,
-  .btn-clear-cart, .btn-card-add, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
+  .btn-clear-cart, .dash-quick-sale-btn, .dash-zreading-btn, .btn-new-preorder,
   .btn-open-in-pos, .settings-identity-save, .btn-undo-checkout, .btn-save-inv,
   .btn-download-manifest, .btn-start-rider-link, .delivery-filter-tab, .cat-filter-btn):active:not(:disabled):not([aria-disabled="true"]),
 .confirm-modal-actions > button:active:not(:disabled),
@@ -9905,6 +10071,28 @@ textarea,
   --workspace-detail-in: 0ms;
   --workspace-detail-out: 0ms;
   --workspace-press-time: 0ms;
+}
+
+/* Lite motion for older iPads (set in main.jsx): no decorative animation or
+   transitions, so the GPU only works on taps and scrolling. Loading spinners
+   keep spinning so the cashier can still tell something is happening. */
+:root[data-lite-motion="on"] {
+  --workspace-panel-time: 0ms;
+  --workspace-modal-in: 0ms;
+  --workspace-modal-out: 0ms;
+  --workspace-detail-in: 0ms;
+  --workspace-detail-out: 0ms;
+  --workspace-press-time: 0ms;
+}
+
+:root[data-lite-motion="on"] :not(.sync-spin, .receipt-spin, [style*="spin"]),
+:root[data-lite-motion="on"] ::before,
+:root[data-lite-motion="on"] ::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -10173,11 +10361,34 @@ textarea,
   padding-right: 52px;
 }
 
-@media (max-width: 620px) {
-  .header-top-row:has(.delivery-alerts) {
-    position: relative;
+/* The cart and navigation can leave a narrow header even on a wide screen.
+   Anchor the panel to the row, keeping its edges inside the scrolling pane. */
+.header-right-info .delivery-alerts {
+  position: static;
+}
+
+.header-right-info .delivery-alert-panel {
+  width: min(365px, 100%);
+  box-sizing: border-box;
+  right: clamp(0px, 100% - 365px, 180px);
+}
+
+@container register-header (max-width: 540px) {
+  .header-right-info {
+    gap: 8px;
   }
 
+  .demo-indicator-pill {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+
+  .demo-pill-sparkle {
+    display: none;
+  }
+}
+
+@container register-header (max-width: 440px) {
   .header-top-row:has(.delivery-alerts):has(.demo-indicator-pill) {
     flex-wrap: wrap;
     gap: 10px;
@@ -10189,15 +10400,15 @@ textarea,
   }
 
   .header-right-info .delivery-alerts {
-    position: static;
     margin-left: auto;
   }
 
   .header-right-info .delivery-alert-panel {
     top: calc(100% + 6px);
+    right: 0;
   }
 
-  .header-right-info:has(.delivery-alerts) .info-pill {
+  .header-right-info .info-pill {
     display: none;
   }
 }
@@ -10209,4 +10420,591 @@ textarea,
 [data-alert-target] {
   outline: 2px solid #0284c7;
   outline-offset: 2px;
+}
+.verification-actions {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+}
+.verification-actions button {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #18352b;
+  font: inherit;
+  cursor: pointer;
+}
+.verification-actions button:first-child {
+  background: #166534;
+  color: white;
+}
+.verification-actions button:disabled { opacity: .6; }
+
+.register-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 42 / 68%);
+  color: white;
+  font-weight: 600;
+  touch-action: none;
+}
+.register-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff4ce;
+  color: #713f12;
+  padding: 6px 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.register-notice button {
+  min-height: 44px;
+  padding-inline: 12px;
+  background: #713f12;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+}
+
+/* Never let a transient notification intercept a receipt or drawer action. */
+.pos-layout .toast {
+  pointer-events: none;
+}
+
+/* Keep focus visible inside clipped panes and on high-contrast action buttons.
+   Keyboard only (html.kbd-nav, set in main.jsx): on a touch iPad, focus that
+   moves into a dialog or back to a card drew square outlines. */
+html.kbd-nav :is(.pos-layout, [role="dialog"], .rider-page, dialog)
+  :is(button, input, select, textarea, a, summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid #075985;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px white;
+}
+
+:is(.pos-layout, [role="dialog"], .rider-page, dialog) {
+  --tap-size: 44px;
+}
+
+.pos-layout :is(.cat-filter-btn, .cart-customer-toggle, .customer-input,
+  .cart-delivery-notes > button, .mobile-cart-toggle-pill, .btn-detach-preorder,
+  .btn-undo-checkout, .orders-chip-btn, .orders-pay-chip, .orders-date-picker-wrap,
+  .orders-search-input, .btn-export-orders-csv, .btn-reset-order-filters,
+  .btn-view-receipt, .preorders-subtab-btn, .btn-new-preorder, .btn-open-in-pos,
+  .btn-reopen-preorder, .delivery-filter-tab, .btn-select-all, .btn-status-toggle,
+  .delivery-rider-name-input, .o-note-inline-input, .btn-start-rider-link,
+  .btn-download-manifest, .btn-end-session, .dash-zreading-btn, .dash-quick-sale-btn),
+[role="dialog"] :is(.weighin-preset-chip, .receipt-btn-action, .receipt-send-input,
+  .receipt-channel-btn, .receipt-undo-sale-btn, .receipt-new-sale-btn,
+  .btn-confirm-cancel, .btn-confirm-action, .preorder-qty-chip, .btn-preorder-save,
+  .preorder-field input, .edit-order-input, .cat-filter-btn),
+.rider-page .rider-delivered-btn {
+  min-height: var(--tap-size);
+}
+
+:is(.pos-layout, [role="dialog"], dialog, .rider-page)
+  :is(.btn-remove-item, .qty-step-btn, .bill-item-qty-badge, .btn-close-mobile-cart,
+    .btn-undo-dismiss, .btn-edit-order, .btn-delete-order, .weighin-close-btn,
+    .confirm-modal-close, .receipt-btn-close, .delivery-alert-dismiss,
+    .receipt-send-clear-btn, .sidebar-settings-btn, .preorder-detail-header button) {
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+}
+
+.history-card-actions {
+  flex-wrap: wrap;
+}
+.pos-layout .orders-date-input {
+  min-height: calc(var(--tap-size) - 2px);
+}
+.receipt-send-input-wrap .receipt-send-input {
+  padding-right: 48px;
+}
+.receipt-send-input-wrap .receipt-send-clear-btn {
+  right: 0;
+}
+.weighin-key-btn:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.receipt-modal-card {
+  max-height: calc(100dvh - 40px);
+}
+@media (max-height: 620px) {
+  .receipt-modal-card {
+    overflow-y: auto;
+  }
+  .receipt-scroll-container {
+    flex: none;
+    min-height: 140px;
+    max-height: 45dvh;
+  }
+}
+body:has(.receipt-modal-overlay) .toast,
+.pos-layout:has(.checkout-undo-banner) .toast {
+  top: max(12px, env(safe-area-inset-top));
+  bottom: auto;
+}
+body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) .checkout-undo-banner {
+  display: none;
+}
+@media (max-width: 900px) {
+  .pos-layout .checkout-undo-banner {
+    bottom: calc(180px + env(safe-area-inset-bottom));
+  }
+  .pos-layout .toast {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+
+/* =============================================
+   PHASE 5: NAVIGATION, NOTIFICATIONS, POLISH
+   ============================================= */
+
+/* Notifications: one at a time, coloured by how serious they are. */
+.toast,
+.toast-notification {
+  white-space: normal;
+  text-wrap: balance;
+  border-radius: 20px;
+  padding: 10px 18px 10px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+}
+
+.toast-icon-wrap {
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.toast-icon {
+  filter: none;
+}
+
+.toast-success .toast-icon { color: #34d399; }
+.toast-warning .toast-icon { color: #fbbf24; }
+.toast-error .toast-icon { color: #f87171; }
+
+.toast.toast-error {
+  background: rgba(69, 10, 10, 0.94);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.toast.toast-warning {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+/* Active page reads clearly: darker blue text instead of pale cyan. */
+.nav-item.active {
+  color: #0369a1;
+}
+
+/* Sync status is a real button so it can be tapped for an explanation. */
+.sidebar-status-pill {
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.sidebar-status-text {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* iPad rail (701–1220px): sentence-case labels, and the sync status keeps its word. */
+@media (max-width: 1220px) and (min-width: 701px) {
+  .nav-item {
+    width: 72px;
+  }
+
+  .nav-label-ipad {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #475569;
+    line-height: 1.1;
+  }
+
+  .nav-item.active {
+    background: #e0f2fe;
+  }
+
+  .nav-item.active .nav-label-ipad {
+    color: #0369a1;
+    font-weight: 700;
+  }
+
+  .sidebar-status-pill {
+    flex-direction: column;
+    gap: 2px;
+    width: 64px;
+    min-height: 44px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    position: relative;
+  }
+
+  .sidebar-status-text {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .sidebar-status-pill .sync-pending-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+}
+
+/* Phone (≤700px): a top tab bar where every section fits on screen. */
+@media (max-width: 700px) {
+  .pos-layout,
+  .pos-layout.no-cart {
+    grid-template-rows: 64px 1fr auto !important;
+  }
+
+  .pos-layout.no-cart {
+    grid-template-rows: 64px 1fr !important;
+  }
+
+  .sidebar {
+    padding: 0 6px;
+    gap: 2px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .nav-links {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .nav-item {
+    flex: 1 1 0;
+    min-width: 46px;
+    max-width: 72px;
+    width: auto;
+    height: 56px;
+    min-height: 0;
+    padding: 4px 1px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+
+  .nav-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .nav-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .nav-text {
+    display: none;
+  }
+
+  .nav-label-ipad {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    text-transform: none;
+    color: #475569;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-item.active {
+    background: #e0f2fe;
+  }
+
+  .nav-item.active .nav-label-ipad {
+    color: #0369a1;
+    font-weight: 700;
+  }
+
+  .nav-preorder-badge {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+    font-size: 10.5px;
+    margin-left: 0;
+  }
+
+  .sidebar-footer {
+    flex: none;
+    flex-direction: row;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+
+  /* Only problems earn space on a phone; the demo and synced states are
+     already clear from the header. */
+  .sidebar-status-pill:is(.sync-synced, .sync-demo, .sync-cached) {
+    display: none;
+  }
+
+  .sidebar-status-pill {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    position: relative;
+  }
+
+  .sidebar-status-text {
+    display: none;
+  }
+
+  .sidebar-settings-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Calmer header: hairline borders only, no stacked drop shadows. */
+.pos-layout :is(.btn-help-icon, .info-pill, .delivery-alert-trigger, .pos-catalog-count,
+  .cat-filter-btn, .pos-search-box, .demo-indicator-pill) {
+  box-shadow: none;
+}
+
+.pos-layout .cat-filter-btn.active {
+  box-shadow: 0 2px 8px -2px rgba(2, 132, 199, 0.45);
+}
+
+/* Smallest phones (≤360px): trim widths so the six tabs and Settings never overlap. */
+@media (max-width: 360px) {
+  .sidebar {
+    padding: 0 4px;
+  }
+
+  .nav-item {
+    min-width: 42px;
+  }
+
+  .sidebar-settings-btn {
+    width: 40px;
+  }
+}
+
+/* =============================================
+   PHASE 6: RESPONSIVE FIXES FROM THE FULL SWEEP
+   ============================================= */
+
+/* Inventory inline edit on iPad widths (701-1180px): the real table is shown
+   there now, so give the price room and shrink Save/Cancel to icon buttons. */
+@media (max-width: 1180px) and (min-width: 701px) {
+  .inv-table tr.row-editing td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .inv-table tr.row-editing .inv-edit-input {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .inv-table tr.row-editing .input-with-prefix input {
+    min-width: 88px;
+  }
+
+  .inv-table tr.row-editing select.inv-edit-input {
+    padding: 0 20px 0 8px;
+    min-width: 74px;
+  }
+
+  .inv-table tr.row-editing :is(.btn-save-row, .btn-cancel-row) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .inv-table tr.row-editing :is(.btn-save-row, .btn-cancel-row) span {
+    display: none;
+  }
+}
+
+/* Price spinners are too small to tap and steal width from the number itself. */
+.inv-edit-input[type="number"]::-webkit-inner-spin-button,
+.inv-edit-input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.inv-edit-input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* 44px tap targets everywhere the sweep found smaller ones. Where growing the
+   drawn control would shift its layout, a transparent border widens the tap
+   area instead and negative margins keep the drawn size and position. */
+.pos-layout .btn-exit-demo-pill {
+  height: 44px;
+  margin: -10px -9px -10px -6px;
+  padding: 0 12px;
+  border: 10px solid transparent;
+  border-radius: 22px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+  font-size: 12px;
+}
+
+.pos-layout .btn-exit-demo-pill:hover {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px #fca5a5;
+}
+
+.pos-layout .unit-pick-btn {
+  height: 44px;
+  min-width: 44px;
+  margin: -8px -3px;
+  padding: 0 10px;
+  border: 8px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+  font-size: 13px;
+}
+
+.pos-layout .unit-pick-btn:hover {
+  border-color: transparent;
+}
+
+.pos-layout .unit-pick-btn.selected {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px #38bdf8;
+}
+
+.pos-layout :is(.flag-pick-btn, .dash-range-select, .dash-panel-action-btn,
+  .preorder-card-toggle, .orders-date-input, .inv-search-input, .pos-search-input,
+  .sidebar-status-pill, .settings-input-field, .receipt-btn-reset, .receipt-btn-save,
+  .inv-add-form input, .btn-save-inv, .date-input) {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.pos-layout .dash-panel-action-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pos-layout .inv-table :is(.btn-edit-row, .btn-delete-row) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Phones: the iPad two-column rule above was overriding the one-column form,
+   squeezing Price and Category to ~50px. One field per row, full-width search. */
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-search-box {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Its 320px minimum was wider than the card on the smallest phones. */
+  .inv-flag-section {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Settings: the page's own 32px padding stacked on the viewport's 15px. */
+  .pos-layout .settings-page {
+    padding: 4px 0 24px;
+  }
+
+  .pos-layout .settings-input-field {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* Pre-orders: All Dates / Tomorrow / Today on one even row, date below. */
+  .orders-date-filters:has(> .orders-chip-btn:nth-of-type(3)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .orders-date-filters:has(> .orders-chip-btn:nth-of-type(3)) > :not(.orders-chip-btn) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pre-order form on narrow or short screens: sections keep their natural
+   height and the form body scrolls, instead of squeezing the customer fields
+   under the product picker. Save/Cancel stay pinned at the bottom. */
+@media (max-width: 900px) {
+  .preorder-modal-body {
+    grid-template-rows: auto auto auto;
+  }
+
+  .preorder-form-left {
+    min-height: auto;
+  }
+
+  .preorder-form-right {
+    height: min(62dvh, 520px);
+    min-height: 300px;
+  }
+
+  .preorder-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}
+
+/* Inputs inside dialogs render outside .pos-layout, so set their size directly. */
+.preorder-modal-card .pos-search-input {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+/* Focus rings only when a hardware keyboard is in use (see main.jsx). Taps on
+   the iPad never leave an outline behind. */
+html:not(.kbd-nav) :focus,
+html:not(.kbd-nav) :focus::before,
+html:not(.kbd-nav) :focus::after {
+  outline: none !important;
 }

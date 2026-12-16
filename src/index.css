@@ -2,6 +2,51 @@
   color-scheme: light;
 }
 
+/* iPad Safari text colour bug (see components/common/ButtonIcon.jsx): on the
+   product cards, the icons' own compositing layers keep the card text its
+   proper colour (removing the icons turned every card grey). History and
+   Pre-Orders cards (.history-card) need the same, or their badges, date and
+   item count draw light grey. Scoped to these cards only: a layer for every
+   icon site-wide (60+ per screen) made older iPads lag. */
+.food-card svg,
+.history-card svg {
+  will-change: transform;
+}
+
+/* Text next to icons also gets its own explicit fill, the pattern the earlier
+   iPad fixes used. */
+button,
+[role="button"],
+label,
+.unit-pick-btn,
+.card-cat-pill,
+.card-cart-pill,
+.food-name,
+.price-unit,
+.toast,
+.sidebar-status-pill,
+.demo-indicator-pill,
+.nav-item,
+.order-type-badge,
+.preorder-date-badge,
+.history-address-line,
+.history-time-stamp,
+.orders-kpi-header,
+.preorders-kpi-pill,
+.bill-item-title,
+.bill-item-price,
+.price-amount,
+.bill-item-rate,
+.bill-title-wrap,
+.cart-empty-state {
+  isolation: isolate;
+}
+
+/* No double-tap zoom anywhere; scrolling still works. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   background-color: #f4f4f4;

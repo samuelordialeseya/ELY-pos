@@ -246,7 +246,13 @@ describe("stop_status: rider progress records", () => {
 });
 
 describe("notifications feed", () => {
-  it("is readable until the session expires and never writable from clients", async () => {
+  it("blocks both direct and feed reads after the trip ends", async () => {
+    const feed = collection(rider(), "delivery_sessions", "closed", "notifications");
+    await assertFails(getDocs(feed));
+    await assertFails(getDoc(doc(feed, "n1")));
+  });
+
+  it("is readable during active trips and never writable from clients", async () => {
     await assertSucceeds(
       getDocs(collection(rider(), "delivery_sessions", "open", "notifications"))
     );

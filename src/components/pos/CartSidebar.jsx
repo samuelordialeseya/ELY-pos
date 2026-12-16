@@ -14,8 +14,9 @@ import {
 import { formatPeso } from "../../utils/themeUtils";
 import { computeCartTotal, isWeightUnit } from "../../utils/moneyUtils";
 import ConfirmModal from "../shared/ConfirmModal";
+import PesoAmount from "../common/PesoAmount";
 
-export default function CartSidebar({
+function CartSidebar({
   cart = [],
   customer = "",
   setCustomer,
@@ -174,7 +175,7 @@ export default function CartSidebar({
                 <>
                   <input
                     aria-label="Delivery address"
-                    placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
+                    placeholder="Address (blank for walk-in)"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="customer-input"
@@ -235,9 +236,6 @@ export default function CartSidebar({
                       {item.name}
                     </strong>
                     <div className="bill-row-top-right">
-                      <span className="bill-item-price">
-                        {formatPeso(item.subtotal)}
-                      </span>
                       <button
                         type="button"
                         className="btn-remove-item"
@@ -245,11 +243,10 @@ export default function CartSidebar({
                         title={`Remove ${item.name}`}
                         aria-label={`Remove ${item.name} from cart`}
                       >
-                        <ButtonIcon name="x" size={14} color="#ef4444" />
+                        <X size={18} weight="bold" />
                       </button>
                     </div>
                   </div>
-                  <div className="bill-row-bottom">
                     <div className="bill-rate-wrap">
                       <span className="bill-item-rate">
                         {formatPeso(item.price)} / {item.unit}
@@ -258,6 +255,7 @@ export default function CartSidebar({
                         <span className="bill-missing-price-tag">No catalog price</span>
                       )}
                     </div>
+                  <div className="bill-row-bottom">
                     <div className="bill-qty-controls">
                       {!isKg && onStepItemQty && (
                         <button
@@ -273,14 +271,15 @@ export default function CartSidebar({
                           title="Decrease quantity by 1"
                           aria-label={`Decrease ${item.name} quantity`}
                         >
-                          <Minus size={12} weight="bold" />
+                          <Minus size={16} weight="bold" />
                         </button>
                       )}
                       <button
                         type="button"
                         className={`bill-item-qty-badge ${needsWeigh ? "badge-needs-weigh" : ""}`}
                         onClick={() => onEditItem && onEditItem(item)}
-                        title="Tap to enter actual scale weight"
+                        aria-label={`Edit ${item.name} quantity, ${needsWeigh ? "needs weighing" : item.quantity + " " + item.unit}`}
+                        title="Edit quantity"
                       >
                         <span>
                           {needsWeigh
@@ -296,7 +295,7 @@ export default function CartSidebar({
                         </span>
                         {onEditItem && (
                           <PencilSimple
-                            size={11}
+                            size={14}
                             weight="bold"
                             className="qty-edit-icon"
                           />
@@ -310,10 +309,11 @@ export default function CartSidebar({
                           title="Increase quantity by 1"
                           aria-label={`Increase ${item.name} quantity`}
                         >
-                          <Plus size={12} weight="bold" />
+                          <Plus size={16} weight="bold" />
                         </button>
                       )}
                     </div>
+                    <PesoAmount amount={item.subtotal} className="bill-item-price" />
                   </div>
                 </div>
               );
@@ -355,20 +355,12 @@ export default function CartSidebar({
             >
               Clear
             </button>
-            <div
+            <button
+              type="button"
               ref={checkoutRef}
-              role="button"
-              tabIndex={cart.length === 0 || isCheckingOut ? -1 : 0}
-              aria-disabled={cart.length === 0 || isCheckingOut}
+              disabled={cart.length === 0 || isCheckingOut}
               className={`btn-checkout${cart.length === 0 || isCheckingOut ? " disabled" : ""}`}
-              onClick={cart.length === 0 || isCheckingOut ? undefined : handleCheckoutClick}
-              onKeyDown={(e) => {
-                if (cart.length === 0 || isCheckingOut) return;
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleCheckoutClick();
-                }
-              }}
+              onClick={handleCheckoutClick}
             >
               <ButtonIcon
                 name="checkCircle"
@@ -383,7 +375,7 @@ export default function CartSidebar({
                   <span className="checkout-label-compact">Checkout</span>
                 </>
               )}
-            </div>
+            </button>
           </div>
         </div>
       </aside>
@@ -398,7 +390,6 @@ export default function CartSidebar({
         cancelLabel="Okay"
         variant="primary"
         iconVariant="danger"
-        autoFocusCancel
         onConfirm={() => {
           setShowWeighPrompt(false);
           onEditItem(firstUnweighed);
@@ -441,3 +432,7 @@ export default function CartSidebar({
     </>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(CartSidebar);

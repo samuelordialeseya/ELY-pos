@@ -137,9 +137,18 @@ describe("delivery service against real rules", () => {
   });
 
   it("after the owner ends the trip the rider is locked out with a clear message", async () => {
+    asRider();
+    const live = watch((cb) => service.listenToDeliverySession(id, cb, (err) => cb(err.code), { rider: true }));
+    await live.until((s) => s?.stops?.length === 2);
     asOwner();
     await service.endDeliverySession(id);
+    await live.until((s) => s === "permission-denied");
+    live.unsub();
     asRider();
+    const reopened = watch((cb) => service.listenToDeliverySession(id, cb, (err) => cb(err.code), { rider: true }));
+    await reopened.until((s) => s === "permission-denied");
+    reopened.unsub();
+    expect(reopened.seen).toEqual(["permission-denied"]);
     await expect(service.updateSessionStopStatus(id, "o2", "Delivered")).rejects.toThrow(
       /ended or expired|can't take updates/
     );

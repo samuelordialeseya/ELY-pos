@@ -4,7 +4,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as webPush from "web-push";
-import { changeDeliverySession, deliveryAlertHash } from "../src/services/deliveryNotificationEvent.js";
+import { changeDeliverySession, deliveryAlertHash, deliveryPushBody } from "../src/services/deliveryNotificationEvent.js";
 
 const projectId = "demo-ely-delivery";
 for (const [name, value] of Object.entries({
@@ -195,7 +195,7 @@ async function deliverQueued({ now = Date.now() } = {}) {
       try {
         await webPush.sendNotification(settings.subscription, JSON.stringify({
           id: event.id,
-          body: event.body,
+          body: deliveryPushBody(event.type),
           hash: deliveryAlertHash(event.sessionId, event.orderId, event.audience)
         }), {
           TTL: Math.max(0, Math.floor((deadline - Date.now()) / 1000)),

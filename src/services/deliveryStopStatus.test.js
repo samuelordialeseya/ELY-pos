@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeStopStatuses } from "./deliveryStopStatus";
+import { deliveryAmounts, mergeStopStatuses } from "./deliveryStopStatus";
 
 const session = {
   id: "s1",
@@ -8,6 +8,14 @@ const session = {
     { orderId: "b", status: "Delivered", delivered_at: "2026-01-01T00:00:00.000Z", total: 50 }
   ]
 };
+
+it("keeps the trip total fixed as stops are delivered and reopened", () => {
+  expect(deliveryAmounts(session.stops)).toEqual({ total: 150, remaining: 100 });
+  const done = mergeStopStatuses(session, { a: { status: "Delivered" } });
+  expect(deliveryAmounts(done.stops)).toEqual({ total: 150, remaining: 0 });
+  const reopened = mergeStopStatuses(done, { b: { status: "Pending" } });
+  expect(deliveryAmounts(reopened.stops)).toEqual({ total: 150, remaining: 50 });
+});
 
 describe("mergeStopStatuses", () => {
   it("returns the same object when there are no records", () => {

@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   CheckCircle,
@@ -46,10 +47,12 @@ export default function InstantReceiptModal({
   storeName = "My Store",
   receiptConfig,
   canUndo = false,
+  pendingSync = false,
   onUndo,
   showToast
 }) {
   const [order, motion] = useExitPresence(incomingOrder);
+  const dialogRef = useDialogFocus(Boolean(incomingOrder), ".receipt-btn-close");
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -103,7 +106,7 @@ export default function InstantReceiptModal({
           if (showToast) showToast(msg || "Receipt Saved!");
         },
         onError: (err) => {
-          if (showToast) showToast("Save failed: " + err);
+          if (showToast) showToast("Save failed: " + err, "error");
         }
       });
     } finally {
@@ -241,8 +244,11 @@ export default function InstantReceiptModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
+      aria-label="Sales receipt"
     >
       <div
         className="receipt-modal-card"
@@ -252,7 +258,7 @@ export default function InstantReceiptModal({
         <div className="receipt-modal-actions instant-receipt-actions no-print">
           <div className="receipt-success-badge">
             <CheckCircle size={18} weight="fill" />
-            <span>{canUndo ? "Sale Completed" : "Official Receipt"}</span>
+            <span>{pendingSync ? "Pending sync" : canUndo ? "Sale Completed" : "Official Receipt"}</span>
           </div>
 
           <div className="receipt-action-btns">
@@ -347,6 +353,7 @@ export default function InstantReceiptModal({
               <input
                 type="text"
                 className="receipt-send-input"
+                aria-label="Recipient mobile number or email"
                 placeholder="Enter mobile (09XX-XXX-XXXX) or email..."
                 value={sendTarget}
                 onChange={(e) => setSendTarget(e.target.value)}

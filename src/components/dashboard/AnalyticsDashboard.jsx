@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
+import { useSalesReport } from "../../hooks/useSalesReport";
+import { getLocalDateKey } from "../../utils/dateUtils";
 import { 
   ShoppingCart, 
   Coins, 
@@ -16,7 +18,7 @@ import ClosingSummaryModal from "../modals/ClosingSummaryModal";
 import { formatPeso } from "../../utils/themeUtils";
 import { isDeliveryOrder } from "../../utils/moneyUtils";
 
-export default function AnalyticsDashboard({
+function AnalyticsDashboard({
   dashboardRange,
   setDashboardRange,
   dashboardCustomDate,
@@ -28,7 +30,8 @@ export default function AnalyticsDashboard({
   onNavigateToPos,
   onNavigateToOrders
 }) {
-  const [zReadingOpenedAt, setZReadingOpenedAt] = useState(null);
+  const isPeriod = dashboardRange === "week" || dashboardRange === "month";
+  const { summary, setSummary, openDay, loading } = useSalesReport(showToast);
 
   const rangeOptions = [
     { key: "today", label: "Today" },
@@ -49,30 +52,21 @@ export default function AnalyticsDashboard({
     avg = 0,
     itemsSold = 0,
     deliveryCount = 0,
-    deliveryRevenue = 0,
     walkInCount = 0,
-    walkInRevenue = 0,
-    deliveredCount = 0,
-    pendingDeliveryCount = 0,
     totalProductLines = 0,
     topSellers = [],
-    itemBreakdown = [],
     maxSellerRev = 1,
-    firstSaleTime = "",
-    lastSaleTime = "",
     recentOrders = []
   } = aggregates || {};
 
-  const handleOpenZReading = () => {
-    setZReadingOpenedAt(
-      new Date().toLocaleString("en-PH", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      })
-    );
+  const handleOpenReport = () => {
+    if (!isPeriod) return openDay(dashboardRange === "custom" ? dashboardCustomDate : getLocalDateKey());
+    setSummary({
+      ...aggregates,
+      isPeriod: true,
+      rangeLabel: dashRangeLabel,
+      generatedAt: new Date().toLocaleString("en-PH")
+    });
   };
 
   return (
@@ -106,11 +100,12 @@ export default function AnalyticsDashboard({
           <button
             type="button"
             className="dash-zreading-btn"
-            onClick={handleOpenZReading}
-            title="View End-of-Day Z-Reading closing summary"
+            onClick={handleOpenReport}
+            disabled={loading || (dashboardRange === "custom" && !dashboardCustomDate)}
+            title={isPeriod ? "View sales for this period" : "View all sales for the day"}
           >
             <ButtonIcon name="printer" size={15} color="#334155" />
-            <span>Z-Reading</span>
+            <span>{loading ? "Loading..." : isPeriod ? "Sales Summary" : "Z-Reading"}</span>
           </button>
           <button
             type="button"
@@ -340,29 +335,16 @@ export default function AnalyticsDashboard({
       </div>
 
       <ClosingSummaryModal
-        summary={zReadingOpenedAt ? {
-          rangeLabel: dashRangeLabel,
-          generatedAt: zReadingOpenedAt,
-          revenue,
-          txCount,
-          avg,
-          itemsSold,
-          totalProductLines,
-          walkInCount,
-          walkInRevenue,
-          deliveryCount,
-          deliveryRevenue,
-          deliveredCount,
-          pendingDeliveryCount,
-          firstSaleTime,
-          lastSaleTime,
-          itemBreakdown
-        } : null}
+        summary={summary}
         storeName={storeName}
         isDemoMode={isDemoMode}
         showToast={showToast}
-        onClose={() => setZReadingOpenedAt(null)}
+        onClose={() => setSummary(null)}
       />
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(AnalyticsDashboard);

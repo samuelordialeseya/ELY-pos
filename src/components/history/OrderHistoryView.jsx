@@ -8,7 +8,6 @@ import {
   Storefront,
   Truck,
   MagnifyingGlass,
-  Calendar,
   DownloadSimple,
   Clock,
   Printer,
@@ -18,7 +17,7 @@ import {
 import ButtonIcon from "../common/ButtonIcon";
 import { formatPeso } from "../../utils/themeUtils";
 import { roundCentavos, isDeliveryOrder } from "../../utils/moneyUtils";
-import { computeClosingSummary } from "../../services/statsService";
+import { useSalesReport } from "../../hooks/useSalesReport";
 import { getLocalDateKey } from "../../data/demoSeed";
 import { getOrderDateKey } from "../../utils/dateUtils";
 import ConfirmModal from "../shared/ConfirmModal";
@@ -98,7 +97,7 @@ function exportSalesJournalCSV(orders = [], dateLabel = "All_Dates") {
   URL.revokeObjectURL(url);
 }
 
-export default function OrderHistoryView({
+function OrderHistoryView({
   orders = [],
   allOrders = [],
   filterDate,
@@ -110,7 +109,7 @@ export default function OrderHistoryView({
   onDeleteOrder,
   showToast
 }) {
-  const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
+  const todayKey = getLocalDateKey();
 
   const [historySearch, setHistorySearch] = useState("");
   const [historyDateMode, setHistoryDateMode] = useState(() =>
@@ -120,7 +119,8 @@ export default function OrderHistoryView({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [pendingEditOrder, setPendingEditOrder] = useState(null);
   const [pendingDeleteOrder, setPendingDeleteOrder] = useState(null);
-  const [zReadingOpenedAt, setZReadingOpenedAt] = useState(null);
+  const { summary, setSummary, openDay, loading } = useSalesReport(showToast);
+  const closingDay = historyDateMode === "custom" ? filterDate : todayKey;
 
   const sourceOrders = useMemo(() => {
     if (historyDateMode === "all") {
@@ -247,11 +247,7 @@ export default function OrderHistoryView({
             {formatPeso(filteredRevenue)}
           </div>
           <span className="orders-kpi-sub">
-            {historyDateMode === "today"
-              ? "Total sales settled today"
-              : historyDateMode === "all"
-              ? "Cumulative historical total"
-              : `Sales on ${filterDate}`}
+            {historyDateMode === "all" ? "Matching recent orders" : `Matching orders on ${closingDay}`}
           </span>
         </div>
 
@@ -302,7 +298,7 @@ export default function OrderHistoryView({
             <input
               type="text"
               className="orders-search-input"
-              placeholder="Search by customer name, OR number, or item..."
+              placeholder="Customer, OR number or item"
               value={historySearch}
               onChange={(e) => {
                 setHistorySearch(e.target.value);
@@ -330,6 +326,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-chip-btn ${historyDateMode === "today" ? "active" : ""}`}
+              aria-pressed={historyDateMode === "today"}
               onClick={() => {
                 setHistoryDateMode("today");
                 setFilterDate(todayKey);
@@ -341,12 +338,13 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-chip-btn ${historyDateMode === "all" ? "active" : ""}`}
+              aria-pressed={historyDateMode === "all"}
               onClick={() => {
                 setHistoryDateMode("all");
                 setVisibleCount(PAGE_SIZE);
               }}
             >
-              All Dates
+              Recent Orders
             </button>
 
             <div
@@ -354,10 +352,10 @@ export default function OrderHistoryView({
                 historyDateMode === "custom" ? "custom-active" : ""
               }`}
             >
-              <Calendar size={15} className="orders-calendar-icon" />
               <input
                 type="date"
                 className="orders-date-input"
+                aria-label="Select order date"
                 value={filterDate}
                 onChange={(e) => {
                   setFilterDate(e.target.value);
@@ -373,10 +371,11 @@ export default function OrderHistoryView({
         {/* Order Type Quick Filter Chips & Export */}
         <div className="orders-payment-filter-row">
           <span className="orders-filter-label">Fulfillment:</span>
-          <div className="orders-payment-chips">
+          <div className="orders-payment-chips" role="group" aria-label="Fulfillment">
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "all" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "all"}
               onClick={() => {
                 setOrderTypeFilter("all");
                 setVisibleCount(PAGE_SIZE);
@@ -387,6 +386,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "walkin" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "walkin"}
               onClick={() => {
                 setOrderTypeFilter("walkin");
                 setVisibleCount(PAGE_SIZE);
@@ -397,6 +397,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "delivery" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "delivery"}
               onClick={() => {
                 setOrderTypeFilter("delivery");
                 setVisibleCount(PAGE_SIZE);
@@ -410,21 +411,12 @@ export default function OrderHistoryView({
             <button
               type="button"
               className="btn-export-orders-csv"
-              onClick={() =>
-                setZReadingOpenedAt(
-                  new Date().toLocaleString("en-PH", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  })
-                )
-              }
-              title="Open End-of-Day Z-Reading closing summary"
+              disabled={!closingDay || loading}
+              onClick={() => openDay(closingDay)}
+              title="All sales for the day, regardless of search or fulfillment filters"
             >
               <ButtonIcon name="printer" size={15} color="#334155" />
-              <span>Z-Reading</span>
+              <span>{loading ? "Loading..." : historyDateMode === "all" ? "Today’s Z-Reading" : "Z-Reading"}</span>
             </button>
 
             <button
@@ -456,6 +448,11 @@ export default function OrderHistoryView({
             )}
           </div>
         </div>
+        {hasActiveFilters && (
+          <p className="orders-report-scope">
+            Z-Reading covers all sales on {closingDay || "the selected date"}. Journal export follows your filters.
+          </p>
+        )}
       </div>
 
       {/* Compact Customer Cards Grid */}
@@ -529,9 +526,15 @@ export default function OrderHistoryView({
                   <div className="history-header-left">
                     <div className="history-or-wrap">
                       <span className="order-or-number">{orNumber}</span>
-                      {isDelivery && (
+                      {/* Walk-ins get a badge too (as on Pre-Orders). Without one, iPad
+                          Safari drew the date and time on walk-in cards too light. */}
+                      {isDelivery ? (
                         <span className="order-type-badge delivery">
                           <Truck size={12} weight="bold" /> Delivery
+                        </span>
+                      ) : (
+                        <span className="order-type-badge walkin-pill">
+                          <Storefront size={12} weight="bold" /> Walk-in
                         </span>
                       )}
                     </div>
@@ -681,20 +684,16 @@ export default function OrderHistoryView({
       />
 
       <ClosingSummaryModal
-        summary={zReadingOpenedAt ? computeClosingSummary(
-          filteredOrders,
-          historyDateMode === "today"
-            ? `Today (${todayKey})`
-            : historyDateMode === "all"
-              ? "All Dates"
-              : filterDate || "Selected Date",
-          zReadingOpenedAt
-        ) : null}
+        summary={summary}
         storeName={storeName}
         isDemoMode={isDemoMode}
         showToast={showToast}
-        onClose={() => setZReadingOpenedAt(null)}
+        onClose={() => setSummary(null)}
       />
     </div>
   );
 }
+
+// Memoized: tabs stay mounted while hidden (TabPanel in App.jsx), so skip
+// re-rendering when the register updates something this view doesn't use.
+export default React.memo(OrderHistoryView);
