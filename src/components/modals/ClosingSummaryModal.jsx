@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Receipt, CircleNotch } from "@phosphor-icons/react";
@@ -21,6 +22,7 @@ export default function ClosingSummaryModal({
   onClose
 }) {
   const [summary, motion] = useExitPresence(incomingSummary);
+  const dialogRef = useDialogFocus(Boolean(incomingSummary), ".receipt-btn-close");
   const isOpen = Boolean(incomingSummary);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -189,6 +191,8 @@ export default function ClosingSummaryModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={reportTitle}

@@ -85,6 +85,7 @@ export default function PosHeader({
               <input
                 type="text"
                 className="pos-search-input"
+                aria-label="Search products by name"
                 placeholder="Search products by name..."
                 value={posSearchTerm}
                 onChange={e => setPosSearchTerm(e.target.value)}
@@ -110,6 +111,7 @@ export default function PosHeader({
                 key={cat}
                 type="button"
                 className={`cat-filter-btn ${posSelectedCategory === cat ? 'active' : ''}`}
+                aria-pressed={posSelectedCategory === cat}
                 onClick={() => setPosSelectedCategory(cat)}
               >
                 {cat}

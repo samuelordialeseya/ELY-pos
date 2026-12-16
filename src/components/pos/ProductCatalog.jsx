@@ -22,20 +22,15 @@ const ProductCard = memo(function ProductCard({
   const formattedPrice = Number(fruit.price || 0).toFixed(2);
 
   return (
-    <div
+    <button
+      type="button"
       className="food-card"
+      aria-haspopup="dialog"
+      aria-label={`Add ${fruit.name}, \u20b1${formattedPrice} per ${fruit.unit}${cartQty ? ", " + cartQty + " in cart" : ""}`}
       onClick={() => onSelectProduct(fruit)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelectProduct(fruit);
-        }
-      }}
-      aria-label={`${fruit.name}, ₱${formattedPrice} per ${fruit.unit}. Tap to add.`}
+      title={`Add ${fruit.name} to cart`}
     >
-      <div className="card-top-row">
+      <span className="card-top-row">
         <span className={`card-cat ${catTheme.chipClass}`}>
           {catTheme.label}
         </span>
@@ -50,29 +45,24 @@ const ProductCard = memo(function ProductCard({
             </span>
           </span>
         )}
-      </div>
+      </span>
 
-      <div className="card-body">
-        <h4 className="food-name" title={fruit.name}>
+      <span className="card-body">
+        <span className="food-name" title={fruit.name}>
           {fruit.name}
-        </h4>
-        <p className="food-price">
+        </span>
+        <span className="food-price">
           <span className="price-amount">₱{formattedPrice}</span>
           <span className="price-unit"> / {fruit.unit}</span>
-        </p>
-      </div>
+        </span>
+      </span>
 
-      <div className="card-action" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          className="btn-card-add"
-          onClick={() => onSelectProduct(fruit)}
-          title={`Add ${fruit.name} to cart`}
-        >
+      <span className="card-action">
+        <span className="btn-card-add">
           {cartQty > 0 ? "+ Add More" : "+ Add"}
-        </button>
-      </div>
-    </div>
+        </span>
+      </span>
+    </button>
   );
 });
 

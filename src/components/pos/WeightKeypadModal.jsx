@@ -1,4 +1,5 @@
-import React, { useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useEffect, useCallback, useMemo } from "react";
+import useDialogFocus from "../../hooks/useDialogFocus";
 import ButtonIcon from "../common/ButtonIcon";
 import { X, Backspace } from "@phosphor-icons/react";
 import { computeItemSubtotal, isWeightUnit } from "../../utils/moneyUtils";
@@ -21,11 +22,7 @@ export default function WeightKeypadModal({
   } : null, [incomingProduct, incomingQty, editing]);
   const [visible, motion] = useExitPresence(content);
   const { product, qtyStr, isEditingCartItem } = visible ?? {};
-  const keypadRef = useRef(null);
-
-  useLayoutEffect(() => {
-    if (incomingProduct) keypadRef.current?.focus({ preventScroll: true });
-  }, [incomingProduct]);
+  const keypadRef = useDialogFocus(Boolean(incomingProduct));
 
   const isKg = isWeightUnit(product?.unit);
   const inputIsKg = isWeightUnit(incomingProduct?.unit);
@@ -63,6 +60,7 @@ export default function WeightKeypadModal({
   useEffect(() => {
     if (!incomingProduct) return;
     const handleKeyDown = (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       if (e.key >= "0" && e.key <= "9") {
         e.preventDefault();
         handleNumpad(e.key);
@@ -75,7 +73,7 @@ export default function WeightKeypadModal({
       } else if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === "Enter" && parsedQty > 0) {
+      } else if (e.key === "Enter" && parsedQty > 0 && !e.target.closest?.("button")) {
         e.preventDefault();
         onConfirm();
       }
@@ -140,7 +138,7 @@ export default function WeightKeypadModal({
           </button>
         </div>
 
-        <div className="weighin-display-card">
+        <div className="weighin-display-card" role="status" aria-atomic="true">
           <div className="weighin-display-left">
             <span className="weighin-display-label">
               {weightOnlyMode ? `Requested (${product.unit || "unit"})` : `Quantity (${product.unit || "unit"})`}
@@ -172,6 +170,7 @@ export default function WeightKeypadModal({
                   key={val}
                   type="button"
                   className={`weighin-preset-chip ${parseFloat(qtyStr) === val ? "active" : ""}`}
+                  aria-pressed={parsedQty === val}
                   onClick={() => handlePreset(val)}
                 >
                   {val} kg
@@ -183,6 +182,7 @@ export default function WeightKeypadModal({
                   key={val}
                   type="button"
                   className={`weighin-preset-chip ${parseFloat(qtyStr) === val ? "active" : ""}`}
+                  aria-pressed={parsedQty === val}
                   onClick={() => handlePreset(val)}
                 >
                   {val} {product.unit}
@@ -199,6 +199,7 @@ export default function WeightKeypadModal({
               key={digit}
               type="button"
               className="weighin-key-btn"
+              disabled={digit === "." && !isKg}
               onClick={() => handleNumpad(digit)}
             >
               {digit}

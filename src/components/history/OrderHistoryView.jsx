@@ -326,6 +326,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-chip-btn ${historyDateMode === "today" ? "active" : ""}`}
+              aria-pressed={historyDateMode === "today"}
               onClick={() => {
                 setHistoryDateMode("today");
                 setFilterDate(todayKey);
@@ -337,6 +338,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-chip-btn ${historyDateMode === "all" ? "active" : ""}`}
+              aria-pressed={historyDateMode === "all"}
               onClick={() => {
                 setHistoryDateMode("all");
                 setVisibleCount(PAGE_SIZE);
@@ -373,6 +375,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "all" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "all"}
               onClick={() => {
                 setOrderTypeFilter("all");
                 setVisibleCount(PAGE_SIZE);
@@ -383,6 +386,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "walkin" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "walkin"}
               onClick={() => {
                 setOrderTypeFilter("walkin");
                 setVisibleCount(PAGE_SIZE);
@@ -393,6 +397,7 @@ export default function OrderHistoryView({
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "delivery" ? "active" : ""}`}
+              aria-pressed={orderTypeFilter === "delivery"}
               onClick={() => {
                 setOrderTypeFilter("delivery");
                 setVisibleCount(PAGE_SIZE);

@@ -58,9 +58,41 @@ try {
   assert.equal(await page.locator(".delivery-alert-trigger").getAttribute("aria-expanded"), "false");
   await resize(1024, 768);
   console.log("Delivery alerts and header spacing passed");
+  async function checkTargets(selector) {
+    const sizes = await page.locator(selector).evaluateAll(nodes =>
+      nodes.filter(el => el.offsetWidth).map(el => [el.className, el.offsetWidth, el.offsetHeight])
+    );
+    assert.ok(sizes.length, selector);
+    for (const [name, w, h] of sizes) assert.ok(w >= 44 && h >= 44, name + " " + w + "x" + h);
+  }
+  const focused = selector => page.locator(selector + ":focus").waitFor({ timeout: 3000 });
+  await page.locator(".food-card").first().focus();
+  await page.keyboard.press("Enter");
+  await focused(".weighin-modal-content");
+  await checkTargets(".weighin-modal-content button");
+  await page.keyboard.press("1");
+  await page.locator(".weighin-preset-chip").first().focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator(".weighin-preset-chip").first().getAttribute("aria-pressed"), "true");
+  await page.locator(".weighin-confirm-btn").focus();
+  await page.keyboard.press("Tab");
+  await focused(".weighin-close-btn");
+  await page.keyboard.press("Shift+Tab");
+  await focused(".weighin-confirm-btn");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await focused(".food-card");
+  await page.locator(".cart-empty-state").waitFor();
   await tap(".btn-card-add");
   await tap(".weighin-preset-chip");
   await tap(".weighin-confirm-btn");
+  await checkTargets(".btn-remove-item, .bill-item-qty-badge, .cart-customer-toggle");
+  await page.locator(".btn-remove-item").first().focus();
+  await page.keyboard.press("Enter");
+  await focused(".btn-confirm-cancel");
+  await page.keyboard.press("Escape");
+  await focused(".btn-remove-item");
+  console.log("Keyboard navigation, dialog focus and cart touch targets passed");
   for (const [w, h] of [[768, 1024], [820, 1180], [834, 1194], [390, 844]]) {
     await resize(w, h);
     await center(".mobile-cart-toggle-pill");
@@ -75,6 +107,7 @@ try {
   await page.waitForTimeout(3100);
   for (const [w, h] of [[1180, 820], [1194, 834], [1366, 1024], [820, 1180], [390, 844], [1024, 768]]) {
     await resize(w, h);
+    await checkTargets(".receipt-modal-card button, .receipt-send-input");
     await center(".receipt-footer-btn-group button");
   }
   const done = await center(".receipt-footer-btn-group button");

@@ -262,6 +262,7 @@ export default function PreOrdersView({
             <button
               type="button"
               className={`orders-chip-btn ${dateFilterMode === "all" ? "active" : ""}`}
+              aria-pressed={dateFilterMode === "all"}
               onClick={() => setDateFilterMode("all")}
             >
               All Dates
@@ -269,6 +270,7 @@ export default function PreOrdersView({
             <button
               type="button"
               className={`orders-chip-btn ${dateFilterMode === "tomorrow" ? "active" : ""}`}
+              aria-pressed={dateFilterMode === "tomorrow"}
               onClick={() => setDateFilterMode("tomorrow")}
             >
               Tomorrow
@@ -276,6 +278,7 @@ export default function PreOrdersView({
             <button
               type="button"
               className={`orders-chip-btn ${dateFilterMode === "today" ? "active" : ""}`}
+              aria-pressed={dateFilterMode === "today"}
               onClick={() => setDateFilterMode("today")}
             >
               Today
@@ -306,6 +309,7 @@ export default function PreOrdersView({
               <button
                 type="button"
                 className={`orders-pay-chip ${statusFilter === "pending" ? "active" : ""}`}
+                aria-pressed={statusFilter === "pending"}
                 onClick={() => setStatusFilter("pending")}
               >
                 Pending ({pendingOrders.length})
@@ -313,6 +317,7 @@ export default function PreOrdersView({
               <button
                 type="button"
                 className={`orders-pay-chip ${statusFilter === "fulfilled" ? "active" : ""}`}
+                aria-pressed={statusFilter === "fulfilled"}
                 onClick={() => setStatusFilter("fulfilled")}
               >
                 Fulfilled ({fulfilledOrders.length})

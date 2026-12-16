@@ -174,7 +174,7 @@ export default function CartSidebar({
                 <>
                   <input
                     aria-label="Delivery address"
-                    placeholder="Address (e.g. Phase 4, or leave blank for Walk-in)"
+                    placeholder="Address (blank for walk-in)"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="customer-input"
@@ -280,7 +280,8 @@ export default function CartSidebar({
                         type="button"
                         className={`bill-item-qty-badge ${needsWeigh ? "badge-needs-weigh" : ""}`}
                         onClick={() => onEditItem && onEditItem(item)}
-                        title="Tap to enter actual scale weight"
+                        aria-label={`Edit ${item.name} quantity, ${needsWeigh ? "needs weighing" : item.quantity + " " + item.unit}`}
+                        title="Edit quantity"
                       >
                         <span>
                           {needsWeigh
@@ -355,20 +356,12 @@ export default function CartSidebar({
             >
               Clear
             </button>
-            <div
+            <button
+              type="button"
               ref={checkoutRef}
-              role="button"
-              tabIndex={cart.length === 0 || isCheckingOut ? -1 : 0}
-              aria-disabled={cart.length === 0 || isCheckingOut}
+              disabled={cart.length === 0 || isCheckingOut}
               className={`btn-checkout${cart.length === 0 || isCheckingOut ? " disabled" : ""}`}
-              onClick={cart.length === 0 || isCheckingOut ? undefined : handleCheckoutClick}
-              onKeyDown={(e) => {
-                if (cart.length === 0 || isCheckingOut) return;
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleCheckoutClick();
-                }
-              }}
+              onClick={handleCheckoutClick}
             >
               <ButtonIcon
                 name="checkCircle"
@@ -383,7 +376,7 @@ export default function CartSidebar({
                   <span className="checkout-label-compact">Checkout</span>
                 </>
               )}
-            </div>
+            </button>
           </div>
         </div>
       </aside>
@@ -398,7 +391,6 @@ export default function CartSidebar({
         cancelLabel="Okay"
         variant="primary"
         iconVariant="danger"
-        autoFocusCancel
         onConfirm={() => {
           setShowWeighPrompt(false);
           onEditItem(firstUnweighed);

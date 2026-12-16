@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   CheckCircle,
@@ -51,6 +52,7 @@ export default function InstantReceiptModal({
   showToast
 }) {
   const [order, motion] = useExitPresence(incomingOrder);
+  const dialogRef = useDialogFocus(Boolean(incomingOrder), ".receipt-btn-close");
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -242,8 +244,11 @@ export default function InstantReceiptModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={onClose}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
+      aria-label="Sales receipt"
     >
       <div
         className="receipt-modal-card"
@@ -348,6 +353,7 @@ export default function InstantReceiptModal({
               <input
                 type="text"
                 className="receipt-send-input"
+                aria-label="Recipient mobile number or email"
                 placeholder="Enter mobile (09XX-XXX-XXXX) or email..."
                 value={sendTarget}
                 onChange={(e) => setSendTarget(e.target.value)}

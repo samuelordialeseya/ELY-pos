@@ -215,6 +215,7 @@ export default function DeliveryManifestView({
           <button
             type="button"
             className={`delivery-filter-tab ${deliveryOnly ? "active" : ""}`}
+            aria-pressed={deliveryOnly}
             onClick={() => handleDeliveryOnlyToggle(true)}
           >
             Delivery Only
@@ -222,6 +223,7 @@ export default function DeliveryManifestView({
           <button
             type="button"
             className={`delivery-filter-tab ${!deliveryOnly ? "active" : ""}`}
+            aria-pressed={!deliveryOnly}
             onClick={() => handleDeliveryOnlyToggle(false)}
           >
             All Orders

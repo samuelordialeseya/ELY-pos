@@ -41,6 +41,10 @@ Keep production locked. All agent work stays local. The owner controls any futur
   is the value of undelivered stops on that trip. It does not confirm payments received.
 - Check the portrait cart drawer and the receipt footer on the store iPad. Done should leave
   the sale intact. Only an explicit Undo should restore the cart.
+- On the store iPad, pinch-zoom the register and a receipt, then tap cart remove, quantity and
+  receipt share buttons with a fingertip. With a hardware keyboard, Tab should stay inside an
+  open dialog, Enter on a focused button should press only that button, and focus should
+  return to the card or row that opened the dialog.
 
 ## Local WebKit regression check
 

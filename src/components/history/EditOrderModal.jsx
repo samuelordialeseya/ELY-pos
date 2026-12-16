@@ -1,3 +1,4 @@
+import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { PencilSimple, X, Storefront, Truck } from "@phosphor-icons/react";
@@ -11,6 +12,7 @@ export default function EditOrderModal({
   onClose
 }) {
   const [order, motion] = useExitPresence(incomingOrder);
+  const dialogRef = useDialogFocus(Boolean(incomingOrder), "[data-initial-focus]");
   const [customerName, setCustomerName] = useState("");
   const [address, setAddress] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -83,6 +85,8 @@ export default function EditOrderModal({
       data-motion={motion}
       inert={motion === "closing"}
       onClick={() => !isSaving && onClose?.()}
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-order-modal-title"
@@ -144,7 +148,7 @@ export default function EditOrderModal({
               placeholder="e.g. Maria Clara or Walk-in Customer"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              autoFocus
+              data-initial-focus=""
               disabled={isSaving}
               required
             />
