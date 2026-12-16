@@ -85,6 +85,27 @@ try {
   console.log("Cart, receipt and explicit undo passed");
 
   await navigate("Transaction");
+  await text("Recent Orders");
+  for (const width of [956, 820, 768, 390, 320]) {
+    await resize(width, 1024);
+    const layout = await page.locator(".orders-controls-bar").evaluate(bar => {
+      const input = bar.querySelector(".orders-search-input");
+      const css = getComputedStyle(input);
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = css.fontWeight + " " + css.fontSize + " " + css.fontFamily;
+      const available = input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const y = selector => bar.querySelector(selector).getBoundingClientRect().top;
+      return {
+        fits: bar.scrollWidth <= bar.clientWidth && ctx.measureText(input.placeholder).width <= available,
+        aligned: Math.abs(y(".orders-payment-chips") - y(".orders-export-actions")) < 2
+      };
+    });
+    assert.ok(layout.fits, "History controls clipped at " + width);
+    if (width >= 820) assert.ok(layout.aligned, "History actions wrapped at " + width);
+  }
+  await resize(1024, 768);
+  await text("Reset Filters");
+  console.log("Recent Orders toolbar passed");
   await text("For Delivery");
   assert.match(await page.locator(".kpi-sales").innerText(), /982\.00/);
   await page.locator(".orders-search-box input").fill("Maria");

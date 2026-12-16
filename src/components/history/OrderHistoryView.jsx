@@ -8,7 +8,6 @@ import {
   Storefront,
   Truck,
   MagnifyingGlass,
-  Calendar,
   DownloadSimple,
   Clock,
   Printer,
@@ -299,7 +298,7 @@ export default function OrderHistoryView({
             <input
               type="text"
               className="orders-search-input"
-              placeholder="Search by customer name, OR number, or item..."
+              placeholder="Customer, OR number or item"
               value={historySearch}
               onChange={(e) => {
                 setHistorySearch(e.target.value);
@@ -351,10 +350,10 @@ export default function OrderHistoryView({
                 historyDateMode === "custom" ? "custom-active" : ""
               }`}
             >
-              <Calendar size={15} className="orders-calendar-icon" />
               <input
                 type="date"
                 className="orders-date-input"
+                aria-label="Select order date"
                 value={filterDate}
                 onChange={(e) => {
                   setFilterDate(e.target.value);
@@ -370,7 +369,7 @@ export default function OrderHistoryView({
         {/* Order Type Quick Filter Chips & Export */}
         <div className="orders-payment-filter-row">
           <span className="orders-filter-label">Fulfillment:</span>
-          <div className="orders-payment-chips">
+          <div className="orders-payment-chips" role="group" aria-label="Fulfillment">
             <button
               type="button"
               className={`orders-pay-chip ${orderTypeFilter === "all" ? "active" : ""}`}
@@ -430,7 +429,7 @@ export default function OrderHistoryView({
               title="Export filtered transaction journal to CSV"
             >
               <ButtonIcon name="download" size={15} color="#334155" />
-              <span>{hasActiveFilters ? "Export Filtered Journal" : "Export Journal"}</span>
+              <span>Export Journal</span>
             </button>
 
             {hasActiveFilters && (
@@ -444,13 +443,13 @@ export default function OrderHistoryView({
             )}
           </div>
         </div>
+        {hasActiveFilters && (
+          <p className="orders-report-scope">
+            Z-Reading covers all sales on {closingDay || "the selected date"}. Journal export follows your filters.
+          </p>
+        )}
       </div>
 
-      {hasActiveFilters && (
-        <p className="orders-report-scope">
-          Z-Reading includes all sales on {closingDay || "the selected date"}. Journal export uses the filters above.
-        </p>
-      )}
       {/* Compact Customer Cards Grid */}
       <div className="history-cards-grid">
         {filteredOrders.length === 0 ? (
