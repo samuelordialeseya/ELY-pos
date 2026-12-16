@@ -355,9 +355,11 @@
 
 /* 3. Main Viewport & Header */
 .header-top-row {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .pos-search-wrapper {
@@ -448,6 +450,7 @@
 
 .header-right-info {
   display: flex;
+  align-items: center;
   gap: 12px;
 }
 
@@ -2674,6 +2677,7 @@ body {
 
 /* Header Areas */
 .top-header {
+  container: register-header / inline-size;
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -10213,11 +10217,34 @@ textarea,
   padding-right: 52px;
 }
 
-@media (max-width: 620px) {
-  .header-top-row:has(.delivery-alerts) {
-    position: relative;
+/* The cart and navigation can leave a narrow header even on a wide screen.
+   Anchor the panel to the row, keeping its edges inside the scrolling pane. */
+.header-right-info .delivery-alerts {
+  position: static;
+}
+
+.header-right-info .delivery-alert-panel {
+  width: min(365px, 100%);
+  box-sizing: border-box;
+  right: clamp(0px, 100% - 365px, 180px);
+}
+
+@container register-header (max-width: 540px) {
+  .header-right-info {
+    gap: 8px;
   }
 
+  .demo-indicator-pill {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+
+  .demo-pill-sparkle {
+    display: none;
+  }
+}
+
+@container register-header (max-width: 440px) {
   .header-top-row:has(.delivery-alerts):has(.demo-indicator-pill) {
     flex-wrap: wrap;
     gap: 10px;
@@ -10229,15 +10256,15 @@ textarea,
   }
 
   .header-right-info .delivery-alerts {
-    position: static;
     margin-left: auto;
   }
 
   .header-right-info .delivery-alert-panel {
     top: calc(100% + 6px);
+    right: 0;
   }
 
-  .header-right-info:has(.delivery-alerts) .info-pill {
+  .header-right-info .info-pill {
     display: none;
   }
 }

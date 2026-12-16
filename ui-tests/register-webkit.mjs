@@ -37,6 +37,27 @@ try {
 
   await page.goto(origin + "/#app");
   await navigate("Point of Sale");
+  await tap(".delivery-alert-trigger");
+  for (const width of [920, 901, 960, 1024, 1180, 1281, 820, 390, 320]) {
+    await resize(width, 768);
+    const bounds = await page.locator(".header-top-row").evaluate(row => {
+      const box = selector => row.querySelector(selector).getBoundingClientRect();
+      const panel = box(".delivery-alert-panel");
+      const header = row.getBoundingClientRect();
+      const title = box(".header-left");
+      const controls = box(".header-right-info");
+      return {
+        fits: panel.left >= header.left - 1 && panel.right <= header.right + 1,
+        spaced: controls.left - title.right >= 8 || controls.top - title.bottom >= 8
+      };
+    });
+    assert.ok(bounds.fits && bounds.spaced, "Alert layout at " + width + ": " + JSON.stringify(bounds));
+    await center(".delivery-alert-dismiss");
+  }
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".delivery-alert-trigger").getAttribute("aria-expanded"), "false");
+  await resize(1024, 768);
+  console.log("Delivery alerts and header spacing passed");
   await tap(".btn-card-add");
   await tap(".weighin-preset-chip");
   await tap(".weighin-confirm-btn");

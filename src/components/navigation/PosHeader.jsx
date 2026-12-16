@@ -45,7 +45,7 @@ export default function PosHeader({
             <h3 className="section-title">{viewLabels[view] || view}</h3>
           )}
         </div>
-        <div className="header-right-info" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="header-right-info">
           {isDemoMode && (
             <div className="demo-indicator-pill">
               <Sparkle size={13} weight="fill" className="demo-pill-sparkle" />
