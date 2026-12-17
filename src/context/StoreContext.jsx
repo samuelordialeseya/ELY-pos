@@ -142,6 +142,9 @@ export function StoreProvider({ children, showToast }) {
     setCustomStoreType(newType);
   }, [isDemoMode]);
 
+  const [cloudPriceList, setCloudPriceList] = useState({ version: 0, updatedAt: null });
+  const [demoPriceList, setDemoPriceList] = useState({ version: 0, updatedAt: null });
+  const priceList = isDemoMode ? demoPriceList : cloudPriceList;
   const [receiptConfig, setReceiptConfig] = useState(() => {
     try {
       const saved = localStorage.getItem("elypos_receipt_config");
@@ -194,6 +197,10 @@ export function StoreProvider({ children, showToast }) {
         if (docSnap.exists()) {
           const data = docSnap.data();
           setCloudCustomerCount(data.customer_count || 1);
+          setCloudPriceList({
+            version: Number(data.pricelist_version) || 0,
+            updatedAt: data.pricelist_updated_at?.toDate ? data.pricelist_updated_at.toDate() : null
+          });
           if (data.store_name) {
             setCustomStoreName(data.store_name);
             localStorage.setItem("elypos_store_name", data.store_name);
@@ -460,10 +467,15 @@ export function StoreProvider({ children, showToast }) {
   }, [dashboardRange, dashboardCustomDate, activeOrders, historyOrders, rangeOrders, filterDate, isDemoMode]);
 
   // --- Product Catalog CRUD ---
+  const bumpDemoPriceList = useCallback(() => {
+    setDemoPriceList((prev) => ({ version: prev.version + 1, updatedAt: new Date() }));
+  }, []);
+
   const handleAddProduct = useCallback(async (productData) => {
     if (isDemoMode) {
       const newProd = { id: `demo-prod-${Date.now()}`, ...productData };
       setDemoFruits((prev) => [...prev, newProd]);
+      bumpDemoPriceList();
       showToast("Added to Demo Catalog");
       return;
     }
@@ -473,25 +485,30 @@ export function StoreProvider({ children, showToast }) {
     } catch (err) {
       showToast("Error: " + err.message, "error");
     }
-  }, [isDemoMode, user, isOwnerAccount, showToast]);
+  }, [isDemoMode, user, isOwnerAccount, showToast, bumpDemoPriceList]);
 
   const handleUpdateProduct = useCallback(async (id, updates) => {
+    const current = (isDemoMode ? demoFruits : cloudFruits).find((f) => f.id === id);
+    const priceChanged =
+      updates && "price" in updates && Number(updates.price) !== Number(current?.price);
     if (isDemoMode) {
       setDemoFruits((prev) => prev.map((f) => (f.id === id ? { ...f, ...updates } : f)));
+      if (priceChanged) bumpDemoPriceList();
       showToast("Demo Product Updated");
       return;
     }
     try {
-      await updateProductRecord(user, isOwnerAccount, id, updates);
+      await updateProductRecord(user, isOwnerAccount, id, updates, { priceChanged });
       showToast("Updated!");
     } catch (err) {
       showToast("Error: " + err.message, "error");
     }
-  }, [isDemoMode, user, isOwnerAccount, showToast]);
+  }, [isDemoMode, user, isOwnerAccount, showToast, demoFruits, cloudFruits, bumpDemoPriceList]);
 
   const handleDeleteProduct = useCallback(async (id) => {
     if (isDemoMode) {
       setDemoFruits((prev) => prev.filter((f) => f.id !== id));
+      bumpDemoPriceList();
       showToast("Demo Product Deleted");
       return;
     }
@@ -501,7 +518,7 @@ export function StoreProvider({ children, showToast }) {
     } catch (err) {
       showToast("Error: " + err.message, "error");
     }
-  }, [isDemoMode, user, isOwnerAccount, showToast]);
+  }, [isDemoMode, user, isOwnerAccount, showToast, bumpDemoPriceList]);
 
   // --- Order History & Delivery Status ---
   const handleDeleteOrder = useCallback(async (orderId, rawDate, orderObj = null) => {
@@ -795,6 +812,7 @@ export function StoreProvider({ children, showToast }) {
     setCustomerCount,
     storeName,
     storeType,
+    priceList,
     setStoreIdentity,
     receiptConfig,
     showSetupWizard,
@@ -832,6 +850,7 @@ export function StoreProvider({ children, showToast }) {
     setCustomerCount,
     storeName,
     storeType,
+    priceList,
     setStoreIdentity,
     receiptConfig,
     showSetupWizard,

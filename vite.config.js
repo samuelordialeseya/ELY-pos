@@ -16,7 +16,14 @@ const https = process.env.DELIVERY_HTTPS_CERT && process.env.DELIVERY_HTTPS_KEY 
   key: readFileSync(process.env.DELIVERY_HTTPS_KEY)
 } : undefined;
 
+const appVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+
 export default defineConfig({
+  // Shown in the sidebar pill and Settings so the store can tell which version is running.
+  define: {
+    "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+    "import.meta.env.VITE_BUILD_DATE": JSON.stringify(new Date().toISOString())
+  },
   server: {
     port: 5180,
     strictPort: false,

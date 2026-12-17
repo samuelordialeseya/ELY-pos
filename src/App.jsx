@@ -106,6 +106,7 @@ function PosTerminalShell({ toast, showToast }) {
     activeDeliverySessions,
     handleAddProduct,
     handleUpdateProduct,
+    priceList,
     handleDeleteProduct,
     handleDeleteOrder,
     handleUpdateOrderDetails,
@@ -484,6 +485,7 @@ function PosTerminalShell({ toast, showToast }) {
             fruits={fruits}
             onAddProduct={handleAddProduct}
             onUpdateProduct={handleUpdateProduct}
+            priceList={priceList}
             onDeleteProduct={handleDeleteProduct}
           />
         </TabPanel>

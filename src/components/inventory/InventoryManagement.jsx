@@ -15,6 +15,7 @@ function InventoryManagement({
   fruits = [],
   onAddProduct,
   onUpdateProduct,
+  priceList,
   onDeleteProduct
 }) {
   // Localized filter state prevents full-tree re-renders on keystroke
@@ -113,6 +114,13 @@ function InventoryManagement({
             <span><strong>{fruits.length}</strong> items</span>
             <span className="dot-divider">•</span>
             <span><strong>{categories.filter(c => c !== 'All').length}</strong> categories</span>
+            <span className="dot-divider">•</span>
+            <span title={priceList?.updatedAt ? `Prices last changed ${priceList.updatedAt.toLocaleString()}` : "No price changes recorded yet"}>
+              Prices <strong>v{priceList?.version || 0}</strong>
+              {priceList?.updatedAt && (
+                <> · {priceList.updatedAt.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</>
+              )}
+            </span>
           </div>
         </div>
 

@@ -4,9 +4,9 @@ import {
   orderBy, 
   onSnapshot, 
   doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc 
+  writeBatch,
+  increment,
+  serverTimestamp
 } from "firebase/firestore";
 import { db } from "../firebaseClient";
 import { getStorePaths } from "./dbPaths";
@@ -38,18 +38,38 @@ export function listenToProducts(user, isOwnerAccount, onData, onError, onMeta) 
   });
 }
 
+// The price list version goes up (and its date updates) whenever a price changes or a
+// product is added or deleted. It is saved in the same batch as the product change.
+function bumpPriceList(batch, settingsDocRef) {
+  batch.set(
+    settingsDocRef,
+    { pricelist_version: increment(1), pricelist_updated_at: serverTimestamp() },
+    { merge: true }
+  );
+}
+
 export async function addProductRecord(user, isOwnerAccount, productData) {
-  const { productsPath } = getStorePaths(user, isOwnerAccount);
-  const docRef = await addDoc(collection(db, productsPath), productData);
+  const { productsPath, settingsDocRef } = getStorePaths(user, isOwnerAccount);
+  const docRef = doc(collection(db, productsPath));
+  const batch = writeBatch(db);
+  batch.set(docRef, productData);
+  bumpPriceList(batch, settingsDocRef);
+  await batch.commit();
   return docRef.id;
 }
 
-export async function updateProductRecord(user, isOwnerAccount, productId, updates) {
-  const { productsPath } = getStorePaths(user, isOwnerAccount);
-  await updateDoc(doc(db, productsPath, productId), updates);
+export async function updateProductRecord(user, isOwnerAccount, productId, updates, { priceChanged = false } = {}) {
+  const { productsPath, settingsDocRef } = getStorePaths(user, isOwnerAccount);
+  const batch = writeBatch(db);
+  batch.update(doc(db, productsPath, productId), updates);
+  if (priceChanged) bumpPriceList(batch, settingsDocRef);
+  await batch.commit();
 }
 
 export async function deleteProductRecord(user, isOwnerAccount, productId) {
-  const { productsPath } = getStorePaths(user, isOwnerAccount);
-  await deleteDoc(doc(db, productsPath, productId));
+  const { productsPath, settingsDocRef } = getStorePaths(user, isOwnerAccount);
+  const batch = writeBatch(db);
+  batch.delete(doc(db, productsPath, productId));
+  bumpPriceList(batch, settingsDocRef);
+  await batch.commit();
 }

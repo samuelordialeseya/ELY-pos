@@ -139,6 +139,12 @@
   border-color: #cbd5e1;
 }
 
+/* iPad Safari: lock the label colour (it repainted it after the icon). */
+.receipt-btn-reset span {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+
 .receipt-btn-save {
   flex: 1;
   display: flex;
