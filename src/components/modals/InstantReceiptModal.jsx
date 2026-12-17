@@ -75,7 +75,7 @@ export default function InstantReceiptModal({
       await captureElementToPng(elementId, getReceiptFilename(order), {
         onSuccess: (msg) => {
           if (!showToast) return;
-          showToast(appName ? `Tap Share, then choose ${appName}` : msg || "Receipt Saved!");
+          showToast(appName ? `Picture saved. Open Downloads (top right), tap Share, then ${appName}.` : msg || "Receipt Saved!");
         },
         onError: (err) => {
           if (showToast) showToast("Save failed: " + err, "error");

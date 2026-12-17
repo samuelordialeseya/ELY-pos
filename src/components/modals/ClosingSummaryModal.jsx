@@ -87,7 +87,7 @@ export default function ClosingSummaryModal({
         {
           onSuccess: (msg) => {
             if (!showToast) return;
-            showToast(appName ? `Tap Share, then choose ${appName}` : msg || `${reportName} Saved!`);
+            showToast(appName ? `Picture saved. Open Downloads (top right), tap Share, then ${appName}.` : msg || `${reportName} Saved!`);
           },
           onError: (err) => {
             if (showToast) showToast("Save failed: " + err, "error");

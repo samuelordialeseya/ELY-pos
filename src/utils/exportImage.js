@@ -12,8 +12,14 @@ function isIOSDevice() {
 }
 
 /**
- * Exports an HTML canvas element to a downloadable PNG file or native mobile Share Sheet.
- * Handles iOS Safari limitations where synthetic anchor clicks fail on canvas blobs.
+ * Saves a canvas as a PNG with a plain download link, on every device.
+ *
+ * This is the flow the store iPad (iPad Air 2, home-screen app) has always handled well:
+ * Safari downloads the picture and shows it in its Downloads list (top right), where the
+ * cashier taps Share. Do not add an iPad-only path that calls navigator.share or opens /
+ * navigates to the image after the picture is made: by then Safari no longer counts the
+ * tap, the share and new-tab attempts are blocked, and navigating replaces the whole
+ * home-screen app with the image (no back button), which looks like a freeze.
  */
 export async function exportCanvasImage(canvas, filename, onSuccess, onError) {
   if (!canvas) {
@@ -21,54 +27,6 @@ export async function exportCanvasImage(canvas, filename, onSuccess, onError) {
     return;
   }
 
-  const isIOS = isIOSDevice();
-
-  if (isIOS) {
-    try {
-      const dataUrl = canvas.toDataURL("image/png");
-      const arr = dataUrl.split(",");
-      const mime = arr[0].match(/:(.*?);/)[1];
-      const bstr = atob(arr[1]);
-      let n = bstr.length;
-      const u8arr = new Uint8Array(n);
-      while (n--) {
-        u8arr[n] = bstr.charCodeAt(n);
-      }
-      const file = new File([u8arr], filename, { type: mime });
-
-      // Native iOS Share Sheet: provides "Save Image" to Photos, "Save to Files", AirDrop, etc.
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: filename
-          });
-          if (onSuccess) onSuccess("Saved successfully");
-          return;
-        } catch (shareErr) {
-          if (shareErr.name === "AbortError") {
-            // User dismissed the iOS share sheet without selecting an action
-            return;
-          }
-        }
-      }
-
-      // Fallback for iOS if Web Share failed or not available (e.g. non-HTTPS): open image in tab
-      const blobUrl = URL.createObjectURL(file);
-      const win = window.open(blobUrl, "_blank");
-      if (!win) {
-        window.location.href = blobUrl;
-      }
-      if (onSuccess) onSuccess("Touch & hold image to Save to Photos");
-      return;
-    } catch (iosErr) {
-      console.error("iOS image export error:", iosErr);
-      if (onError) onError(iosErr.message);
-      return;
-    }
-  }
-
-  // Direct browser download for PC (Windows / Mac Desktop / Linux) and Android
   try {
     const link = document.createElement("a");
     link.download = filename;
@@ -78,7 +36,7 @@ export async function exportCanvasImage(canvas, filename, onSuccess, onError) {
     document.body.removeChild(link);
     if (onSuccess) onSuccess("Saved successfully");
   } catch (e) {
-    console.error("Direct download error:", e);
+    console.error("Download error:", e);
     if (onError) onError("Download failed: " + e.message);
   }
 }
