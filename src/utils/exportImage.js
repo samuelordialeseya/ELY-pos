@@ -62,6 +62,11 @@ async function renderElementToCanvas(elementId, hideSelector) {
       backgroundColor: "#ffffff",
       logging: false,
       useCORS: true,
+      // html2canvas copies the whole page before drawing. Every tab stays mounted, so that is
+      // ~1,900 elements and froze the iPad Air 2 for ~20s. Copy only the target, the elements
+      // that contain it, and <head> (styles); skip everything else.
+      ignoreElements: (node) =>
+        !(node === element || node.contains(element) || element.contains(node) || node.closest?.("head")),
       scrollY: 0,
       scrollX: 0,
       windowWidth: element.scrollWidth,
