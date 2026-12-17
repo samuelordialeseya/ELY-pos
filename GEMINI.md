@@ -1,15 +1,16 @@
 # ELY.pos (v2.0) Workspace Guidelines & Operational Rules
 
-## 🚨 CRITICAL RULE: DO NOT DEPLOY TO PRODUCTION FIREBASE
+## 🚨 CRITICAL RULE: NO PRODUCTION DEPLOYS UNLESS THE USER EXPLICITLY SAYS SO
 
 **Ely's Fresh Fruits & Veggies is actively using this application in live store operations.**
 
-Under NO circumstances should any agent, script, or automated tool deploy or overwrite production resources.
+No agent, script, or automated tool may deploy or overwrite production resources on its own initiative.
 
-1. **NO FIREBASE DEPLOYMENTS:**
-   - NEVER execute `firebase deploy`, `firebase deploy --only hosting`, `firebase deploy --only firestore`, or any related command.
-   - NEVER run CLI commands targeting project `freshbyely` or site `elypos`.
-   - NEVER deploy Cloud Functions, Firestore Security Rules, or Firebase Hosting assets to production.
+1. **FIREBASE DEPLOYMENTS ONLY ON THE USER'S EXPLICIT INSTRUCTION:**
+   - Do not run `firebase deploy` (any variant) or any CLI command targeting project `freshbyely` or site `elypos` unless the user explicitly tells you to deploy in the current conversation. One instruction covers one deploy only.
+   - When told to deploy: deploy only from `main` after the change is merged and CI is green; stop local Vite servers; run `npm ci`, `npm run lint`, `npm test`, `npm run build` (and `npm run test:rules` if `firestore.rules` changed); then run exactly `firebase deploy --only firestore:rules,hosting --project freshbyely`.
+   - Afterwards, check https://elypos.web.app read-only: its asset names must match `dist/index.html`. If anything fails, stop and report it.
+   - NEVER deploy Cloud Functions or change production data, users or project settings.
 
 2. **LOCAL DEVELOPMENT & TESTING ONLY:**
    - All development and validation must run locally using:

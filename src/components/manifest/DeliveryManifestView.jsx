@@ -14,7 +14,7 @@ import {
 } from "../../services/deliverySessionService";
 import { localDeliveryEnabled } from "../../firebaseClient";
 import { DeliveryPushSetting } from "./DeliveryAlerts";
-import usePictureShare from "../../hooks/usePictureShare";
+import { captureElementToPng } from "../../utils/exportImage";
 
 function DeliveryManifestView({
   orders = [],
@@ -37,6 +37,7 @@ function DeliveryManifestView({
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isSavingTripPicture, setIsSavingTripPicture] = useState(false);
   const targetSessionId = deliveryTarget?.sessionId;
   const targetOrderId = deliveryTarget?.orderId;
   const [targetTrip, setTargetTrip] = useState(null);
@@ -100,15 +101,6 @@ function DeliveryManifestView({
 
   // Picture of the live trip (not the current selection) for the Share button.
   const tripSheetId = activeSession ? `rider-trip-sheet-${activeSession.id}` : "";
-  const tripPictureKey = activeSession
-    ? [activeSession.id, activeSession.rider_name || "", ...activeStops.map((s) => `${s.orderId}:${s.status}`)].join("|")
-    : "";
-  const { sharePicture: shareTripPicture, isPreparing: isPreparingTripPicture } = usePictureShare({
-    elementId: tripSheetId,
-    filename: `Delivery_Trip_${String(activeSession?.date || filterDate).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
-    source: tripPictureKey,
-    showToast
-  });
 
   const handleToggleSelectAll = () => {
     if (allSelected) {
@@ -177,14 +169,27 @@ function DeliveryManifestView({
     }
   };
 
-  const handleShareTrip = () => {
-    if (!activeSessionUrl) return;
-    // Copy the link first (still inside the tap) in case the chosen app keeps only the picture.
+  const handleShareTrip = async () => {
+    if (!activeSessionUrl || isSavingTripPicture) return;
+    // Copy the link first (still inside the tap), then use the same picture flow as Save PNG.
     navigator.clipboard?.writeText(activeSessionUrl).catch(() => {});
-    const label = activeSession?.rider_name ? ` (${activeSession.rider_name})` : "";
-    shareTripPicture(null, {
-      text: `${storeName} delivery trip${label}: ${activeSessionUrl}`
-    });
+    setIsSavingTripPicture(true);
+    try {
+      await captureElementToPng(
+        tripSheetId,
+        `Delivery_Trip_${String(activeSession?.date || filterDate).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
+        {
+          onSuccess: () => {
+            if (showToast) showToast("Link copied. Send the picture, then paste the link in the chat.");
+          },
+          onError: (err) => {
+            if (showToast) showToast("Save failed: " + err, "error");
+          }
+        }
+      );
+    } finally {
+      setIsSavingTripPicture(false);
+    }
   };
 
   const handleEndLiveSession = async () => {
@@ -466,11 +471,11 @@ function DeliveryManifestView({
                 type="button"
                 className="receipt-channel-btn btn-share"
                 onClick={handleShareTrip}
-                disabled={isPreparingTripPicture}
+                disabled={isSavingTripPicture}
                 title="Share the trip picture and rider link"
               >
                 <ButtonIcon name="share" size={13} color="#0d9488" />
-                <span>{isPreparingTripPicture ? "Preparing picture..." : "Share picture + link"}</span>
+                <span>{isSavingTripPicture ? "Saving picture..." : "Share picture + link"}</span>
               </button>
             </div>
 

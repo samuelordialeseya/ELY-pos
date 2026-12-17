@@ -10,7 +10,6 @@ import { formatPeso } from "../../utils/themeUtils";
 import ReceiptCard from "../shared/ReceiptCard";
 
 import useExitPresence from "../../hooks/useExitPresence";
-import usePictureShare from "../../hooks/usePictureShare";
 
 function getOrNumber(order) {
   const rawShortId = order.id
@@ -46,12 +45,6 @@ export default function InstantReceiptModal({
   const dialogRef = useDialogFocus(Boolean(incomingOrder), ".receipt-btn-close");
   const [isSaving, setIsSaving] = useState(false);
   const elementId = order ? `instant-receipt-${order.id}` : "";
-  const { sharePicture, isPreparing } = usePictureShare({
-    elementId,
-    filename: order ? getReceiptFilename(order) : "Receipt.png",
-    source: order,
-    showToast
-  });
 
   // Close on Escape key
   useEffect(() => {
@@ -73,13 +66,16 @@ export default function InstantReceiptModal({
     window.print();
   };
 
-  const handleDownload = async () => {
+  // Save PNG and the send buttons all use the same proven flow: make the picture on tap,
+  // then hand it to iPadOS (share sheet, or the image viewer with its Share button).
+  const handleDownload = async (appName) => {
     if (isSaving) return;
     setIsSaving(true);
     try {
       await captureElementToPng(elementId, getReceiptFilename(order), {
         onSuccess: (msg) => {
-          if (showToast) showToast(msg || "Receipt Saved!");
+          if (!showToast) return;
+          showToast(appName ? `Tap Share, then choose ${appName}` : msg || "Receipt Saved!");
         },
         onError: (err) => {
           if (showToast) showToast("Save failed: " + err, "error");
@@ -126,7 +122,7 @@ export default function InstantReceiptModal({
             <button
               type="button"
               className="receipt-btn-action"
-              onClick={handleDownload}
+              onClick={() => handleDownload()}
               disabled={isSaving}
               title="Save full continuous receipt as high-res PNG image"
             >
@@ -165,12 +161,12 @@ export default function InstantReceiptModal({
         <div className="receipt-send-bar no-print">
           <div className="receipt-send-header">
             <div className="receipt-send-title">
-              {isPreparing ? (
+              {isSaving ? (
                 <CircleNotch size={13} weight="bold" className="receipt-spin" />
               ) : (
                 <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
               )}
-              <span>{isPreparing ? "Preparing picture..." : "Send receipt picture:"}</span>
+              <span>{isSaving ? "Preparing picture..." : "Send receipt picture:"}</span>
             </div>
           </div>
 
@@ -178,8 +174,8 @@ export default function InstantReceiptModal({
             <button
               type="button"
               className="receipt-channel-btn btn-viber"
-              onClick={() => sharePicture("Viber")}
-              disabled={isPreparing}
+              onClick={() => handleDownload("Viber")}
+              disabled={isSaving}
               title="Send the receipt picture via Viber"
             >
               <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
@@ -189,8 +185,8 @@ export default function InstantReceiptModal({
             <button
               type="button"
               className="receipt-channel-btn btn-messenger"
-              onClick={() => sharePicture("Messenger")}
-              disabled={isPreparing}
+              onClick={() => handleDownload("Messenger")}
+              disabled={isSaving}
               title="Send the receipt picture via Messenger"
             >
               <ButtonIcon name="messenger" size={13} color="#0866ff" />
@@ -200,8 +196,8 @@ export default function InstantReceiptModal({
             <button
               type="button"
               className="receipt-channel-btn btn-share"
-              onClick={() => sharePicture()}
-              disabled={isPreparing}
+              onClick={() => handleDownload()}
+              disabled={isSaving}
               title="Share the receipt picture"
             >
               <ButtonIcon name="share" size={13} color="#0d9488" />
