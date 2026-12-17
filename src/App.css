@@ -206,10 +206,34 @@
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
+.sidebar-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Small version pill under the sync status. Colour locked for iPad Safari. */
+.sidebar-version-pill {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .sidebar-status-text {
   font-size: 11px;
   font-weight: 700;
   color: inherit;
+  -webkit-text-fill-color: currentColor;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -219,6 +243,13 @@
   border-color: #bbf7d0;
   color: #15803d;
 }
+
+/* iPad Safari: lock each state's label colour explicitly. */
+.sidebar-status-pill.sync-synced .sidebar-status-text { color: #15803d !important; -webkit-text-fill-color: #15803d !important; }
+.sidebar-status-pill.sync-cached .sidebar-status-text { color: #0369a1 !important; -webkit-text-fill-color: #0369a1 !important; }
+.sidebar-status-pill.sync-syncing .sidebar-status-text { color: #b45309 !important; -webkit-text-fill-color: #b45309 !important; }
+.sidebar-status-pill.sync-offline .sidebar-status-text { color: #b91c1c !important; -webkit-text-fill-color: #b91c1c !important; }
+.sidebar-status-pill.sync-demo .sidebar-status-text { color: #475569 !important; -webkit-text-fill-color: #475569 !important; }
 
 .sidebar-status-pill.sync-cached {
   background: #f0f9ff;
@@ -1847,6 +1878,9 @@
 
 .btn-status-toggle {
   background: #e2e8f0;
+  /* No colour was set, so iPad Safari used its own default button colour. */
+  color: #1e293b !important;
+  -webkit-text-fill-color: #1e293b !important;
   border: none;
   padding: 6px 12px;
   border-radius: 8px;
@@ -1864,7 +1898,8 @@
 
 .order-sel-card.active .btn-status-toggle {
   background: var(--primary);
-  color: white;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   box-shadow: 0 4px 8px rgba(0, 163, 224, 0.3);
 }
 
@@ -7254,10 +7289,16 @@ textarea,
   align-items: center;
   gap: 6px;
   color: #059669;
+  -webkit-text-fill-color: #059669;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.receipt-success-badge span {
+  color: #059669 !important;
+  -webkit-text-fill-color: #059669 !important;
 }
 
 .receipt-action-btns {
@@ -9042,6 +9083,17 @@ textarea,
   background: #ffffff;
   color: #0284c7;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* iPad Safari: lock the label colour (it repainted it after the icon). */
+.preorders-subtab-btn span {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+
+.preorders-subtab-btn.active span {
+  color: #0284c7 !important;
+  -webkit-text-fill-color: #0284c7 !important;
 }
 
 .preorder-search-box {
@@ -10833,6 +10885,10 @@ body:has(.receipt-modal-overlay, .confirm-modal-overlay, .mobile-cart-expanded) 
   /* Only problems earn space on a phone; the demo and synced states are
      already clear from the header. */
   .sidebar-status-pill:is(.sync-synced, .sync-demo, .sync-cached) {
+    display: none;
+  }
+
+  .sidebar-version-pill {
     display: none;
   }
 

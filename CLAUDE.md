@@ -20,11 +20,12 @@ There is no typecheck script. Before calling a task done, run `npm run lint`, `n
 - Don't edit `firestore.rules`, `dist/`, or `_archive/` unless explicitly asked.
 
 ## Deploying to production (only when the user explicitly says to)
-1. Deploy only from `main`, after the change is merged through a PR and CI is green.
-2. Stop any local Vite dev servers (they lock `esbuild.exe`), then run `npm ci`, `npm run lint`, `npm test` and `npm run build`. Run `npm run test:rules` too if `firestore.rules` changed.
-3. Run exactly: `firebase deploy --only firestore:rules,hosting --project freshbyely`. No other Firebase command against production (no functions, no data changes, no project or user settings).
-4. Afterwards, check the live site read-only: the asset names in https://elypos.web.app must match `dist/index.html`. Report the result.
-5. If anything fails, stop and report it. Don't retry with different flags or try to fix production by hand.
+1. In the PR, bump the patch version in `package.json` and `package-lock.json` (2.0.1 → 2.0.2 …; stay on 2.x unless the user says otherwise). The sidebar pill shows it, so the store can tell the new version is running.
+2. Deploy only from `main`, after the change is merged through a PR and CI is green.
+3. Stop any local Vite dev servers (they lock `esbuild.exe`), then run `npm ci`, `npm run lint`, `npm test` and `npm run build`. Run `npm run test:rules` too if `firestore.rules` changed.
+4. Run exactly: `firebase deploy --only firestore:rules,hosting --project freshbyely`. No other Firebase command against production (no functions, no data changes, no project or user settings).
+5. Afterwards, check the live site read-only: the asset names in https://elypos.web.app must match `dist/index.html`. Report the result.
+6. If anything fails, stop and report it. Don't retry with different flags or try to fix production by hand.
 
 ## Conventions
 - Use the Firebase emulator, not production, for anything that needs a database.

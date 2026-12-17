@@ -1,4 +1,5 @@
 import React from "react";
+import ButtonIcon from "../common/ButtonIcon";
 import { 
   SquaresFour, 
   ShoppingCart, 
@@ -7,12 +8,12 @@ import {
   ClipboardText, 
   Truck, 
   Gear, 
-  CloudCheck,
-  WifiSlash,
-  Flask,
-  Database,
-  ArrowsClockwise
 } from "@phosphor-icons/react";
+
+const APP_VERSION = import.meta.env.VITE_APP_VERSION || "dev";
+const BUILD_DATE_TEXT = import.meta.env.VITE_BUILD_DATE
+  ? new Date(import.meta.env.VITE_BUILD_DATE).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+  : "locally";
 
 // Typographic helper: keeps coordinating conjunctions and trailing words grouped to prevent awkward line breaks
 function formatBrandName(name) {
@@ -32,13 +33,14 @@ function getSyncPillConfig(syncStatus) {
 
   switch (state) {
     case "review":
-      return { cls: "sync-offline", label: "Review", Icon: Database, spin: false, tone: "warning",
+      return { cls: "sync-offline", label: "Review", iconName: "database", color: "#b91c1c", spin: false, tone: "warning",
         badge: 0, title: "A sale needs checking. Open History before retrying." };
     case "demo":
       return {
         cls: "sync-demo",
         label: "Sandbox",
-        Icon: Flask,
+        iconName: "flask",
+        color: "#475569",
         spin: false,
         badge: 0,
         title: "Demo mode: sample data only. Nothing is saved to the cloud."
@@ -47,7 +49,8 @@ function getSyncPillConfig(syncStatus) {
       return {
         cls: "sync-offline",
         label: "Offline",
-        Icon: WifiSlash,
+        iconName: "wifiSlash",
+        color: "#b91c1c",
         spin: false,
         tone: "warning",
         badge: pending,
@@ -59,7 +62,8 @@ function getSyncPillConfig(syncStatus) {
       return {
         cls: "sync-syncing",
         label: "Syncing",
-        Icon: ArrowsClockwise,
+        iconName: "arrowsClockwise",
+        color: "#b45309",
         spin: true,
         badge: pending,
         title: `Uploading ${pending} saved ${pending === 1 ? "change" : "changes"} to the cloud.`
@@ -68,7 +72,8 @@ function getSyncPillConfig(syncStatus) {
       return {
         cls: "sync-cached",
         label: "Cached",
-        Icon: Database,
+        iconName: "database",
+        color: "#0369a1",
         spin: false,
         badge: 0,
         title: lastSyncStr
@@ -80,7 +85,8 @@ function getSyncPillConfig(syncStatus) {
       return {
         cls: "sync-synced",
         label: "Synced",
-        Icon: CloudCheck,
+        iconName: "cloudCheck",
+        color: "#15803d",
         spin: false,
         badge: 0,
         title: lastSyncStr ? `All sales are saved to the cloud. ${lastSyncStr}` : "All sales are saved to the cloud."
@@ -97,7 +103,6 @@ export default function PosSidebar({
   showToast
 }) {
   const pill = getSyncPillConfig(syncStatus);
-  const SyncIcon = pill.Icon;
 
   return (
     <aside className="sidebar">
@@ -185,6 +190,7 @@ export default function PosSidebar({
         </button>
       </nav>
       <div className="sidebar-footer">
+        <div className="sidebar-status-stack">
         {/* A button, not a hover tooltip: tapping it says what the status means. */}
         <button
           type="button"
@@ -193,12 +199,23 @@ export default function PosSidebar({
           aria-label={`Sync status: ${pill.title}`}
           onClick={() => showToast?.(pill.title, pill.tone)}
         >
-          <SyncIcon size={16} weight="bold" className={pill.spin ? "sync-spin" : ""} />
+          {/* Icon as an <img>: an inline SVG here made iPad Safari paint the label in the wrong colour. */}
+          <ButtonIcon name={pill.iconName} size={16} color={pill.color} className={pill.spin ? "sync-spin" : ""} />
           <span className="sidebar-status-text">{pill.label}</span>
           {pill.badge > 0 && (
             <span className="sync-pending-badge">{pill.badge}</span>
           )}
         </button>
+        <button
+          type="button"
+          className="sidebar-version-pill"
+          title={`ELY.pos version ${APP_VERSION}, built ${BUILD_DATE_TEXT}`}
+          aria-label={`App version ${APP_VERSION}`}
+          onClick={() => showToast?.(`ELY.pos v${APP_VERSION} · built ${BUILD_DATE_TEXT}`)}
+        >
+          v{APP_VERSION}
+        </button>
+        </div>
         <button
           type="button"
           className="sidebar-settings-btn"

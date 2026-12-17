@@ -1,7 +1,6 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
 import React, { useState, useEffect } from "react";
 import {
-  CheckCircle,
   CircleNotch
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
@@ -105,7 +104,7 @@ export default function InstantReceiptModal({
         {/* Modal Top Bar */}
         <div className="receipt-modal-actions instant-receipt-actions no-print">
           <div className="receipt-success-badge">
-            <CheckCircle size={18} weight="fill" />
+            <ButtonIcon name="checkCircle" size={18} color="#059669" />
             <span>{pendingSync ? "Pending sync" : canUndo ? "Sale Completed" : "Official Receipt"}</span>
           </div>
 

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Check, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
+import ButtonIcon from "./common/ButtonIcon";
 import { DEFAULT_RECEIPT_CONFIG } from "../data/receiptConfig";
 import ReceiptCard from "./shared/ReceiptCard";
 import ConfirmModal from "./shared/ConfirmModal";
@@ -201,7 +202,7 @@ export default function ReceiptTemplateEditor({
               onClick={handleResetDefaults}
               title="Reset fields to defaults"
             >
-              <ArrowCounterClockwise size={15} weight="bold" />
+              <ButtonIcon name="arrowCounterClockwise" size={15} color="#475569" />
               <span>Defaults</span>
             </button>
 

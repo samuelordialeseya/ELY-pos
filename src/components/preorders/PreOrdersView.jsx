@@ -243,7 +243,7 @@ function PreOrdersView({
               className={`preorders-subtab-btn ${subTab === "orders" ? "active" : ""}`}
               onClick={() => setSubTab("orders")}
             >
-              <ClipboardText size={16} weight="bold" />
+              <ButtonIcon name="clipboardText" size={16} color={subTab === "orders" ? "#0284c7" : "#475569"} />
               <span>Customer Orders</span>
             </button>
             <button
@@ -253,7 +253,7 @@ function PreOrdersView({
               className={`preorders-subtab-btn ${subTab === "buying" ? "active" : ""}`}
               onClick={() => setSubTab("buying")}
             >
-              <Basket size={16} weight="bold" />
+              <ButtonIcon name="basket" size={16} color={subTab === "buying" ? "#0284c7" : "#475569"} />
               <span>Market Buying List ({buyingSummary.length})</span>
             </button>
           </div>
