@@ -26,22 +26,22 @@
 
 ## 🌟 Overview
 
-**ELY.pos** (*Effortless Local Yield Point of Sale*) is an open, iPad-first point-of-sale and store operations system. Originally created to replace pen-and-paper tallies and messy price sheets for a family fruit and vegetable store, it is built for any neighborhood shop, wet market vendor, produce stand, or small grocer selling weighted (per-kg) and unit items.
+**ELY.pos** (*Effortless Local Yield Point of Sale*) is an iPad-first point-of-sale and store operations system. It was built to replace pen-and-paper tallies at a family fruit and vegetable store, and it suits any neighbourhood shop, wet market stall, produce stand or small grocer that sells by weight (per kg) and by unit.
 
-The project features a **full authentication system** (Firebase Auth) alongside an **interactive guest demo sandbox**, allowing anyone to immediately test the POS, cart, inventory importer, and reports with zero friction.
+It runs live in the store on an iPad, with Firebase Authentication and Firestore behind it, and offers an **interactive demo sandbox** so anyone can try the register without touching real data.
 
 ---
 
 ## 🚀 Key Highlights
 
-- **🔒 Built-in Authentication**: Email/Password and Google OAuth login via Firebase Auth, complete with secure session management and role handling.
-- **🎮 Interactive Demo Sandbox**: Visitors can launch an isolated sandbox mode with pre-seeded products and transactions to experience the full POS without touching live data.
-- **📱 iPad & Tablet-First Experience**: High-touch, landscape-optimized UI with large tap targets, tactile number pads, and responsive navigation.
-- **⚖️ Weighted & Unit Item Support**: Native handling for fractional quantities (e.g. 1.345 kg) as well as per-piece/per-pack inventory.
-- **⚡ Real-Time Sync**: Powered by Firestore real-time listeners for instantaneous updates across counter registers and mobile devices.
-- **📋 Daily Price List Importer**: Paste bulleted text from wholesale supplier messages; the intelligent parser flags price rises, price drops, and new products automatically.
-- **🧾 Instant Receipts & Delivery Manifests**: Render image receipts (`html2canvas`) and generate print-ready delivery sheets for couriers.
-- **🧭 Interactive Onboarding**: Contextual help and guided tours (`driver.js`) for rapid staff training.
+- **🔒 Secure store access**: Email/password and Google sign-in through Firebase Auth. The store owner's email must be verified before the register opens, and Firestore security rules enforce the same.
+- **🎮 Demo sandbox**: "Try the demo" opens an isolated register with sample products and orders.
+- **📱 iPad-first**: Large tap targets, a weigh-in keypad, no accidental pinch or double-tap zoom, and focus rings only when a hardware keyboard is used.
+- **⚖️ Weighted and unit items**: Fractional quantities (e.g. 1.345 kg) alongside per-piece, per-pack and per-bundle items.
+- **🧾 Safe checkout**: Sales are written atomically, survive going offline, can be undone, and a second checkout can't overwrite a completed sale. Each account keeps its own saved cart.
+- **📅 Pre-orders and market list**: Take orders for later dates, build the buying list, and load a pre-order straight into the register.
+- **🚚 Delivery manifests**: Courier-ready delivery sheets and live rider links that stop working when the trip ends.
+- **🧭 Guided tours**: Section and full-site tours (`driver.js`) for training staff.
 
 ---
 
@@ -49,49 +49,61 @@ The project features a **full authentication system** (Firebase Auth) alongside 
 
 | Module | Features |
 | :--- | :--- |
-| **Landing & Auth** | Modern brand showcase, consumer story modal, Google OAuth, and instant demo launcher |
-| **POS Register** | Category tabs, live product search, per-kg weight calculation, and quick customer checkout |
-| **Dashboard** | Real-time revenue metrics, transaction tallies, top-selling items, and daily order stream |
-| **Inventory** | Live catalog management, stock adjustments, and intelligent text-based price list parser |
-| **Order History** | Historical orders archive, search by customer/date, and one-click image receipt generator |
-| **Delivery Hub** | Manifest generator for pending deliveries with courier-ready formatted sheets |
+| **Landing & Auth** | Product showcase, sign-in, Google OAuth and the demo launcher |
+| **POS Register** | Category filters, product search, weigh-in keypad, cart and checkout with undo |
+| **Dashboard** | Revenue metrics, transaction counts, top sellers and recent orders |
+| **Pre-Orders** | Future orders, the market buying list, and loading orders into the register |
+| **Inventory** | Product catalogue, prices, units and categories |
+| **History** | Past orders, search and filters, receipts, daily closing and period reports |
+| **Delivery** | Manifests for pending deliveries and live rider links |
+| **Settings** | Store identity, receipt template, tours and sign-out |
 
 ---
 
-## 🏗️ Architecture & Tech Stack
+## 🏗️ Project Structure
 
 ```
 pos-ipad/
 ├── src/
 │   ├── components/
-│   │   ├── AuthPage.jsx & .css        # Email/password & Google login
-│   │   ├── ConsumerStoryModal.jsx     # Origin & brand storytelling modal
-│   │   ├── LandingPage.jsx & .css     # Public showcase & demo entry
-│   │   └── OnboardingModal.jsx        # Step-by-step guided user walkthrough
-│   ├── context/
-│   │   └── AuthContext.jsx            # Auth state, session persistence & demo toggles
-│   ├── data/
-│   │   └── demoSeed.js                # Isolated sandbox catalog & mock transactions
-│   ├── App.jsx                        # Main POS workspace & state management
-│   ├── App.css                        # iPad-first styling & layout rules
-│   ├── firebaseClient.js              # Firebase SDK initialization
-│   ├── main.jsx                       # App entry point
-│   └── index.css                      # Global styles & design tokens
-├── public/                            # Static icons, manifest, and assets
-├── firebase.json                      # Firebase Hosting configuration
-├── .firebaserc                        # Firebase project aliases
-└── vite.config.js                     # Vite build & PWA configuration
+│   │   ├── common/        # ButtonIcon (iPad-safe icons), PesoAmount
+│   │   ├── dashboard/     # Analytics dashboard
+│   │   ├── history/       # Order history and order editing
+│   │   ├── inventory/     # Product catalogue
+│   │   ├── landing/       # Public landing page
+│   │   ├── manifest/      # Delivery manifests, rider view, delivery alerts
+│   │   ├── modals/        # Receipts and closing summary
+│   │   ├── navigation/    # Sidebar and header
+│   │   ├── pos/           # Product grid, cart, weigh-in keypad
+│   │   ├── preorders/     # Pre-orders and buying list
+│   │   ├── shared/        # Confirm dialog, receipt card
+│   │   └── AuthPage, SettingsPage, SetupWizard, ReceiptTemplateEditor
+│   ├── context/           # AuthContext, StoreContext, CartContext
+│   ├── services/          # Firestore reads and writes, delivery sessions, tours
+│   ├── hooks/             # Register writes, sales reports, toasts, dialogs
+│   ├── utils/             # Money, dates, themes, image export
+│   ├── data/              # Demo seed data and receipt defaults
+│   ├── App.jsx            # Register shell and tab routing
+│   ├── App.css            # Register styling
+│   ├── index.css          # Global styles and iPad Safari fixes
+│   ├── main.jsx           # Entry point, zoom blocking, lite motion
+│   └── firebaseClient.js  # Firebase setup (production or local emulators)
+├── firestore.rules        # Firestore security rules
+├── rules-tests/           # Rules tests (run on the emulator)
+├── ui-tests/              # WebKit register UI test
+├── public/                # Icons, manifest and static assets
+├── firebase.json          # Firebase Hosting and rules configuration
+└── vite.config.js         # Vite and PWA configuration
 ```
 
 ### Stack
-- **Frontend Framework**: [React 19](https://react.dev/)
-- **Bundler & Tooling**: [Vite 7](https://vitejs.dev/)
-- **Authentication**: [Firebase Auth](https://firebase.google.com/docs/auth)
-- **Database**: [Cloud Firestore](https://firebase.google.com/docs/firestore) (real-time listeners)
+- **Frontend**: [React 19](https://react.dev/)
+- **Tooling**: [Vite 7](https://vitejs.dev/), [Vitest](https://vitest.dev/), ESLint
+- **Auth and database**: [Firebase Auth](https://firebase.google.com/docs/auth) and [Cloud Firestore](https://firebase.google.com/docs/firestore) (real-time listeners, offline persistence)
 - **Hosting**: [Firebase Hosting](https://firebase.google.com/docs/hosting)
 - **Icons**: [Phosphor Icons](https://phosphoricons.com/)
-- **Guided Tour**: [driver.js](https://driverjs.com/)
-- **Receipts**: [html2canvas](https://html2canvas.hertzen.com/)
+- **Guided tours**: [driver.js](https://driverjs.com/)
+- **Receipts and manifests**: [html2canvas](https://html2canvas.hertzen.com/)
 - **PWA**: [vite-plugin-pwa](https://vite-pwa-org.netlify.app/)
 
 ---
@@ -99,21 +111,21 @@ pos-ipad/
 ## 🛠️ Quick Start
 
 ### 1. Prerequisites
-- **Node.js** 18+
-- **npm** 9+
-- A [Firebase Project](https://console.firebase.google.com/) with **Firestore** and **Authentication** (Email/Password & Google providers enabled)
+- **Node.js** 22 (the version CI uses)
+- A [Firebase project](https://console.firebase.google.com/) with **Firestore** and **Authentication** (Email/Password and Google providers enabled)
+- For emulators and rules tests: the [Firebase CLI](https://firebase.google.com/docs/cli) and Java 21
 
 ### 2. Clone and Install
 
 ```bash
 git clone https://github.com/samuelordialeseya/ely-pos.git
 cd ely-pos
-npm install
+npm ci
 ```
 
 ### 3. Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (never commit it):
 
 ```env
 VITE_FIREBASE_API_KEY=your_api_key
@@ -124,15 +136,22 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
 ```
 
-> 💡 *Find these credentials in your Firebase Console under **Project Settings → General → Your apps → SDK setup and configuration**.*
+> 💡 *Find these in the Firebase Console under **Project Settings → General → Your apps → SDK setup and configuration**.*
 
-### 4. Run Development Server
+### 4. Run the Development Server
 
 ```bash
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`. Access it from an iPad or tablet on the same Wi-Fi network using your local IP.
+The app runs at `http://localhost:5180`. To test on an iPad on the same Wi-Fi, open `http://<your-computer's-LAN-IP>:5180`.
+
+> ⚠️ With a `.env` file, `npm run dev` talks to the **real** Firebase project. For anything that writes data, use the local emulators instead:
+>
+> ```bash
+> npm run delivery:emulators                       # terminal 1: Auth + Firestore emulators
+> VITE_DELIVERY_LOCAL=true npx vite --port 5181 --host   # terminal 2 (PowerShell: $env:VITE_DELIVERY_LOCAL="true"; npx vite --port 5181 --host)
+> ```
 
 ---
 
@@ -140,34 +159,51 @@ The app will be available at `http://localhost:5173`. Access it from an iPad or 
 
 | Command | Purpose |
 | :--- | :--- |
-| `npm run dev` | Start development server with LAN host access |
-| `npm run build` | Build optimized production bundle |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint static analysis |
+| `npm run dev` | Development server on port 5180, reachable over the LAN |
+| `npm run build` | Production bundle in `dist/` |
+| `npm run preview` | Preview the production bundle |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests |
+| `npm run test:rules` | Firestore rules tests on the emulator (needs Java and the Firebase CLI) |
+| `npm run delivery:emulators` | Auth and Firestore emulators for local testing |
+| `npm run delivery:sender` | Local delivery notification sender (see below) |
+
+Before merging, run `npm run lint`, `npm test` and `npm run build`. CI (`.github/workflows/ci.yml`) runs these, plus the rules tests, on every push. Run `npm run test:rules` locally after any change to `firestore.rules`.
+
+The WebKit register UI test (`ui-tests/register-webkit.mjs`) runs against an emulator-backed dev server on `http://127.0.0.1:5279` and needs Playwright (set `DELIVERY_PLAYWRIGHT_PATH` if it isn't installed in the project).
+
+---
+
+## 📱 iPad Notes
+
+- **Lite motion**: iPads on iPadOS 16 and older skip decorative animations so taps and scrolling stay smooth. Add `?motion=lite` or `?motion=full` to the address to override this on any device; the choice is remembered.
+- **Text colour bug on older iPad Safari**: some text can be drawn in the wrong colour (grey or red) next to inline SVG icons. The fixes in `src/index.css` and `src/App.css` are scoped to the cards that need them, and `ButtonIcon.jsx` explains the background. This bug doesn't show up in desktop WebKit, so check colour changes on a real iPad.
+- **Tabs stay mounted**: register tabs are kept alive while hidden (React `<Activity>`), so switching is instant. Shared class names (for example on Pre-Orders and History) can match a hidden copy, so scope DOM lookups and test selectors to visible elements.
 
 ---
 
 ## 🚀 Deployment
 
-Deploy easily to Firebase Hosting:
+> 🔒 **The live ELY.pos store is deployed only by its maintainer.** `npm run deploy` fails on purpose, so nothing reaches production by accident.
+
+To deploy your own fork to your own Firebase project:
 
 ```bash
-# 1. Login to Firebase CLI
 firebase login
-
-# 2. Select your Firebase project
-firebase use your_project_id
-
-# 3. Build and deploy
+npm ci
 npm run build
-firebase deploy --only hosting
+firebase deploy --only firestore:rules,hosting --project your_project_id
 ```
+
+Always deploy the **rules and the app together**, because each relies on the other. Before deploying a version that requires the owner's email to be verified, sign in once with the new build and verify the email, or the register will show the verification screen until you do. Deploy at a quiet time, with no open carts on the register.
+
+To roll back, use **Hosting → Release history** and **Firestore → Rules** in the Firebase Console. Store data is not affected.
 
 ---
 
 ## 📄 License
 
-This project is open source. Feel free to fork, customize, and adapt it for your own shop or market stall.
+This project is open source. Feel free to fork, customise and adapt it for your own shop or market stall.
 
 ## Local delivery notification testing
 
