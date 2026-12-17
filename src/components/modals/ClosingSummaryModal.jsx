@@ -7,7 +7,6 @@ import { captureElementToPng } from "../../utils/exportImage";
 import { formatPeso } from "../../utils/themeUtils";
 
 import useExitPresence from "../../hooks/useExitPresence";
-import usePictureShare from "../../hooks/usePictureShare";
 
 const Z_READING_ELEMENT_ID = "z-reading-sheet";
 
@@ -31,12 +30,6 @@ export default function ClosingSummaryModal({
   const reportFilename = summary
     ? `${reportFilePrefix}_${String(summary.rangeLabel || "Today").replace(/[^a-zA-Z0-9_-]/g, "_")}_${new Date().toISOString().slice(0, 10)}.png`
     : "Report.png";
-  const { sharePicture, isPreparing } = usePictureShare({
-    elementId: Z_READING_ELEMENT_ID,
-    filename: reportFilename,
-    source: summary,
-    showToast
-  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,7 +77,7 @@ export default function ClosingSummaryModal({
     window.print();
   };
 
-  const handleDownload = async () => {
+  const handleDownload = async (appName) => {
     if (isSaving) return;
     setIsSaving(true);
     try {
@@ -93,7 +86,8 @@ export default function ClosingSummaryModal({
         reportFilename,
         {
           onSuccess: (msg) => {
-            if (showToast) showToast(msg || `${reportName} Saved!`);
+            if (!showToast) return;
+            showToast(appName ? `Tap Share, then choose ${appName}` : msg || `${reportName} Saved!`);
           },
           onError: (err) => {
             if (showToast) showToast("Save failed: " + err, "error");
@@ -149,7 +143,7 @@ export default function ClosingSummaryModal({
             <button
               type="button"
               className="receipt-btn-action"
-              onClick={handleDownload}
+              onClick={() => handleDownload()}
               disabled={isSaving}
               title={`Save ${reportName} as PNG image`}
             >
@@ -288,20 +282,20 @@ export default function ClosingSummaryModal({
         <div className="receipt-send-bar no-print">
           <div className="receipt-send-header">
             <div className="receipt-send-title">
-              {isPreparing ? (
+              {isSaving ? (
                 <CircleNotch size={13} weight="bold" className="receipt-spin" />
               ) : (
                 <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
               )}
-              <span>{isPreparing ? "Preparing picture..." : `Send ${reportName} picture:`}</span>
+              <span>{isSaving ? "Preparing picture..." : `Send ${reportName} picture:`}</span>
             </div>
           </div>
           <div className="receipt-send-channels receipt-send-channels-3">
             <button
               type="button"
               className="receipt-channel-btn btn-viber"
-              onClick={() => sharePicture("Viber")}
-              disabled={isPreparing}
+              onClick={() => handleDownload("Viber")}
+              disabled={isSaving}
               title={`Send the ${reportName} picture via Viber`}
             >
               <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
@@ -310,8 +304,8 @@ export default function ClosingSummaryModal({
             <button
               type="button"
               className="receipt-channel-btn btn-messenger"
-              onClick={() => sharePicture("Messenger")}
-              disabled={isPreparing}
+              onClick={() => handleDownload("Messenger")}
+              disabled={isSaving}
               title={`Send the ${reportName} picture via Messenger`}
             >
               <ButtonIcon name="messenger" size={13} color="#0866ff" />
@@ -320,8 +314,8 @@ export default function ClosingSummaryModal({
             <button
               type="button"
               className="receipt-channel-btn btn-share"
-              onClick={() => sharePicture()}
-              disabled={isPreparing}
+              onClick={() => handleDownload()}
+              disabled={isSaving}
               title={`Share the ${reportName} picture`}
             >
               <ButtonIcon name="share" size={13} color="#0d9488" />
