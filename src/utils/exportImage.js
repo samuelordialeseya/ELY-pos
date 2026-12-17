@@ -84,30 +84,22 @@ export async function exportCanvasImage(canvas, filename, onSuccess, onError) {
 }
 
 /**
- * Dynamically imports html2canvas on demand and exports a DOM element by ID to PNG.
- * Uses adaptive resolution scaling (1.5x on iPad/iOS to protect 2GB RAM on iPad Air 2, 2x on desktop)
- * and immediately frees WebKit canvas memory after export.
+ * Renders a DOM element to a canvas with html2canvas (loaded on demand).
+ * Uses adaptive resolution scaling (1.5x on iPad/iOS to protect 2GB RAM on iPad Air 2, 2x on desktop).
+ * The caller must release the canvas (width = height = 0) when done.
  */
-export async function captureElementToPng(
-  elementId,
-  filename,
-  { hideSelector, onSuccess, onError } = {}
-) {
+async function renderElementToCanvas(elementId, hideSelector) {
   const element = document.getElementById(elementId);
-  if (!element) {
-    if (onError) onError("Target element not found");
-    return;
-  }
+  if (!element) throw new Error("Target element not found");
 
   const hiddenEl = hideSelector ? element.querySelector(hideSelector) : null;
   const prevDisplay = hiddenEl ? hiddenEl.style.display : "";
   if (hiddenEl) hiddenEl.style.display = "none";
 
-  let canvas = null;
   try {
     const { default: html2canvas } = await import("html2canvas");
     const captureScale = isIOSDevice() ? 1.5 : 2;
-    canvas = await html2canvas(element, {
+    return await html2canvas(element, {
       scale: captureScale,
       backgroundColor: "#ffffff",
       logging: false,
@@ -131,16 +123,94 @@ export async function captureElementToPng(
         }
       }
     });
+  } finally {
+    if (hiddenEl) hiddenEl.style.display = prevDisplay || "flex";
+  }
+}
+
+function releaseCanvas(canvas) {
+  // Explicitly release WebKit canvas backing store memory on 2GB RAM iPads
+  if (canvas) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+/**
+ * Dynamically imports html2canvas on demand and exports a DOM element by ID to PNG.
+ * Immediately frees WebKit canvas memory after export.
+ */
+export async function captureElementToPng(
+  elementId,
+  filename,
+  { hideSelector, onSuccess, onError } = {}
+) {
+  let canvas = null;
+  try {
+    canvas = await renderElementToCanvas(elementId, hideSelector);
     await exportCanvasImage(canvas, filename, onSuccess, onError);
   } catch (err) {
     console.error("Capture error:", err);
     if (onError) onError(err.message || "Capture failed");
   } finally {
-    if (hiddenEl) hiddenEl.style.display = prevDisplay || "flex";
-    // Explicitly release WebKit canvas backing store memory on 2GB RAM iPads
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
+    releaseCanvas(canvas);
+  }
+}
+
+/**
+ * Renders a DOM element to a PNG File (for sharing). The canvas is freed straight away;
+ * only the compressed PNG stays in memory.
+ */
+export async function renderElementToPngFile(elementId, filename) {
+  let canvas = null;
+  try {
+    canvas = await renderElementToCanvas(elementId);
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Could not create the picture"))),
+        "image/png"
+      );
+    });
+    return new File([blob], filename, { type: "image/png" });
+  } finally {
+    releaseCanvas(canvas);
+  }
+}
+
+/**
+ * Sends a picture through the iPad share sheet (Viber, Messenger, AirDrop, Photos...).
+ * By default only the image file is shared, so chat apps receive the picture alone; pass
+ * `text` to send a message (e.g. a rider link) with it.
+ * Returns "shared", "cancelled", "needs-tap" (Safari wants a fresh tap), or "saved"
+ * (no share sheet on this device, so the picture was downloaded instead).
+ */
+export async function sharePictureFile(file, { text } = {}) {
+  const data = text ? { files: [file], text } : { files: [file] };
+  if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare(data)) {
+    try {
+      await navigator.share(data);
+      return "shared";
+    } catch (err) {
+      if (err?.name === "AbortError") return "cancelled";
+      // Safari drops the tap if making the picture took too long; the picture is ready for the next tap.
+      if (err?.name === "NotAllowedError") return "needs-tap";
+      console.error("Share error:", err);
     }
   }
+
+  // No share sheet (desktop browsers): save the picture instead.
+  const url = URL.createObjectURL(file);
+  if (isIOSDevice()) {
+    const win = window.open(url, "_blank");
+    if (!win) window.location.href = url;
+  } else {
+    const link = document.createElement("a");
+    link.download = file.name;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  return "saved";
 }

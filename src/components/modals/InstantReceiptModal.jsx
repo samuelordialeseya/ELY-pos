@@ -1,45 +1,36 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   CheckCircle,
   CircleNotch
 } from "@phosphor-icons/react";
 import ButtonIcon from "../common/ButtonIcon";
 import { captureElementToPng } from "../../utils/exportImage";
-import { formatReceiptText } from "../../data/receiptConfig";
 import { formatPeso } from "../../utils/themeUtils";
-import { isDeliveryOrder, roundCentavos } from "../../utils/moneyUtils";
 import ReceiptCard from "../shared/ReceiptCard";
 
-function extractContactInfo(order) {
-  if (!order) return { phone: "", email: "" };
-  const pool = [
-    order.customer_phone,
-    order.phone,
-    order.customer_name,
-    order.address
-  ];
-  let phone = "";
-  let email = "";
-  for (const str of pool) {
-    if (!str || typeof str !== "string") continue;
-    if (!phone) {
-      const match = str.match(/(?:\+63|0)?9\d{2}[-\s]?\d{3}[-\s]?\d{4}/) || str.match(/(?:\+63|0)?9\d{9}/);
-      if (match) {
-        phone = match[0].replace(/[-\s]/g, "");
-      }
-    }
-    if (!email) {
-      const match = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      if (match) {
-        email = match[0];
-      }
-    }
-  }
-  return { phone, email };
+import useExitPresence from "../../hooks/useExitPresence";
+import usePictureShare from "../../hooks/usePictureShare";
+
+function getOrNumber(order) {
+  const rawShortId = order.id
+    ? String(order.id).replace(/^demo-order-|^demo-ord-/, "").slice(-6).toUpperCase()
+    : "0000";
+  return (
+    order.or_number ||
+    (rawShortId.startsWith("OR-") || rawShortId.startsWith("RCP-")
+      ? rawShortId
+      : `OR-${rawShortId}`)
+  );
 }
 
-import useExitPresence from "../../hooks/useExitPresence";
+function getReceiptFilename(order) {
+  const safeOr = (getOrNumber(order) || order.customer_name || "Receipt").replace(
+    /[^a-zA-Z0-9_-]/g,
+    "_"
+  );
+  return `Receipt_${safeOr}.png`;
+}
 
 export default function InstantReceiptModal({
   order: incomingOrder,
@@ -54,15 +45,13 @@ export default function InstantReceiptModal({
   const [order, motion] = useExitPresence(incomingOrder);
   const dialogRef = useDialogFocus(Boolean(incomingOrder), ".receipt-btn-close");
   const [isSaving, setIsSaving] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const detectedContact = useMemo(() => extractContactInfo(order), [order]);
-  const [sendTarget, setSendTarget] = useState(() => detectedContact.phone || detectedContact.email || "");
-
-  useEffect(() => {
-    const c = extractContactInfo(order);
-    setSendTarget(c.phone || c.email || "");
-  }, [order]);
+  const elementId = order ? `instant-receipt-${order.id}` : "";
+  const { sharePicture, isPreparing } = usePictureShare({
+    elementId,
+    filename: order ? getReceiptFilename(order) : "Receipt.png",
+    source: order,
+    showToast
+  });
 
   // Close on Escape key
   useEffect(() => {
@@ -78,16 +67,7 @@ export default function InstantReceiptModal({
 
   if (!order) return null;
 
-  const elementId = `instant-receipt-${order.id}`;
   const items = Array.isArray(order.items) ? order.items : [];
-  const rawShortId = order.id
-    ? String(order.id).replace(/^demo-order-|^demo-ord-/, "").slice(-6).toUpperCase()
-    : "0000";
-  const orNumber =
-    order.or_number ||
-    (rawShortId.startsWith("OR-") || rawShortId.startsWith("RCP-")
-      ? rawShortId
-      : `OR-${rawShortId}`);
 
   const handlePrint = () => {
     window.print();
@@ -97,11 +77,7 @@ export default function InstantReceiptModal({
     if (isSaving) return;
     setIsSaving(true);
     try {
-      const safeOr = (orNumber || order.customer_name || "Receipt").replace(
-        /[^a-zA-Z0-9_-]/g,
-        "_"
-      );
-      await captureElementToPng(elementId, `Receipt_${safeOr}.png`, {
+      await captureElementToPng(elementId, getReceiptFilename(order), {
         onSuccess: (msg) => {
           if (showToast) showToast(msg || "Receipt Saved!");
         },
@@ -111,130 +87,6 @@ export default function InstantReceiptModal({
       });
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const getReceiptText = () => {
-    const itemsList = items
-      .map((it) => {
-        const qty = Number(it.quantity) || 0;
-        const sub = Number(it.subtotal) || 0;
-        const unitRate =
-          Number(it.price) > 0
-            ? Number(it.price)
-            : qty > 0 && sub > 0
-            ? roundCentavos(sub / qty)
-            : 0;
-        return `• ${it.name}: ${it.quantity} ${it.unit} @${formatPeso(unitRate)} = ${formatPeso(sub)}`;
-      })
-      .join("\n");
-
-    const isDelivery = isDeliveryOrder(order);
-    const hasAddress =
-      Boolean(order.address) &&
-      String(order.address).trim().toLowerCase() !== "walk-in" &&
-      String(order.address).trim().toLowerCase() !== "walk in" &&
-      String(order.address).trim().toLowerCase() !== "in-store";
-
-    return [
-      `🛒 ${storeName.toUpperCase()}`,
-      receiptConfig?.tagline || "",
-      receiptConfig?.address || "",
-      receiptConfig?.phone ? `Tel: ${receiptConfig.phone}` : "",
-      "================================",
-      (receiptConfig?.subtitle || "SALES INVOICE / CASH SLIP").toUpperCase(),
-      receiptConfig?.show_receipt_no !== false ? `OR No: ${orNumber}` : "",
-      `Date: ${order.display_date || order.raw_date || ""} ${order.time || ""}`.trim(),
-      `Customer: ${order.customer_name || "Walk-in Customer"}`,
-      hasAddress ? `Address: ${order.address}` : "",
-      hasAddress && order.delivery_notes ? `Notes: ${order.delivery_notes}` : "",
-      `Type: ${isDelivery ? "Delivery Sale" : "Walk-in Sale"}`,
-      "--------------------------------",
-      "ITEM DESCRIPTION",
-      itemsList,
-      "--------------------------------",
-      `TOTAL AMOUNT: ${formatPeso(order.total || 0)}`,
-      `Total Items: ${items.length}`,
-      "================================",
-      formatReceiptText(
-        receiptConfig?.footer_line1 || "Thank you for shopping at {store}!",
-        storeName
-      ),
-      receiptConfig?.footer_line2
-        ? formatReceiptText(receiptConfig.footer_line2, storeName)
-        : ""
-    ]
-      .filter(Boolean)
-      .join("\n");
-  };
-
-  const handleCopyText = async () => {
-    try {
-      const lines = getReceiptText();
-      await navigator.clipboard.writeText(lines);
-      setCopied(true);
-      if (showToast) showToast("Receipt text copied!");
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy receipt text:", err);
-    }
-  };
-
-  const handleSendSMS = () => {
-    const text = getReceiptText();
-    const cleanNum = sendTarget.trim().replace(/[^0-9+]/g, "");
-    const url = cleanNum
-      ? `sms:${cleanNum}?&body=${encodeURIComponent(text)}`
-      : `sms:?&body=${encodeURIComponent(text)}`;
-    if (showToast) showToast(cleanNum ? `Opening SMS for ${cleanNum}...` : "Opening Messages...");
-    window.location.href = url;
-  };
-
-  const handleSendWhatsApp = () => {
-    const text = getReceiptText();
-    let num = sendTarget.trim().replace(/[^0-9]/g, "");
-    if (num.startsWith("09") && num.length === 11) {
-      num = "63" + num.slice(1);
-    }
-    const url = num
-      ? `https://wa.me/${num}?text=${encodeURIComponent(text)}`
-      : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-    if (showToast) showToast(num ? `Opening WhatsApp for +${num}...` : "Opening WhatsApp...");
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleSendViber = () => {
-    const text = getReceiptText();
-    const viberUrl = `viber://forward?text=${encodeURIComponent(text)}`;
-    if (showToast) showToast("Opening Viber with receipt...");
-    window.location.href = viberUrl;
-  };
-
-  const handleSendEmail = () => {
-    const text = getReceiptText();
-    const targetEmail = sendTarget.includes("@") ? sendTarget.trim() : "";
-    const subject = `${storeName} Receipt — ${orNumber}`;
-    const mailto = `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-    if (showToast) showToast(targetEmail ? `Opening Email for ${targetEmail}...` : "Opening Mail app...");
-    window.location.href = mailto;
-  };
-
-  const handleNativeShare = async () => {
-    const text = getReceiptText();
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: `${storeName} Receipt — ${orNumber}`,
-          text: text
-        });
-        if (showToast) showToast("Receipt shared!");
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Share error:", err);
-        }
-      }
-    } else {
-      await handleCopyText();
     }
   };
 
@@ -285,29 +137,9 @@ export default function InstantReceiptModal({
               )}
               <span>{isSaving ? "Saving..." : "Save PNG"}</span>
             </button>
-            <button
-              type="button"
-              className={`receipt-btn-action ${copied ? "receipt-btn-copied" : ""}`}
-              onClick={handleCopyText}
-              title="Copy receipt text to clipboard"
-            >
-              <ButtonIcon name={copied ? "check" : "copy"} size={14} color={copied ? "#ffffff" : "#27272a"} />
-              <span>{copied ? "Copied!" : "Copy"}</span>
-            </button>
-            {typeof navigator !== "undefined" && navigator.share && (
-              <button
-                type="button"
-                className="receipt-btn-action"
-                onClick={handleNativeShare}
-                title="Send / Share receipt via iOS Share Sheet"
-              >
-                <ButtonIcon name="share" size={14} color="#00A3E0" />
-                <span>Share</span>
-              </button>
-            )}
           </div>
 
-          {/* Close sits outside the button row so extra actions (e.g. Share) can never push it off-screen. */}
+          {/* Close sits outside the button row so extra actions can never push it off-screen. */}
           <button
             type="button"
             className="receipt-btn-close"
@@ -329,111 +161,52 @@ export default function InstantReceiptModal({
           />
         </div>
 
-        {/* ─── Send To Customer Directly ─── */}
+        {/* ─── Send the receipt picture to the customer ─── */}
         <div className="receipt-send-bar no-print">
           <div className="receipt-send-header">
             <div className="receipt-send-title">
-              <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
-              <span>Send To Customer:</span>
+              {isPreparing ? (
+                <CircleNotch size={13} weight="bold" className="receipt-spin" />
+              ) : (
+                <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
+              )}
+              <span>{isPreparing ? "Preparing picture..." : "Send receipt picture:"}</span>
             </div>
-            {detectedContact.phone && sendTarget !== detectedContact.phone && (
-              <button
-                type="button"
-                className="receipt-use-detected-btn"
-                onClick={() => setSendTarget(detectedContact.phone)}
-                title={`Use detected phone ${detectedContact.phone}`}
-              >
-                Auto-fill: {detectedContact.phone}
-              </button>
-            )}
           </div>
 
-          <div className="receipt-send-controls">
-            <div className="receipt-send-input-wrap">
-              <input
-                type="text"
-                className="receipt-send-input"
-                aria-label="Recipient mobile number or email"
-                placeholder="Enter mobile (09XX-XXX-XXXX) or email..."
-                value={sendTarget}
-                onChange={(e) => setSendTarget(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (sendTarget.includes("@")) {
-                      handleSendEmail();
-                    } else {
-                      handleSendSMS();
-                    }
-                  }
-                }}
-              />
-              {sendTarget && (
-                <button
-                  type="button"
-                  className="receipt-send-clear-btn"
-                  onClick={() => setSendTarget("")}
-                  title="Clear input"
-                  aria-label="Clear recipient input"
-                >
-                  <ButtonIcon name="x" size={12} color="#94a3b8" />
-                </button>
-              )}
-            </div>
+          <div className="receipt-send-channels receipt-send-channels-3">
+            <button
+              type="button"
+              className="receipt-channel-btn btn-viber"
+              onClick={() => sharePicture("Viber")}
+              disabled={isPreparing}
+              title="Send the receipt picture via Viber"
+            >
+              <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
+              <span>Viber</span>
+            </button>
 
-            <div className="receipt-send-channels">
-              <button
-                type="button"
-                className="receipt-channel-btn btn-sms"
-                onClick={handleSendSMS}
-                title="Send receipt directly via SMS / Messages"
-              >
-                <ButtonIcon name="chatDots" size={13} color="#0284c7" />
-                <span>SMS</span>
-              </button>
+            <button
+              type="button"
+              className="receipt-channel-btn btn-messenger"
+              onClick={() => sharePicture("Messenger")}
+              disabled={isPreparing}
+              title="Send the receipt picture via Messenger"
+            >
+              <ButtonIcon name="messenger" size={13} color="#0866ff" />
+              <span>Messenger</span>
+            </button>
 
-              <button
-                type="button"
-                className="receipt-channel-btn btn-viber"
-                onClick={handleSendViber}
-                title="Send receipt via Viber"
-              >
-                <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
-                <span>Viber</span>
-              </button>
-
-              <button
-                type="button"
-                className="receipt-channel-btn btn-whatsapp"
-                onClick={handleSendWhatsApp}
-                title="Send receipt directly via WhatsApp"
-              >
-                <ButtonIcon name="whatsapp" size={13} color="#16a34a" />
-                <span>WhatsApp</span>
-              </button>
-
-              <button
-                type="button"
-                className="receipt-channel-btn btn-email"
-                onClick={handleSendEmail}
-                title="Send receipt via Email"
-              >
-                <ButtonIcon name="envelope" size={13} color="#475569" />
-                <span>Email</span>
-              </button>
-
-              {typeof navigator !== "undefined" && navigator.share && (
-                <button
-                  type="button"
-                  className="receipt-channel-btn btn-share"
-                  onClick={handleNativeShare}
-                  title="Send via iPadOS Share Sheet"
-                >
-                  <ButtonIcon name="share" size={13} color="#00A3E0" />
-                  <span>Share</span>
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              className="receipt-channel-btn btn-share"
+              onClick={() => sharePicture()}
+              disabled={isPreparing}
+              title="Share the receipt picture"
+            >
+              <ButtonIcon name="share" size={13} color="#0d9488" />
+              <span>Share</span>
+            </button>
           </div>
         </div>
 

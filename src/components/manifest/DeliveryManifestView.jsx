@@ -14,6 +14,7 @@ import {
 } from "../../services/deliverySessionService";
 import { localDeliveryEnabled } from "../../firebaseClient";
 import { DeliveryPushSetting } from "./DeliveryAlerts";
+import usePictureShare from "../../hooks/usePictureShare";
 
 function DeliveryManifestView({
   orders = [],
@@ -97,6 +98,18 @@ function DeliveryManifestView({
   const activeDeliveredCount = activeStops.filter(s => s.status === "Delivered").length;
   const focusedStop = activeStops.find((stop) => stop.orderId === targetOrderId);
 
+  // Picture of the live trip (not the current selection) for the Share button.
+  const tripSheetId = activeSession ? `rider-trip-sheet-${activeSession.id}` : "";
+  const tripPictureKey = activeSession
+    ? [activeSession.id, activeSession.rider_name || "", ...activeStops.map((s) => `${s.orderId}:${s.status}`)].join("|")
+    : "";
+  const { sharePicture: shareTripPicture, isPreparing: isPreparingTripPicture } = usePictureShare({
+    elementId: tripSheetId,
+    filename: `Delivery_Trip_${String(activeSession?.date || filterDate).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
+    source: tripPictureKey,
+    showToast
+  });
+
   const handleToggleSelectAll = () => {
     if (allSelected) {
       setSelectedOrderIds([]);
@@ -164,24 +177,14 @@ function DeliveryManifestView({
     }
   };
 
-  const buildShareMessage = () => {
+  const handleShareTrip = () => {
+    if (!activeSessionUrl) return;
+    // Copy the link first (still inside the tap) in case the chosen app keeps only the picture.
+    navigator.clipboard?.writeText(activeSessionUrl).catch(() => {});
     const label = activeSession?.rider_name ? ` (${activeSession.rider_name})` : "";
-    return `${storeName} Delivery Manifest${label} — ${activeSession?.date || filterDate} (${activeStops.length} stops):\n${activeSessionUrl}`;
-  };
-
-  const handleShareWhatsApp = () => {
-    const msg = buildShareMessage();
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
-  };
-
-  const handleShareViber = () => {
-    const msg = buildShareMessage();
-    window.location.href = `viber://forward?text=${encodeURIComponent(msg)}`;
-  };
-
-  const handleShareSMS = () => {
-    const msg = buildShareMessage();
-    window.location.href = `sms:?&body=${encodeURIComponent(msg)}`;
+    shareTripPicture(null, {
+      text: `${storeName} delivery trip${label}: ${activeSessionUrl}`
+    });
   };
 
   const handleEndLiveSession = async () => {
@@ -461,28 +464,56 @@ function DeliveryManifestView({
             <div className="delivery-session-share-row">
               <button
                 type="button"
-                className="receipt-channel-btn btn-sms"
-                onClick={handleShareSMS}
+                className="receipt-channel-btn btn-share"
+                onClick={handleShareTrip}
+                disabled={isPreparingTripPicture}
+                title="Share the trip picture and rider link"
               >
-                <ButtonIcon name="chatDots" size={13} color="#0284c7" />
-                <span>SMS</span>
+                <ButtonIcon name="share" size={13} color="#0d9488" />
+                <span>{isPreparingTripPicture ? "Preparing picture..." : "Share picture + link"}</span>
               </button>
-              <button
-                type="button"
-                className="receipt-channel-btn btn-viber"
-                onClick={handleShareViber}
-              >
-                <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
-                <span>Viber</span>
-              </button>
-              <button
-                type="button"
-                className="receipt-channel-btn btn-whatsapp"
-                onClick={handleShareWhatsApp}
-              >
-                <ButtonIcon name="whatsapp" size={13} color="#16a34a" />
-                <span>WhatsApp</span>
-              </button>
+            </div>
+
+            {/* Off-screen sheet used only to make the trip picture. */}
+            <div className="rider-trip-sheet-holder" aria-hidden="true">
+              <div id={tripSheetId} className="manifest-sheet rider-trip-sheet">
+                <div className="manifest-header">
+                  <h2>{storeName.toUpperCase()}'S RIDER MANIFEST</h2>
+                  <div className="manifest-meta">
+                    <span>Date: {activeSession.date || filterDate}</span>
+                    <span>Rider: {activeSession.rider_name || "_________________"}</span>
+                  </div>
+                </div>
+                <table className="manifest-table">
+                  <thead>
+                    <tr>
+                      <th>CUSTOMER</th>
+                      <th>ADDRESS</th>
+                      <th style={{ textAlign: "right" }}>AMOUNT</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeStops.map((stop) => (
+                      <tr key={stop.orderId}>
+                        <td>
+                          <div className="manifest-customer-cell">
+                            <strong>{String(stop.customer_name || "Customer").toUpperCase()}</strong>
+                            {stop.status === "Delivered" && <span className="rider-trip-sheet-done">DELIVERED</span>}
+                          </div>
+                        </td>
+                        <td>
+                          <div>{stop.address}</div>
+                          {stop.delivery_notes && <div className="manifest-note-sub">Note: {stop.delivery_notes}</div>}
+                        </td>
+                        <td style={{ textAlign: "right", fontWeight: "800" }}>{formatPeso(stop.total || 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="manifest-total-line">
+                  TRIP TOTAL: {formatPeso(amounts.total)} · {activeStops.length} {activeStops.length === 1 ? "stop" : "stops"}
+                </div>
+              </div>
             </div>
           </div>
         )}

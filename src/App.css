@@ -2095,8 +2095,29 @@
 
 .delivery-session-share-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 8px;
+}
+
+.delivery-session-share-row .receipt-channel-btn {
+  height: 44px;
+  font-size: 14px;
+}
+
+/* Rendered off-screen so html2canvas can photograph the live trip. */
+.rider-trip-sheet-holder {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 720px;
+  pointer-events: none;
+}
+
+.rider-trip-sheet-done {
+  font-size: 11px;
+  font-weight: 800;
+  color: #047857;
+  letter-spacing: 0.04em;
 }
 
 .manifest-row-delivered {
@@ -7827,6 +7848,44 @@ textarea,
 .receipt-channel-btn.btn-share:hover {
   background: #ccfbf1;
   border-color: #5eead4;
+}
+
+/* Picture-only send row: Viber, Messenger, Share */
+.receipt-send-channels.receipt-send-channels-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 380px) {
+  .receipt-send-channels.receipt-send-channels-3 {
+    gap: 4px;
+  }
+
+  .receipt-send-channels-3 .receipt-channel-btn {
+    padding: 0 4px;
+    gap: 4px;
+  }
+}
+
+.receipt-channel-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.receipt-channel-btn.btn-messenger {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0866ff !important;
+  -webkit-text-fill-color: #0866ff !important;
+}
+
+.receipt-channel-btn.btn-messenger span {
+  color: #0866ff !important;
+  -webkit-text-fill-color: #0866ff !important;
+}
+
+.receipt-channel-btn.btn-messenger:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
 }
 
 .receipt-footer-btn-row {

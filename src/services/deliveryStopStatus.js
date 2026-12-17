@@ -35,3 +35,36 @@ export function deliveryAmounts(stops) {
   }
   return { total: roundCentavos(total), remaining: roundCentavos(remaining) };
 }
+
+/**
+ * Compares live trips with the stop statuses seen last time and lists the stops whose status
+ * changed. Trips seen for the first time only set the baseline, so opening the app or starting
+ * a new trip never counts as a rider update.
+ *
+ * seen: Map of sessionId -> Map(orderId -> status). Returns { seen, changes }.
+ */
+export function diffStopStatuses(seen, sessions = []) {
+  const next = new Map();
+  const changes = [];
+  for (const session of sessions) {
+    if (!session?.id || !Array.isArray(session.stops)) continue;
+    const before = seen.get(session.id);
+    const statuses = new Map();
+    for (const stop of session.stops) {
+      if (!stop?.orderId) continue;
+      const status = stop.status === "Delivered" ? "Delivered" : "Pending";
+      statuses.set(stop.orderId, status);
+      const previous = before?.get(stop.orderId);
+      if (previous && previous !== status) {
+        changes.push({
+          sessionId: session.id,
+          orderId: stop.orderId,
+          status,
+          customerName: stop.customer_name || "Customer"
+        });
+      }
+    }
+    next.set(session.id, statuses);
+  }
+  return { seen: next, changes };
+}

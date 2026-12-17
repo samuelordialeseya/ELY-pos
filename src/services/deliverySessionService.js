@@ -328,21 +328,47 @@ function stopStatusRef(sessionId, orderId) {
   return doc(db, COLLECTION_NAME, sessionId, STOP_STATUS_COLLECTION, String(orderId));
 }
 
+const STOP_STATUS_MAX_RETRIES = 8;
+
+// A Firestore listener stops for good after an error. The rules read the parent trip to allow
+// this listener, so it is refused if it starts before a brand-new trip reaches the server (or
+// during a network hiccup). Retry with backoff so rider updates keep reaching the POS.
 function listenToStopStatuses(sessionId, onMap, onError) {
-  return onSnapshot(
-    collection(db, COLLECTION_NAME, sessionId, STOP_STATUS_COLLECTION),
-    (snap) => {
-      const map = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data();
-      });
-      onMap(map);
-    },
-    (err) => {
-      console.warn("Stop status listener note:", err?.code || err?.message);
-      if (onError) onError(err);
-    }
-  );
+  let unsub = () => {};
+  let stopped = false;
+  let retryTimer = null;
+  let attempt = 0;
+
+  const start = () => {
+    unsub = onSnapshot(
+      collection(db, COLLECTION_NAME, sessionId, STOP_STATUS_COLLECTION),
+      (snap) => {
+        attempt = 0;
+        const map = {};
+        snap.forEach((d) => {
+          map[d.id] = d.data();
+        });
+        onMap(map);
+      },
+      (err) => {
+        console.warn("Stop status listener note:", err?.code || err?.message);
+        if (onError) onError(err);
+        if (stopped || attempt >= STOP_STATUS_MAX_RETRIES) return;
+        const delay = Math.min(30000, 1000 * 2 ** attempt);
+        attempt += 1;
+        retryTimer = setTimeout(() => {
+          if (!stopped) start();
+        }, delay);
+      }
+    );
+  };
+
+  start();
+  return () => {
+    stopped = true;
+    clearTimeout(retryTimer);
+    unsub();
+  };
 }
 
 /**
@@ -423,6 +449,8 @@ export function listenToActiveDeliverySessions({ user, isDemoMode = false }, onD
 
   const unsubSessions = onSnapshot(
     qSessions,
+    // Metadata changes tell us when a just-created trip has been saved on the server.
+    { includeMetadataChanges: true },
     (snapshot) => {
       const nowMs = Date.now();
       const seen = new Set();
@@ -431,7 +459,9 @@ export function listenToActiveDeliverySessions({ user, isDemoMode = false }, onD
         if (data.expires_at_ms && data.expires_at_ms <= nowMs) return;
         seen.add(d.id);
         sessionsById.set(d.id, data);
-        if (!statusSubs.has(d.id)) {
+        // Don't listen for rider progress until the trip exists on the server: the rules check
+        // the trip, and a refused listener would never receive the rider's updates.
+        if (!statusSubs.has(d.id) && !d.metadata.hasPendingWrites) {
           const entry = { map: null, unsub: () => {} };
           statusSubs.set(d.id, entry);
           entry.unsub = listenToStopStatuses(

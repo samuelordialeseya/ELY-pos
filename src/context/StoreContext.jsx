@@ -35,6 +35,8 @@ import {
 import { computeAggregatesFromOrders } from "../services/statsService";
 import { getOrderDateKey } from "../utils/dateUtils";
 import { isDeliveryOrder } from "../utils/moneyUtils";
+import { diffStopStatuses } from "../services/deliveryStopStatus";
+import { playDeliveryChime, unlockDeliveryChime } from "../utils/deliveryChime";
 
 const StoreContext = createContext(null);
 const DEMO_PREORDERS_STORAGE_KEY = "elypos_demo_preorders";
@@ -88,6 +90,9 @@ export function StoreProvider({ children, showToast }) {
   const [activeDeliverySessions, setActiveDeliverySessions] = useState([]);
   const syncingStopOrderIdsRef = useRef(new Set());
   const pendingSessionMirrorRef = useRef(new Map());
+  const seenStopStatusRef = useRef(new Map());
+  // orderId -> time until which a status change came from this POS (no chime for our own taps)
+  const posToggledStopsRef = useRef(new Map());
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -329,6 +334,39 @@ export function StoreProvider({ children, showToast }) {
     });
   }, [visibleDeliverySessions, activeOrders, pastDateOrders, isDemoMode, user, isOwnerAccount]);
 
+  // iPad Safari only plays sound after a tap; unlock on taps (it can lock again after the app sleeps).
+  useEffect(() => {
+    const unlock = () => unlockDeliveryChime();
+    document.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+    return () => document.removeEventListener("pointerdown", unlock, { capture: true });
+  }, []);
+
+  // Chime and show a message when a rider marks a stop delivered or sets it back to pending.
+  useEffect(() => {
+    const { seen, changes } = diffStopStatuses(seenStopStatusRef.current, visibleDeliverySessions);
+    seenStopStatusRef.current = seen;
+    const nowMs = Date.now();
+    const riderChanges = changes.filter((change) => {
+      const until = posToggledStopsRef.current.get(change.orderId);
+      if (until && until > nowMs) return false;
+      posToggledStopsRef.current.delete(change.orderId);
+      return true;
+    });
+    if (riderChanges.length === 0) return;
+
+    const delivered = riderChanges.filter((c) => c.status === "Delivered");
+    const pending = riderChanges.filter((c) => c.status !== "Delivered");
+    playDeliveryChime(delivered.length > 0 ? "delivered" : "pending");
+    if (showToast) {
+      const describe = (list, verb) =>
+        list.length === 1 ? `${list[0].customerName} ${verb}` : `${list.length} stops ${verb}`;
+      const parts = [];
+      if (delivered.length) parts.push(describe(delivered, "delivered"));
+      if (pending.length) parts.push(describe(pending, "set back to pending"));
+      showToast(`Rider update: ${parts.join(" · ")}`, pending.length && !delivered.length ? "warning" : "success");
+    }
+  }, [visibleDeliverySessions, showToast]);
+
   const todayKey = getLocalDateKey(new Date());
 
   // Fetch past-date orders asynchronously when filterDate is not today
@@ -483,6 +521,7 @@ export function StoreProvider({ children, showToast }) {
 
   const handleToggleDeliveryStatus = useCallback(async (orderId, currentStatus, rawDate) => {
     const newStatus = currentStatus === "Delivered" ? "Pending" : "Delivered";
+    posToggledStopsRef.current.set(orderId, Date.now() + 15000);
     const matchingSessions = visibleDeliverySessions.filter((s) =>
       (s.stops || []).some((st) => st.orderId === orderId && st.status !== newStatus)
     );
