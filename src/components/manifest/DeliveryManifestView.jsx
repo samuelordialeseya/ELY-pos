@@ -180,7 +180,7 @@ function DeliveryManifestView({
         `Delivery_Trip_${String(activeSession?.date || filterDate).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
         {
           onSuccess: () => {
-            if (showToast) showToast("Link copied. Send the picture, then paste the link in the chat.");
+            if (showToast) showToast("Picture saved and link copied. Share the picture from Downloads, then paste the link.");
           },
           onError: (err) => {
             if (showToast) showToast("Save failed: " + err, "error");
