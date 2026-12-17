@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ButtonIcon from "./common/ButtonIcon";
 import ReceiptTemplateEditor from "./ReceiptTemplateEditor";
+import { isDeliverySoundOn, playDeliveryChime, setDeliverySoundOn } from "../utils/deliveryChime";
 import "./SettingsPage.css";
 
 function SettingsPage({
@@ -17,6 +18,7 @@ function SettingsPage({
   onSignOut
 }) {
   const [draftName, setDraftName] = useState(null);
+  const [soundOn, setSoundOn] = useState(isDeliverySoundOn);
   const [draftType, setDraftType] = useState(null);
   const [saveStatus, setSaveStatus] = useState("idle");
   const name = draftName ?? storeName;
@@ -141,6 +143,42 @@ function SettingsPage({
           >
             <ButtonIcon name="compass" size={16} color="#1e293b" />
             <span>Take Full Guided Tour</span>
+          </button>
+        </div>
+      </section>
+
+      {/* ─── DELIVERY SOUND ─── */}
+      <section className="settings-section">
+        <h3 className="settings-section-title">Delivery Sound</h3>
+        <div className="settings-card settings-actions-card">
+          <div className="settings-row settings-sound-row">
+            <div className="settings-sound-copy">
+              <strong id="delivery-sound-label">Chime on rider updates</strong>
+              <span>Plays on this iPad when a rider marks a stop delivered or back to pending, while the app is open.</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundOn}
+              aria-labelledby="delivery-sound-label"
+              className={`settings-switch ${soundOn ? "is-on" : ""}`}
+              onClick={() => {
+                const next = !soundOn;
+                setDeliverySoundOn(next);
+                setSoundOn(next);
+                if (next) playDeliveryChime("delivered", { force: true });
+              }}
+            >
+              <span className="settings-switch-knob" aria-hidden="true" />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="settings-btn"
+            onClick={() => playDeliveryChime("delivered", { force: true })}
+          >
+            <ButtonIcon name="speakerHigh" size={16} color="#1e293b" />
+            <span>Test sound</span>
           </button>
         </div>
       </section>

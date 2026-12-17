@@ -7,12 +7,13 @@ import { captureElementToPng } from "../../utils/exportImage";
 import { formatPeso } from "../../utils/themeUtils";
 
 import useExitPresence from "../../hooks/useExitPresence";
+import usePictureShare from "../../hooks/usePictureShare";
 
 const Z_READING_ELEMENT_ID = "z-reading-sheet";
 
 /**
  * End-of-Day Z-Reading closing summary modal.
- * Displays gross sales, fulfillment totals, and item breakdown with print, 2x PNG export, and share actions.
+ * Displays gross sales, fulfillment totals, and item breakdown with print, PNG export, and picture sharing.
  */
 export default function ClosingSummaryModal({
   summary: incomingSummary,
@@ -25,7 +26,17 @@ export default function ClosingSummaryModal({
   const dialogRef = useDialogFocus(Boolean(incomingSummary), ".receipt-btn-close");
   const isOpen = Boolean(incomingSummary);
   const [isSaving, setIsSaving] = useState(false);
-  const [copied, setCopied] = useState(false);
+
+  const reportFilePrefix = summary?.provisional ? "UnverifiedPreview" : summary?.isPeriod ? "SalesSummary" : "ZReading";
+  const reportFilename = summary
+    ? `${reportFilePrefix}_${String(summary.rangeLabel || "Today").replace(/[^a-zA-Z0-9_-]/g, "_")}_${new Date().toISOString().slice(0, 10)}.png`
+    : "Report.png";
+  const { sharePicture, isPreparing } = usePictureShare({
+    elementId: Z_READING_ELEMENT_ID,
+    filename: reportFilename,
+    source: summary,
+    showToast
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -77,10 +88,9 @@ export default function ClosingSummaryModal({
     if (isSaving) return;
     setIsSaving(true);
     try {
-      const safeLabel = String(rangeLabel).replace(/[^a-zA-Z0-9_-]/g, "_");
       await captureElementToPng(
         Z_READING_ELEMENT_ID,
-        `${summary.provisional ? "UnverifiedPreview" : summary.isPeriod ? "SalesSummary" : "ZReading"}_${safeLabel}_${new Date().toISOString().slice(0, 10)}.png`,
+        reportFilename,
         {
           onSuccess: (msg) => {
             if (showToast) showToast(msg || `${reportName} Saved!`);
@@ -93,96 +103,6 @@ export default function ClosingSummaryModal({
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const buildSummaryText = () => {
-    const itemLines =
-      itemBreakdown.length > 0
-        ? itemBreakdown
-            .map(
-              (it) =>
-                `• ${it.name}: ${it.qty} ${it.unit} = ${formatPeso(it.revenue)}`
-            )
-            .join("\n")
-        : "No items sold in this period.";
-
-    return [
-      `${storeName.toUpperCase()}`,
-      isDemoMode ? "[DEMO SANDBOX REPORT]" : "",
-      reportTitle,
-      `Period: ${rangeLabel}`,
-      generatedAt ? `Generated: ${generatedAt}` : "",
-      "================================",
-      `GROSS SALES: ${formatPeso(revenue)}`,
-      `Transactions: ${txCount}`,
-      `Avg Ticket: ${formatPeso(avg)}`,
-      `Units Sold: ${itemsSold}`,
-      summary.isPeriod ? "" : `Shift Window: ${shiftWindow}`,
-      "--------------------------------",
-      "FULFILLMENT SUMMARY",
-      `Walk-In (${walkInCount}): ${formatPeso(walkInRevenue)}`,
-      `Delivery (${deliveryCount}): ${formatPeso(deliveryRevenue)}`,
-      deliveryCount > 0
-        ? `  Delivered: ${deliveredCount} · Pending: ${pendingDeliveryCount}`
-        : "",
-      "--------------------------------",
-      `ITEMS SOLD (${itemBreakdown.length})`,
-      itemLines,
-      "================================",
-      "Prepared by: ________________",
-      "Checked by:  ________________"
-    ]
-      .filter(Boolean)
-      .join("\n");
-  };
-
-  const handleCopyText = async () => {
-    try {
-      await navigator.clipboard.writeText(buildSummaryText());
-      setCopied(true);
-      if (showToast) showToast(`${reportName} copied!`);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy Z-Reading:", err);
-    }
-  };
-
-  const handleNativeShare = async () => {
-    const text = buildSummaryText();
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: `${storeName} ${reportName} (${rangeLabel})`,
-          text
-        });
-        if (showToast) showToast(`${reportName} shared!`);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Share error:", err);
-        }
-      }
-    } else {
-      await handleCopyText();
-    }
-  };
-
-  const handleSendWhatsApp = () => {
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(buildSummaryText())}`;
-    if (showToast) showToast("Opening WhatsApp...");
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleSendViber = () => {
-    const viberUrl = `viber://forward?text=${encodeURIComponent(buildSummaryText())}`;
-    if (showToast) showToast("Opening Viber...");
-    window.location.href = viberUrl;
-  };
-
-  const handleSendEmail = () => {
-    const subject = `${storeName} ${reportName} — ${rangeLabel}`;
-    const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildSummaryText())}`;
-    if (showToast) showToast("Opening Mail app...");
-    window.location.href = mailto;
   };
 
   return createPortal(
@@ -240,30 +160,6 @@ export default function ClosingSummaryModal({
               )}
               <span>{isSaving ? "Saving..." : "Save PNG"}</span>
             </button>
-            <button
-              type="button"
-              className={`receipt-btn-action ${copied ? "receipt-btn-copied" : ""}`}
-              onClick={handleCopyText}
-              title={`Copy ${reportName} summary to clipboard`}
-            >
-              <ButtonIcon
-                name={copied ? "check" : "copy"}
-                size={14}
-                color={copied ? "#ffffff" : "#27272a"}
-              />
-              <span>{copied ? "Copied!" : "Copy"}</span>
-            </button>
-            {typeof navigator !== "undefined" && navigator.share && (
-              <button
-                type="button"
-                className="receipt-btn-action"
-                onClick={handleNativeShare}
-                title={`Share ${reportName}`}
-              >
-                <ButtonIcon name="share" size={14} color="#00A3E0" />
-                <span>Share</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -392,37 +288,44 @@ export default function ClosingSummaryModal({
         <div className="receipt-send-bar no-print">
           <div className="receipt-send-header">
             <div className="receipt-send-title">
-              <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
-              <span>Share {reportName}:</span>
+              {isPreparing ? (
+                <CircleNotch size={13} weight="bold" className="receipt-spin" />
+              ) : (
+                <ButtonIcon name="paperPlane" size={13} color="#00A3E0" />
+              )}
+              <span>{isPreparing ? "Preparing picture..." : `Send ${reportName} picture:`}</span>
             </div>
           </div>
-          <div className="receipt-send-channels">
+          <div className="receipt-send-channels receipt-send-channels-3">
             <button
               type="button"
               className="receipt-channel-btn btn-viber"
-              onClick={handleSendViber}
-              title={`Share ${reportName} via Viber`}
+              onClick={() => sharePicture("Viber")}
+              disabled={isPreparing}
+              title={`Send the ${reportName} picture via Viber`}
             >
               <ButtonIcon name="chatDots" size={13} color="#7c3aed" />
               <span>Viber</span>
             </button>
             <button
               type="button"
-              className="receipt-channel-btn btn-whatsapp"
-              onClick={handleSendWhatsApp}
-              title={`Share ${reportName} via WhatsApp`}
+              className="receipt-channel-btn btn-messenger"
+              onClick={() => sharePicture("Messenger")}
+              disabled={isPreparing}
+              title={`Send the ${reportName} picture via Messenger`}
             >
-              <ButtonIcon name="whatsapp" size={13} color="#16a34a" />
-              <span>WhatsApp</span>
+              <ButtonIcon name="messenger" size={13} color="#0866ff" />
+              <span>Messenger</span>
             </button>
             <button
               type="button"
-              className="receipt-channel-btn btn-email"
-              onClick={handleSendEmail}
-              title={`Share ${reportName} via Email`}
+              className="receipt-channel-btn btn-share"
+              onClick={() => sharePicture()}
+              disabled={isPreparing}
+              title={`Share the ${reportName} picture`}
             >
-              <ButtonIcon name="envelope" size={13} color="#475569" />
-              <span>Email</span>
+              <ButtonIcon name="share" size={13} color="#0d9488" />
+              <span>Share</span>
             </button>
           </div>
         </div>

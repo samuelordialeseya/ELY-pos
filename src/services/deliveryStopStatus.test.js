@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryAmounts, mergeStopStatuses } from "./deliveryStopStatus";
+import { deliveryAmounts, diffStopStatuses, mergeStopStatuses } from "./deliveryStopStatus";
 
 const session = {
   id: "s1",
@@ -52,5 +52,40 @@ describe("mergeStopStatuses", () => {
     expect(mergeStopStatuses(null, {})).toBeNull();
     const bare = { id: "x" };
     expect(mergeStopStatuses(bare, { a: { status: "Delivered" } })).toBe(bare);
+  });
+});
+
+describe("diffStopStatuses", () => {
+  const trip = (statusA, statusB = "Pending") => ({
+    id: "t1",
+    stops: [
+      { orderId: "a", status: statusA, customer_name: "Ana" },
+      { orderId: "b", status: statusB, customer_name: "Ben" }
+    ]
+  });
+
+  it("treats a trip seen for the first time as the baseline", () => {
+    const { changes, seen } = diffStopStatuses(new Map(), [trip("Delivered")]);
+    expect(changes).toEqual([]);
+    expect(seen.get("t1").get("a")).toBe("Delivered");
+  });
+
+  it("reports stops that were delivered or set back to pending", () => {
+    const first = diffStopStatuses(new Map(), [trip("Pending", "Delivered")]);
+    const { changes } = diffStopStatuses(first.seen, [trip("Delivered", "Pending")]);
+    expect(changes).toEqual([
+      { sessionId: "t1", orderId: "a", status: "Delivered", customerName: "Ana" },
+      { sessionId: "t1", orderId: "b", status: "Pending", customerName: "Ben" }
+    ]);
+  });
+
+  it("reports nothing when statuses are unchanged", () => {
+    const first = diffStopStatuses(new Map(), [trip("Pending")]);
+    expect(diffStopStatuses(first.seen, [trip("Pending")]).changes).toEqual([]);
+  });
+
+  it("forgets trips that are no longer active", () => {
+    const first = diffStopStatuses(new Map(), [trip("Pending")]);
+    expect(diffStopStatuses(first.seen, []).seen.size).toBe(0);
   });
 });
